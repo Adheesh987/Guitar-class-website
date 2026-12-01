@@ -1,0 +1,277 @@
+-- =====================================================================
+-- Adheesh Guitar Academy: database schema and security rules
+-- Run this once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
+-- Safe to re-run: it drops and recreates policies and functions.
+-- Every table has Row Level Security (RLS) switched on, so the public
+-- "anon" key in the website can only do what these policies allow.
+-- =====================================================================
+
+-- ---------- Tables ----------
+create table if not exists public.profiles (
+  id            uuid primary key references auth.users (id) on delete cascade,
+  username      text not null,
+  display_name  text not null,
+  role          text not null default 'student' check (role in ('student', 'admin')),
+  approved      boolean not null default true,
+  banned        boolean not null default false,
+  grade         text not null default 'debut' check (grade in ('debut','g1','g2','g3','g4','g5','g6','g7','g8')),
+  guitar        text check (guitar in ('electric', 'acoustic', 'classical')),
+  created_at    timestamptz not null default now(),
+  last_seen     timestamptz,
+  constraint username_format check (username ~ '^[a-z0-9_]{3,20}$'),
+  constraint display_name_len check (char_length(display_name) between 2 and 30)
+);
+create unique index if not exists profiles_username_lower on public.profiles (lower(username));
+
+create table if not exists public.settings (
+  key        text primary key check (key ~ '^[a-z_]{2,40}$'),
+  value      jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.faq (
+  id         bigint generated always as identity primary key,
+  question   text not null check (char_length(question) between 3 and 200),
+  answer     text not null check (char_length(answer) between 1 and 1500),
+  keywords   text not null default '' check (char_length(keywords) <= 300),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.results (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  kind       text not null check (kind in ('package', 'grade_check', 'test', 'practice')),
+  ref        text not null check (char_length(ref) between 1 and 80),
+  score      int  not null,
+  max_score  int  not null,
+  created_at timestamptz not null default now(),
+  constraint score_range check (score >= 0 and max_score between 1 and 200 and score <= max_score)
+);
+create index if not exists results_user_idx on public.results (user_id, created_at desc);
+
+create table if not exists public.progress (
+  user_id    uuid not null references public.profiles (id) on delete cascade,
+  key        text not null check (key ~ '^[a-z0-9-]{3,30}$'),
+  stars      int  not null check (stars between 0 and 3),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+
+create table if not exists public.points (
+  id          bigint generated always as identity primary key,
+  student_id  uuid not null references public.profiles (id) on delete cascade,
+  awarded_by  uuid default auth.uid() references public.profiles (id) on delete set null,
+  points      int  not null check (points between -100 and 100 and points <> 0),
+  category    text not null check (char_length(category) between 1 and 30),
+  reason      text not null default '' check (char_length(reason) <= 200),
+  lesson_date date not null default current_date,
+  created_at  timestamptz not null default now()
+);
+create index if not exists points_student_idx on public.points (student_id);
+
+-- Only the chatbot server function writes here (to rate-limit AI questions).
+create table if not exists public.chat_usage (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists chat_usage_user_idx on public.chat_usage (user_id, created_at desc);
+
+-- ---------- Helper functions ----------
+-- Admin check. If the admin has switched on two-step login (an authenticator app),
+-- admin powers only work after the 6-digit code has been entered (session level aal2).
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin' and not banned)
+     and (not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified')
+          or coalesce(auth.jwt() ->> 'aal', '') = 'aal2');
+$$;
+
+create or replace function public.is_active() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and approved and not banned);
+$$;
+
+create or replace function public.setting(k text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select value from public.settings where key = k;
+$$;
+
+-- New sign-up -> create profile. Role is ALWAYS 'student' (metadata cannot make an admin).
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  uname text := lower(coalesce(new.raw_user_meta_data ->> 'username', ''));
+  dname text := btrim(coalesce(new.raw_user_meta_data ->> 'display_name', ''));
+  need_approval boolean := coalesce((public.setting('require_approval'))::boolean, false);
+begin
+  if uname !~ '^[a-z0-9_]{3,20}$' or exists (select 1 from public.profiles where lower(username) = uname) then
+    uname := 'student_' || substr(replace(new.id::text, '-', ''), 1, 8);
+  end if;
+  dname := regexp_replace(dname, '[<>]', '', 'g');
+  if char_length(dname) < 2 or char_length(dname) > 30 then dname := uname; end if;
+  insert into public.profiles (id, username, display_name, approved)
+  values (new.id, uname, left(dname, 30), not need_approval);
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Students cannot change their own role, approval, ban status or id.
+create or replace function public.protect_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    if new.role is distinct from old.role or new.approved is distinct from old.approved
+       or new.banned is distinct from old.banned or new.grade is distinct from old.grade or new.id is distinct from old.id
+       or new.created_at is distinct from old.created_at then
+      raise exception 'You are not allowed to change that field';
+    end if;
+  end if;
+  new.display_name := regexp_replace(btrim(new.display_name), '[<>]', '', 'g');
+  new.username := lower(new.username);
+  return new;
+end $$;
+drop trigger if exists protect_profile on public.profiles;
+create trigger protect_profile before update on public.profiles
+  for each row execute function public.protect_profile();
+
+-- Anti-spam: at most 60 results per student per 10 minutes.
+create or replace function public.limit_results() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.results where user_id = new.user_id and created_at > now() - interval '10 minutes') >= 60 then
+    raise exception 'Too many results saved in a short time. Please wait a few minutes.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists limit_results on public.results;
+create trigger limit_results before insert on public.results
+  for each row execute function public.limit_results();
+
+-- ---------- Row Level Security ----------
+alter table public.profiles   enable row level security;
+alter table public.settings   enable row level security;
+alter table public.faq        enable row level security;
+alter table public.results    enable row level security;
+alter table public.progress   enable row level security;
+alter table public.points     enable row level security;
+alter table public.chat_usage enable row level security;
+
+drop policy if exists "profiles: read own or admin" on public.profiles;
+create policy "profiles: read own or admin" on public.profiles for select to authenticated
+  using (id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "profiles: update own or admin" on public.profiles;
+create policy "profiles: update own or admin" on public.profiles for update to authenticated
+  using (id = (select auth.uid()) or (select public.is_admin()))
+  with check (id = (select auth.uid()) or (select public.is_admin()));
+
+drop policy if exists "settings: anyone can read" on public.settings;
+create policy "settings: anyone can read" on public.settings for select to anon, authenticated using (true);
+drop policy if exists "settings: admin writes" on public.settings;
+create policy "settings: admin writes" on public.settings for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+drop policy if exists "faq: members read" on public.faq;
+create policy "faq: members read" on public.faq for select to authenticated using (true);
+drop policy if exists "faq: admin writes" on public.faq;
+create policy "faq: admin writes" on public.faq for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+drop policy if exists "results: read own or admin" on public.results;
+create policy "results: read own or admin" on public.results for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "results: insert own" on public.results;
+create policy "results: insert own" on public.results for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select public.is_active()));
+drop policy if exists "results: admin deletes" on public.results;
+create policy "results: admin deletes" on public.results for delete to authenticated
+  using ((select public.is_admin()));
+
+drop policy if exists "progress: read own or admin" on public.progress;
+create policy "progress: read own or admin" on public.progress for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "progress: insert own" on public.progress;
+create policy "progress: insert own" on public.progress for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select public.is_active()));
+drop policy if exists "progress: update own" on public.progress;
+create policy "progress: update own" on public.progress for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()) and (select public.is_active()));
+
+drop policy if exists "points: read own or admin" on public.points;
+create policy "points: read own or admin" on public.points for select to authenticated
+  using (student_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "points: admin writes" on public.points;
+create policy "points: admin writes" on public.points for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+-- chat_usage: no policies on purpose. Only the server (service role) can touch it.
+
+-- ---------- Safe functions the website can call ----------
+-- Leaderboard: only display names and totals, never emails.
+create or replace function public.leaderboard()
+returns table (rank bigint, display_name text, grade text, total_points bigint, is_me boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not public.is_active() then
+    raise exception 'Please log in';
+  end if;
+  if not public.is_admin() and coalesce((public.setting('leaderboard_enabled'))::boolean, true) = false then
+    return;
+  end if;
+  return query
+    select rank() over (order by coalesce(sum(pt.points), 0) desc) as rank,
+           p.display_name, p.grade, coalesce(sum(pt.points), 0)::bigint as total_points, p.id = auth.uid()
+    from public.profiles p left join public.points pt on pt.student_id = p.id
+    where p.role = 'student' and p.approved and not p.banned
+    group by p.id
+    order by total_points desc, p.display_name;
+end $$;
+
+-- Admin-only list of students with their email (emails live in auth.users).
+create or replace function public.admin_students()
+returns table (id uuid, email text, username text, display_name text, role text, approved boolean, banned boolean,
+               grade text, guitar text, created_at timestamptz, last_seen timestamptz, total_points bigint, results_count bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only'; end if;
+  return query
+    select p.id, u.email::text, p.username, p.display_name, p.role, p.approved, p.banned, p.grade, p.guitar, p.created_at, p.last_seen,
+           (select coalesce(sum(x.points), 0) from public.points x where x.student_id = p.id)::bigint,
+           (select count(*) from public.results r where r.user_id = p.id)::bigint
+    from public.profiles p join auth.users u on u.id = p.id
+    order by p.created_at desc;
+end $$;
+
+-- Record "last seen" without giving students a general update right on other columns.
+create or replace function public.touch_last_seen() returns void
+language sql security definer set search_path = public as $$
+  update public.profiles set last_seen = now() where id = auth.uid();
+$$;
+
+revoke all on function public.leaderboard() from public, anon;
+revoke all on function public.admin_students() from public, anon;
+revoke all on function public.touch_last_seen() from public, anon;
+grant execute on function public.leaderboard() to authenticated;
+grant execute on function public.admin_students() to authenticated;
+grant execute on function public.touch_last_seen() to authenticated;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.protect_profile() from public, anon, authenticated;
+revoke all on function public.limit_results() from public, anon, authenticated;
+
+-- ---------- Default settings (edit them from the Admin page) ----------
+insert into public.settings (key, value) values
+  ('require_approval',    'false'),
+  ('leaderboard_enabled', 'true'),
+  ('ai_enabled',          'false'),
+  ('announcement',        '""'),
+  ('welcome',             '"Learn guitar from Debut to Grade 8 with Adheesh: lessons, songs, quizzes and a studio, all in one place."'),
+  ('point_categories',    '["Attendance","Practice","Performance","Theory","Effort","Bonus"]')
+on conflict (key) do nothing;
+
+-- =====================================================================
+-- AFTER you sign up on your own website, make yourself the admin:
+--   update public.profiles set role = 'admin'
+--   where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');
+-- =====================================================================

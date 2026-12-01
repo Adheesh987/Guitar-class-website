@@ -1,0 +1,97 @@
+/* Admin: overview, students, results, settings, chatbot answers. Every action is also checked by the database rules. */
+(async () => {
+const { sb, $, $$, esc, fmtDate, fmtDT, gradeName, GRADES, header, footer, requireUser, toast, niceError } = window.AGA;
+const me = await requireUser({ admin: true });
+header('admin', me); footer();
+const main = $('#main');
+main.innerHTML = `<h1>Admin</h1><p class="lead">Manage students, results and how the website behaves.</p>
+<div class="tabs"><button class="on" data-t="ov">Overview</button><button data-t="st">Students</button><button data-t="rs">Results</button><button data-t="se">Settings</button><button data-t="fq">Chatbot answers</button></div>
+<section data-s="ov"></section><section data-s="st" hidden></section><section data-s="rs" hidden></section><section data-s="se" hidden></section><section data-s="fq" hidden></section>`;
+const load = {};
+$('.tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('section[data-s]').forEach(s => s.hidden = s.dataset.s !== b.dataset.t); load[b.dataset.t] && load[b.dataset.t](); };
+const csv = (name, rows) => { const s = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""').replace(/^[=+\-@]/, "'$&") + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const modal = html => { const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="row" style="justify-content:flex-end"><button class="btn sm g" data-close>Close</button></div>${html}</div>`; bg.onclick = e => { if (e.target === bg || e.target.closest('[data-close]')) bg.remove(); }; document.body.appendChild(bg); return bg; };
+let students = [];
+const fetchStudents = async () => { const { data, error } = await sb.rpc('admin_students'); if (error) { toast(niceError(error)); return []; } return students = data || []; };
+
+/* ---------- Overview ---------- */
+load.ov = async () => {
+  const s = await fetchStudents(); const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [{ count: rc }, { data: recent }] = await Promise.all([sb.from('results').select('id', { count: 'exact', head: true }).gte('created_at', weekAgo), sb.from('results').select('score,max_score').gte('created_at', weekAgo).limit(1000)]);
+  const avg = recent && recent.length ? Math.round(recent.reduce((a, r) => a + r.score / r.max_score, 0) / recent.length * 100) + '%' : '-';
+  const pending = s.filter(x => !x.approved).length;
+  $('[data-s=ov]').innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))">${[['Students', s.filter(x => x.role === 'student').length], ['Waiting for approval', pending], ['Results this week', rc ?? 0], ['Average score this week', avg], ['Active this week', s.filter(x => x.last_seen && x.last_seen > weekAgo).length]].map(x => `<div class="stat"><span class="muted">${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>
+  ${pending ? `<div class="msg info" style="margin-top:14px">${pending} new account(s) waiting. Open the Students tab to approve them.</div>` : ''}
+  <h3 class="sec">Newest students</h3><div class="tbl"><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Status</th></tr></thead><tbody>${s.slice(0, 8).map(x => `<tr><td>${esc(x.display_name)}</td><td>${esc(x.email)}</td><td>${esc(fmtDate(x.created_at))}</td><td>${x.banned ? 'Paused' : x.approved ? 'Active' : 'Waiting'}</td></tr>`).join('')}</tbody></table></div>`;
+};
+
+/* ---------- Students ---------- */
+load.st = async () => {
+  await fetchStudents(); const box = $('[data-s=st]');
+  box.innerHTML = `<div class="row"><input type="search" id="stQ" placeholder="Search name, username or email" style="flex:1 1 260px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:10px;background:var(--panel2);color:var(--ink);font:inherit"><button class="btn g" id="stCsv">Download CSV</button></div>
+  <div class="tbl" style="margin-top:12px"><table><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Grade</th><th>Role</th><th>Approved</th><th>Paused</th><th class="num">Points</th><th class="num">Results</th><th>Last seen</th><th></th></tr></thead><tbody id="stBody"></tbody></table></div>
+  <p class="note">Changes save straight away. You cannot pause or demote your own account.</p>`;
+  const draw = () => { const q = $('#stQ').value.toLowerCase(); $('#stBody').innerHTML = students.filter(x => !q || (x.display_name + ' ' + x.username + ' ' + x.email).toLowerCase().includes(q)).map(x => { const self = x.id === me.id;
+    return `<tr data-id="${esc(x.id)}"><td><b>${esc(x.display_name)}</b></td><td>${esc(x.username)}</td><td>${esc(x.email)}</td>
+    <td><select data-f="grade" aria-label="Grade">${GRADES.map(g => `<option value="${g[0]}" ${x.grade === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></td>
+    <td><select data-f="role" ${self ? 'disabled' : ''} aria-label="Role"><option value="student" ${x.role === 'student' ? 'selected' : ''}>Student</option><option value="admin" ${x.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
+    <td><input type="checkbox" data-f="approved" ${x.approved ? 'checked' : ''} ${self ? 'disabled' : ''} aria-label="Approved"></td><td><input type="checkbox" data-f="banned" ${x.banned ? 'checked' : ''} ${self ? 'disabled' : ''} aria-label="Paused"></td>
+    <td class="num">${x.total_points}</td><td class="num">${x.results_count}</td><td>${esc(fmtDT(x.last_seen)) || 'never'}</td><td><button class="btn sm g" data-view>View</button> <a class="btn sm g" style="text-decoration:none" href="/points.html#${esc(x.id)}">Points</a></td></tr>`; }).join(''); };
+  $('#stQ').oninput = draw; draw();
+  $('#stBody').onchange = async e => { const el = e.target.closest('[data-f]'); if (!el) return; const id = el.closest('tr').dataset.id; const f = el.dataset.f; const v = el.type === 'checkbox' ? el.checked : el.value;
+    if (f === 'role' && v === 'admin' && !confirm('Give this person full admin access?')) { el.value = 'student'; return; }
+    const { error } = await sb.from('profiles').update({ [f]: v }).eq('id', id); if (error) { toast(niceError(error)); load.st(); return; } const s = students.find(x => x.id === id); s[f] = v; toast('Saved'); };
+  $('#stBody').onclick = async e => { const b = e.target.closest('[data-view]'); if (!b) return; const id = b.closest('tr').dataset.id; const s = students.find(x => x.id === id);
+    const [{ data: r }, { data: pt }, { data: pg }] = await Promise.all([sb.from('results').select('kind,ref,score,max_score,created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(200), sb.from('points').select('points,category,reason,lesson_date').eq('student_id', id).order('created_at', { ascending: false }), sb.from('progress').select('key,stars').eq('user_id', id)]);
+    modal(`<h2>${esc(s.display_name)}</h2><p class="muted">${esc(s.email)} · ${esc(gradeName(s.grade))} · joined ${esc(fmtDate(s.created_at))}</p><p><b>${(pg || []).length}</b> packages completed · <b>${s.total_points}</b> points</p>
+    <h3>Results</h3>${r && r.length ? `<div class="tbl"><table><tbody>${r.map(x => `<tr><td>${esc(fmtDT(x.created_at))}</td><td>${esc(x.ref)}</td><td class="num">${x.score}/${x.max_score}</td><td class="num">${Math.round(x.score / x.max_score * 100)}%</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No results yet.</p>'}
+    <h3>Points</h3>${pt && pt.length ? `<div class="tbl"><table><tbody>${pt.map(x => `<tr><td>${esc(fmtDate(x.lesson_date))}</td><td>${esc(x.category)}</td><td class="num">${x.points}</td><td class="wrap">${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No points yet.</p>'}`); };
+  $('#stCsv').onclick = () => csv('students.csv', [['Name', 'Username', 'Email', 'Grade', 'Role', 'Approved', 'Paused', 'Points', 'Results', 'Joined', 'Last seen'], ...students.map(x => [x.display_name, x.username, x.email, gradeName(x.grade), x.role, x.approved, x.banned, x.total_points, x.results_count, x.created_at, x.last_seen])]);
+};
+
+/* ---------- Results ---------- */
+load.rs = async () => {
+  if (!students.length) await fetchStudents(); const box = $('[data-s=rs]');
+  box.innerHTML = `<div class="row"><select id="rsS" aria-label="Student"><option value="">All students</option>${students.map(s => `<option value="${esc(s.id)}">${esc(s.display_name)}</option>`).join('')}</select><select id="rsK" aria-label="Type"><option value="">All types</option><option value="package">Lesson packages</option><option value="grade_check">Grade Checks</option><option value="test">Tests</option><option value="practice">Practice</option></select><button class="btn g" id="rsCsv">Download CSV</button></div><div class="tbl" style="margin-top:12px"><table><thead><tr><th>When</th><th>Student</th><th>Type</th><th>What</th><th class="num">Marks</th><th class="num">%</th><th></th></tr></thead><tbody id="rsBody"><tr><td>Loading...</td></tr></tbody></table></div>`;
+  let rows = [];
+  const draw = async () => { let q = sb.from('results').select('id,user_id,kind,ref,score,max_score,created_at').order('created_at', { ascending: false }).limit(500); if ($('#rsS').value) q = q.eq('user_id', $('#rsS').value); if ($('#rsK').value) q = q.eq('kind', $('#rsK').value);
+    const { data } = await q; rows = data || []; const nm = id => (students.find(s => s.id === id) || {}).display_name || '?';
+    $('#rsBody').innerHTML = rows.map(r => `<tr data-id="${r.id}"><td>${esc(fmtDT(r.created_at))}</td><td>${esc(nm(r.user_id))}</td><td>${esc(r.kind)}</td><td>${esc(r.ref)}</td><td class="num">${r.score}/${r.max_score}</td><td class="num">${Math.round(r.score / r.max_score * 100)}%</td><td><button class="btn sm g" data-del aria-label="Delete result">Delete</button></td></tr>`).join('') || '<tr><td colspan="7">No results.</td></tr>'; };
+  $('#rsS').onchange = draw; $('#rsK').onchange = draw; await draw();
+  $('#rsBody').onclick = async e => { const b = e.target.closest('[data-del]'); if (!b || !confirm('Delete this result?')) return; const id = b.closest('tr').dataset.id; const { error } = await sb.from('results').delete().eq('id', id); error ? toast(niceError(error)) : (toast('Deleted'), draw()); };
+  $('#rsCsv').onclick = () => { const nm = id => (students.find(s => s.id === id) || {}).display_name || '?'; csv('results.csv', [['When', 'Student', 'Type', 'What', 'Score', 'Max', '%'], ...rows.map(r => [r.created_at, nm(r.user_id), r.kind, r.ref, r.score, r.max_score, Math.round(r.score / r.max_score * 100)])]); };
+};
+
+/* ---------- Settings ---------- */
+load.se = async () => {
+  const { data } = await sb.from('settings').select('key,value'); const S = {}; (data || []).forEach(r => S[r.key] = r.value);
+  $('[data-s=se]').innerHTML = `<div class="card w narrow" style="max-width:720px;margin:0"><form class="form" id="seF">
+  <label class="check"><input type="checkbox" id="seAppr" ${S.require_approval ? 'checked' : ''}> <span>New sign-ups need my approval before they can use the site</span></label>
+  <label class="check"><input type="checkbox" id="seLb" ${S.leaderboard_enabled !== false ? 'checked' : ''}> <span>Show the leaderboard to students</span></label>
+  <label class="check"><input type="checkbox" id="seAi" ${S.ai_enabled ? 'checked' : ''}> <span>Let the chatbot use the free AI for questions it cannot answer (needs the "chat" function set up, see README)</span></label>
+  <label for="seAnn">Announcement banner (shown on every page, leave empty to hide)</label><input id="seAnn" maxlength="200" value="${esc(S.announcement || '')}">
+  <label for="seWel">Welcome text on the home page</label><textarea id="seWel" maxlength="300">${esc(S.welcome || '')}</textarea>
+  <label for="seCat">Point categories (comma separated)</label><input id="seCat" maxlength="300" value="${esc((S.point_categories || []).join(', '))}">
+  <button class="btn full">Save settings</button></form></div>`;
+  $('#seF').onsubmit = async e => { e.preventDefault();
+    const cats = $('#seCat').value.split(',').map(x => x.trim().replace(/[<>]/g, '')).filter(Boolean).slice(0, 15).map(x => x.slice(0, 30));
+    const up = [['require_approval', $('#seAppr').checked], ['leaderboard_enabled', $('#seLb').checked], ['ai_enabled', $('#seAi').checked], ['announcement', $('#seAnn').value.trim().slice(0, 200)], ['welcome', $('#seWel').value.trim().slice(0, 300)], ['point_categories', cats.length ? cats : ['Effort']]].map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
+    const { error } = await sb.from('settings').upsert(up); error ? toast(niceError(error)) : toast('Settings saved'); };
+};
+
+/* ---------- FAQ ---------- */
+load.fq = async () => {
+  const box = $('[data-s=fq]');
+  const { data } = await sb.from('faq').select('*').order('id');
+  box.innerHTML = `<p class="lead">Add your own answers for the chat helper. They are used before the built-in answers. Keywords help it match (for example: <i>fees, price, cost</i>).</p>
+  <div class="card w" style="max-width:720px"><form class="form" id="fqF"><input type="hidden" id="fqId"><label for="fqQ">Question</label><input id="fqQ" maxlength="200" required><label for="fqA">Answer</label><textarea id="fqA" maxlength="1500" required></textarea><label for="fqK">Keywords</label><input id="fqK" maxlength="300"><div class="row"><button class="btn" style="margin-top:14px">Save answer</button><button class="btn g" type="reset" style="margin-top:14px">Clear</button></div></form></div>
+  <div class="grid" style="margin-top:14px">${(data || []).map(f => `<div class="card" data-id="${f.id}"><h4>${esc(f.question)}</h4><p style="white-space:pre-wrap">${esc(f.answer)}</p><p class="note">Keywords: ${esc(f.keywords) || '-'}</p><div class="row"><button class="btn sm g" data-edit>Edit</button><button class="btn sm g" data-del>Delete</button></div></div>`).join('') || '<p class="muted">No custom answers yet.</p>'}</div>`;
+  $('#fqF').onsubmit = async e => { e.preventDefault(); const row = { question: $('#fqQ').value.trim(), answer: $('#fqA').value.trim(), keywords: $('#fqK').value.trim().toLowerCase() };
+    if (row.question.length < 3 || !row.answer) return toast('Please fill in the question and answer.');
+    const id = $('#fqId').value; const { error } = id ? await sb.from('faq').update(row).eq('id', id) : await sb.from('faq').insert(row); error ? toast(niceError(error)) : (toast('Saved'), load.fq()); };
+  box.onclick = async e => { const c = e.target.closest('[data-id]'); if (!c) return; const f = (data || []).find(x => String(x.id) === c.dataset.id);
+    if (e.target.closest('[data-edit]')) { $('#fqId').value = f.id; $('#fqQ').value = f.question; $('#fqA').value = f.answer; $('#fqK').value = f.keywords; $('#fqQ').focus(); }
+    if (e.target.closest('[data-del]') && confirm('Delete this answer?')) { const { error } = await sb.from('faq').delete().eq('id', f.id); error ? toast(niceError(error)) : load.fq(); } };
+};
+load.ov();
+})();
