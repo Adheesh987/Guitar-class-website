@@ -256,9 +256,10 @@ function startInit() {
 
 /* --- 2 Tuning and fretboard --- */
 add('tuning', 'Tuning and fretboard', () => `<h2>Strings, tuning and the fretboard</h2>
-<p class="lead">Standard tuning from thickest to thinnest: E A D G B E. Tap a string to hear its reference note and tune to it by ear.</p>
+<p class="lead">Standard tuning from thickest to thinnest: E A D G B E. Use the tuner with your microphone, or tap a string to hear its note and tune by ear.</p>
+${window.TUNER ? TUNER.html() : ''}
 <div class="card w"><h3>Reference notes</h3><div class="row" id="refTones">${[5,4,3,2,1,0].map(i => `<button class="btn" style="background:${SCOLHEX[i]};min-width:84px" data-i="${i}">${6 - (5 - i) - 0 === 0 ? '' : ''}${SNAME[i]} <small>(string ${i + 1})</small></button>`).join('')}</div>
-<p class="note">Mnemonic low to high: <b>E</b>ddie <b>A</b>te <b>D</b>ynamite, <b>G</b>ood <b>B</b>ye <b>E</b>ddie. High to low: <b>E</b>very <b>B</b>oy <b>G</b>ets <b>D</b>inner <b>A</b>t <b>E</b>ight. This page can't use your microphone, so use a clip-on tuner or tuner app for exact tuning.</p></div>
+<p class="note">Mnemonic low to high: <b>E</b>ddie <b>A</b>te <b>D</b>ynamite, <b>G</b>ood <b>B</b>ye <b>E</b>ddie. High to low: <b>E</b>very <b>B</b>oy <b>G</b>ets <b>D</b>inner <b>A</b>t <b>E</b>ight.</p></div>
 <div class="g2" style="margin-top:16px">
 ${card('How tuning works','Turning a peg tighter makes the string higher (sharp). Looser makes it lower (flat). Always tune UP to the note: if you are sharp, go below and come back up so the string holds.','Tighter = higher, looser = lower. Always sneak up to the right note.')}
 ${card('Tuning by the 5th fret','Tune the low E first. Then: 5th fret of E = open A. 5th fret of A = open D. 5th fret of D = open G. <b>4th</b> fret of G = open B. 5th fret of B = open high e.','Press fret 5 and match the next string. Only the G string uses fret 4!')}
@@ -271,6 +272,7 @@ ${card('Concert pitch','Standard tuning uses A = 440 Hz. The open A string is 11
 <div class="fbwrap" id="findFB" style="margin-top:10px"></div><p id="findMsg" class="muted"></p></div>
 <h3 class="sec">Alternate tunings</h3><div class="card w"><table class="stack"><thead><tr><th>Tuning</th><th>Notes (low to high)</th><th>Used for</th><th></th></tr></thead><tbody>${TUNINGS.map((t, i) => `<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td>${t[2]}</td><td><button class="btn sm g" data-tun="${i}">Hear</button></td></tr>`).join('')}</tbody></table></div>`);
 function tuningInit() {
+  if (window.TUNER) TUNER.init(document, H);
   $('#refTones').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const m = OPEN[+b.dataset.i]; [0, .9, 1.8].forEach(t => pluck(m, t, .6)); });
   const tm = { 'E':4,'A':9,'D':2,'G':7,'B':11,'C':0,'F':5,'E♭':3,'A♭':8,'D♭':1,'G♭':6,'B♭':10,'F♯':6,'G♯':8 };
   $$('[data-tun]').forEach(b => b.onclick = () => { const notes = TUNINGS[+b.dataset.tun][1].split(' '); let prev = 34; notes.forEach((n, i) => { const pc = tm[n]; let m = prev + 1; while (m % 12 !== pc) m++; if (i === 0) { m = 40 + ((pc - 4 + 12) % 12); if (m > 42) m -= 12; if (n === 'B' && notes.length > 6) m = 35; } prev = m; pluck(m, i * .28, .5); }); });
@@ -356,24 +358,26 @@ ${kid('One semibreve = 2 minims = 4 crotchets = 8 quavers = 16 semiquavers. Like
 ${card('Time signatures','Simple time (beat splits in 2): 2/4, 3/4, 4/4, 2/2. Compound time (beat splits in 3, dotted beat): 6/8 (2 beats), 9/8 (3), 12/8 (4). Irregular: 5/4, 7/8, 5/8.','Top number = how many beats. Simple time marches "1-and", compound gallops "1-and-a".')}
 ${card('Counting','Crotchets: "1 2 3 4". Quavers: "1 & 2 & 3 & 4 &". Semiquavers: "1 e & a 2 e & a". Triplets: "1 trip let 2 trip let". 6/8: "1 2 3 4 5 6" (beats on 1 and 4).','Always count out loud. Your mouth keeps your hands on time!')}
 ${card('Strumming rule of thumb','Keep the hand moving down-up like a pendulum all the time: down on the numbers, up on the "&". To leave a gap, just miss the strings on that swing.','Your hand never stops waving. Just miss the strings for gaps.')}
-${card('Tempo markings','Largo (40 to 60 BPM), Adagio (66 to 76), Andante (76 to 108), Moderato (108 to 120), Allegro (120 to 156), Vivace (156 to 176), Presto (168 to 200). Ranges vary by source.','Italian speed words: slow Largo, walking Andante, fast Allegro, super fast Presto.')}
+${card('Tempo markings','Largo (40 to 60 BPM), Adagio (66 to 76), Andante (76 to 108), Moderato (108 to 120), Allegro (120 to 156), Vivace (156 to 176), Presto (168 to 200), Prestissimo (200 and up). Ranges vary by source. The metronome goes up to 600 BPM for fast subdivision and shred practice.','Italian speed words: slow Largo, walking Andante, fast Allegro, super fast Presto.')}
 </div>
-<h3 class="sec">Metronome</h3>
+<h3 class="sec" id="rhythm-met">Metronome</h3>
 <div class="card w"><div class="row" style="gap:16px"><div><div class="big" id="mBpm">80</div><div class="muted" id="mName">Andante</div></div>
-<div style="flex:1 1 240px"><label for="mRange">Tempo (BPM)</label><input type="range" id="mRange" min="40" max="220" value="80"></div>
+<div style="flex:1 1 240px"><label for="mRange">Tempo (BPM)</label><input type="range" id="mRange" min="20" max="600" value="80"><div class="row" style="margin-top:6px;gap:6px"><button class="btn sm g" data-mb="-10">-10</button><button class="btn sm g" data-mb="-1">-1</button><input type="number" id="mNum" min="20" max="600" value="80" style="width:90px"><button class="btn sm g" data-mb="1">+1</button><button class="btn sm g" data-mb="10">+10</button></div></div>
 <div><label for="mBeats">Beats per bar</label><br><select id="mBeats">${[2,3,4,5,6,7].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
 <button class="btn" id="mGo">Start</button><button class="btn g" id="mTap">Tap tempo</button></div>
 <div class="row" id="mDots" style="margin-top:12px"></div></div>
 `);
-function tempoName(b) { return b < 60 ? 'Largo' : b < 66 ? 'Larghetto' : b < 76 ? 'Adagio' : b < 108 ? 'Andante' : b < 120 ? 'Moderato' : b < 156 ? 'Allegro' : b < 176 ? 'Vivace' : 'Presto'; }
+function tempoName(b) { return b < 60 ? 'Largo' : b < 66 ? 'Larghetto' : b < 76 ? 'Adagio' : b < 108 ? 'Andante' : b < 120 ? 'Moderato' : b < 156 ? 'Allegro' : b < 176 ? 'Vivace' : b < 200 ? 'Presto' : b <= 240 ? 'Prestissimo' : 'Super fast (subdivision practice)'; }
 function rhythmInit() {
   $$('[data-rv]').forEach(b => b.onclick = () => { const r = RHYTHM[+b.dataset.rv]; const bt = 60 / 80; let t = 0; for (let i = 0; i < 4; i++) click(ac().currentTime + i * bt + .05, i === 0); while (t < 4 - 1e-6) { tone(392, t + .05, r[4] * bt * .92); t += r[4]; } });
   let bpm = 80, taps = [];
-  const upd = () => { $('#mBpm').textContent = bpm; $('#mName').textContent = tempoName(bpm); $('#mRange').value = bpm; };
+  const upd = () => { $('#mBpm').textContent = bpm; $('#mName').textContent = tempoName(bpm); $('#mRange').value = bpm; $('#mNum').value = bpm; };
+  const setB = v => { bpm = Math.max(20, Math.min(600, Math.round(+v || 80))); upd(); };
+  $$('[data-mb]').forEach(b => b.onclick = () => setB(bpm + +b.dataset.mb)); $('#mNum').onchange = e => setB(e.target.value);
   const dots = () => { const n = +$('#mBeats').value; $('#mDots').innerHTML = Array.from({ length: n }, (_, i) => `<span style="width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:800" data-b="${i}">${i + 1}</span>`).join(''); };
   dots(); $('#mBeats').onchange = () => { dots(); if (loop && loop.kind === 'met') { stopLoop(); $('#mGo').click(); } };
   $('#mRange').oninput = e => { bpm = +e.target.value; upd(); };
-  $('#mTap').onclick = () => { const n = performance.now(); taps = taps.filter(t => n - t < 2500); taps.push(n); if (taps.length > 1) { const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); bpm = Math.max(40, Math.min(220, Math.round(60000 / avg))); upd(); } };
+  $('#mTap').onclick = () => { const n = performance.now(); taps = taps.filter(t => n - t < 2500); taps.push(n); if (taps.length > 1) { const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); bpm = Math.max(20, Math.min(600, Math.round(60000 / avg))); upd(); } };
   $('#mGo').onclick = () => { if (loop && loop.kind === 'met') { stopLoop(); return; } const n = () => +$('#mBeats').value;
     const l = startLoop(() => 60 / bpm, n, (st, t) => click(t, st === 0), () => { $('#mGo').textContent = 'Start'; $$('#mDots span').forEach(d => d.style.background = ''); });
     l.kind = 'met'; l.vis = st => $$('#mDots span').forEach((d, i) => { d.style.background = i === st ? (st === 0 ? '#f26b1d' : 'var(--acc2)') : ''; }); $('#mGo').textContent = 'Stop'; };
@@ -634,7 +638,7 @@ ${PROD.map((sec, si) => `<details ${si === 0 ? 'open' : ''}><summary>${sec.h}</s
 <div class="card w"><div id="eqMap" class="scroll"></div><p class="note">Tap a band to hear a test tone at its centre. Guitar fundamentals run from about 82 Hz (low E) to about 1.3 kHz (high frets), with harmonics well above.</p><p id="eqInfo"></p></div>
 <div class="g2" style="margin-top:16px">
 <div class="card w"><h3>Compressor playground</h3><label>Threshold: <b id="cTh">-20</b> dB<input type="range" id="cThR" min="-40" max="0" value="-20"></label><label>Ratio: <b id="cRa">4</b>:1<input type="range" id="cRaR" min="1" max="20" value="4"></label><div class="fig" style="min-height:260px"><svg id="cSvg"></svg></div><p id="cTxt"></p>${kid('Above the line (threshold), loud sounds get squashed. A bigger ratio squashes harder.')}</div>
-<div class="card w"><h3>Delay time calculator</h3><label>Song tempo (BPM) <input type="number" id="dBpm" value="120" min="40" max="240" style="width:110px"></label><table style="margin-top:10px"><tbody id="dTbl"></tbody></table>${kid('Set your echo to match the song speed so the repeats land on the beat.')}</div>
+<div class="card w"><h3>Delay time calculator</h3><label>Song tempo (BPM) <input type="number" id="dBpm" value="120" min="20" max="600" style="width:110px"></label><table style="margin-top:10px"><tbody id="dTbl"></tbody></table>${kid('Set your echo to match the song speed so the repeats land on the beat.')}</div>
 </div>
 <h3 class="sec">Your first recording, step by step</h3>
 <div class="card w"><ol>${['Tune the guitar and set the DAW tempo (BPM) and click.','Create a track: audio track for guitar or mic, instrument track for MIDI.','Set the input level: play your loudest part and aim for peaks around -12 dBFS.','Arm the track, use a count-in and record. Do a few takes.','Comp the best take, fix timing if needed, and record more layers (double tracks, bass, drums).','Mix: levels, panning, EQ, compression, then reverb and delay.','Master: gentle EQ and a limiter, check loudness, then export a WAV and an MP3.'].map(x => `<li style="margin:6px 0">${x}</li>`).join('')}</ol>${kid('Tune, set the speed, check the loudness, record, pick your best try, mix it, make it shine, and save it!')}</div>`);
@@ -752,26 +756,27 @@ function quizInit() {
     $('#qzAgain').onclick = () => $('#qzStart').click(); };
 }
 
-const H = { ksBuffer, getChord, shapeChord, STRUMS, band, tempoName, EQB, PROD, guitarSVG, SCALES, GRADES, $, $$, esc, SH, FL, OPEN, SNAME, nn, shuffle, pick, pluck, tone, click, strum, chordFrets, parseFrets, chordSVG, fretboard, bindBoard, staffSVG, dia, LET, LSEMI, writtenToMidi, spell, degreesFor, rootPc, kid, ac, CHORDS, SYMBOLS, TERMS, RHYTHM, INTERVALS, COF, keyChords, triadPlay, chordNotes, CTYPES, ROOTS, stopLoop,
+const H = { TYPES, SHARED_PARTS, ksBuffer, getChord, shapeChord, STRUMS, band, tempoName, EQB, PROD, guitarSVG, SCALES, GRADES, $, $$, esc, SH, FL, OPEN, SNAME, nn, shuffle, pick, pluck, tone, click, strum, chordFrets, parseFrets, chordSVG, fretboard, bindBoard, staffSVG, dia, LET, LSEMI, writtenToMidi, spell, degreesFor, rootPc, kid, ac, CHORDS, SYMBOLS, TERMS, RHYTHM, INTERVALS, COF, keyChords, triadPlay, chordNotes, CTYPES, ROOTS, stopLoop,
   startLoop: (a, b, c, d, kind, vis) => { const l = startLoop(a, b, c, d); if (l) { l.kind = kind; l.vis = vis; } return l; }, loopKind: () => loop && loop.kind };
 if (window.COURSE) CH.unshift({ id: 'course', name: 'Lessons', render: () => COURSE.render(H, curId) });
 if (window.PRACTICE) CH.push({ id: 'practice', name: 'Practice', render: () => PRACTICE.render(H) });
 if (window.SONGS) { CH.push({ id: 'songs', name: 'Songs', render: () => SONGS.render(H) }); CH.push({ id: 'strumming', name: 'Strumming', render: () => SONGS.renderStrum(H) }); }
 if (window.STUDIO) { const pi = CH.findIndex(c => c.id === 'production'); CH[pi] = { id: 'production', name: 'Studio', render: () => STUDIO.render(H) }; }
-{ const NAMES = { start: 'Guitars', tuning: 'Fretboard and tuning', 'theory-tools': 'Theory', techniques: 'Techniques', quiz: 'Practice and tests' };
-  const ORDER = ['course', 'songs', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques', 'production'];
+add('exams', 'Exam songs', () => window.EXAMSONGS ? EXAMSONGS.render(H) : '<p>Loading</p>');
+{ const NAMES = { exams: 'Exam songs', start: 'Guitars', tuning: 'Fretboard and tuning', 'theory-tools': 'Theory', techniques: 'Techniques', quiz: 'Practice and tests' };
+  const ORDER = ['course', 'songs', 'exams', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques', 'production'];
   const keep = ORDER.map(id => CH.find(c => c.id === id)).filter(Boolean); keep.forEach(c => { if (NAMES[c.id]) c.name = NAMES[c.id]; }); CH.length = 0; CH.push(...keep); }
-const INITS = { songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
+const INITS = { exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
 
 /* ========== router ========== */
 $('#chapNav').innerHTML = CH.map(c => `<a href="#${c.id}" data-id="${c.id}">${c.name}</a>`).join('');
 let curId = '';
 function route() {
-  const id = (location.hash || '').slice(1); curId = id; const ch = CH.find(c => c.id === (id === 'practice' ? 'quiz' : id)) || (id.startsWith('course') ? CH.find(c => c.id === 'course') : null) || CH[0];
-  stopLoop(); $('#main').innerHTML = ch.render();
+  const id = (location.hash || '').slice(1); curId = id; const ch = CH.find(c => c.id === (id === 'practice' ? 'quiz' : id === 'rhythm-met' ? 'rhythm' : id)) || (id.startsWith('course') ? CH.find(c => c.id === 'course') : null) || CH[0];
+  stopLoop(); window.TUNER && TUNER.stop(); $('#main').innerHTML = ch.render();
   try { INITS[ch.id] && INITS[ch.id](); } catch (e) { console.error(e); }
   $$('#chapNav a').forEach(a => { const on = a.dataset.id === ch.id; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
-  if (id) { const nav = $('nav.chap'); if (id.startsWith('course-')) { scrollTo({ top: nav.getBoundingClientRect().top + scrollY, behavior: 'instant' }); } else { const y = nav.getBoundingClientRect().top + scrollY; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); } }
+  if (id) { const nav = $('nav.chap'); if (id === 'rhythm-met') { setTimeout(() => { const m = $('#rhythm-met'); m && m.scrollIntoView({ block: 'start' }); }, 30); } else if (id.startsWith('course-')) { scrollTo({ top: nav.getBoundingClientRect().top + scrollY, behavior: 'instant' }); } else { const y = nav.getBoundingClientRect().top + scrollY; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); } }
 }
 addEventListener('hashchange', route);
 

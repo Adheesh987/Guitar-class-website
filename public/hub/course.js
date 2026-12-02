@@ -112,11 +112,12 @@ function block(b) {
     case 'ladder': return `<figure class="card w scroll" style="margin:10px 0">${ladderSVG()}</figure>`;
     case 'cof': return `<figure class="card w" style="margin:10px 0;text-align:center">${cofSVG(a)}</figure>`;
     case 'tbl': return `<div class="card w scroll" style="margin:10px 0"><table class="stack"><thead><tr>${a[0].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${a.slice(1).map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    case 'met': return `<div class="card w row"><b>Metronome</b><input type="range" min="40" max="200" value="${a || 70}" id="${id}r" style="max-width:240px"><b id="${id}v">${a || 70}</b> BPM<button class="btn sm" data-met="${id}">Start</button></div>`;
+    case 'met': return `<div class="card w row"><b>Metronome</b><input type="range" min="20" max="600" value="${a || 70}" id="${id}r" style="max-width:240px"><b id="${id}v">${a || 70}</b> BPM<button class="btn sm" data-met="${id}">Start</button></div>`;
     case 'chords2': return block(['ch', a]);
     case 'try': return `<div data-try="${a}" data-lv="${c || 'easy'}" data-pre='${esc(JSON.stringify(d || {}))}'></div>`;
     case 'link': return `<a class="btn sm g" href="#${a}" style="text-decoration:none;display:inline-flex;align-items:center;margin:4px 0">${c || 'Open tool'}</a>`;
     case 'studio': return window.STUDIO ? `<div class="card w studioMod" style="margin:10px 0;border:3px solid #9b5de5"><span class="tag" style="background:#9b5de5">Live studio tool</span>${STUDIO.render(H, a.split(','))}</div>` : '';
+    case 'symg': { const s = H.SYMBOLS.find(x => x.n === a); return s ? `<div class="symbox" style="width:110px;height:90px;font-size:44px;margin:8px 0">${s.g}</div>` : ''; }
     case 'img': return `<figure class="card w" style="margin:10px 0;text-align:center">${a}</figure>`;
   }
   return '';
@@ -168,13 +169,13 @@ function lessonView(gid, n) {
   return `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} packages</a><span class="tag" style="background:${g[2]}">${g[1]} · ${l.studio ? 'Studio session' : 'Week ' + n + ' of 12'}</span></div>
   <div class="lhead"><div class="lbox open">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : n, l.ic || '♪', !!prog[key])}</div><div><h2 style="margin-top:8px">${l.t}</h2><p class="lead"><b>This week:</b> ${l.goal}</p>${l.kid ? H.kid(l.kid) : ''}</div></div>
   <div class="lesson">${l.b.map(block).join('')}</div>
-  <h3 class="sec">Package quiz</h3>${quizHTML(l.q, key)}
+  ${window.GAMES ? `<h3 class="sec">Game time</h3>${GAMES.render(g[0], n)}` : ''}<h3 class="sec">Package quiz</h3>${quizHTML(l._qs = l.q.concat(window.GAMES ? GAMES.bonus(g[0], l, H, 4) : []), key)}
   <div class="row" style="margin-top:16px">${n > 1 ? `<a class="btn g" href="#course-${g[0]}-${n - 1}" style="text-decoration:none">← Week ${n - 1}</a>` : ''}${n < L.length ? `<a class="btn" href="#course-${g[0]}-${n + 1}" style="text-decoration:none">${L[n].studio ? 'Studio session' : 'Week ' + (n + 1)}: ${esc(L[n].t)} →</a>` : `<a class="btn" href="#course-${g[0]}-check" style="text-decoration:none">Take the Grade Check →</a>`}</div>`;
 }
 function checkView(gid) {
-  const g = gradeOf(gid); const L = LESSONS[g[0]] || []; const pool = H.shuffle(L.flatMap(l => l.q)).slice(0, 15);
+  const g = gradeOf(gid); const L = LESSONS[g[0]] || []; const pool = H.shuffle(L.flatMap(l => l.q)).slice(0, 15).concat(window.GAMES ? GAMES.bonus(g[0], null, H, 5) : []);
   return { html: `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} packages</a></div>
-  <div class="lhead"><div class="lbox open">${boxSVG(g[2], '✓', '★', false, true)}</div><div><h2>${g[1]} Grade Check</h2><p class="lead">15 questions mixed from all of this grade's packages. Score 60% to pass, 75% for merit, 87% for distinction, like the real exam bands.</p></div></div>
+  <div class="lhead"><div class="lbox open">${boxSVG(g[2], '✓', '★', false, true)}</div><div><h2>${g[1]} Grade Check</h2><p class="lead">20 questions mixed from all of this grade's packages. Score 60% to pass, 75% for merit, 87% for distinction, like the real exam bands.</p></div></div>
   ${quizHTML(pool, g[0] + '-check')}<div class="row"><a class="btn" href="#course-${g[0]}-check" id="ckAgain" style="text-decoration:none">New Grade Check</a></div>`, pool };
 }
 
@@ -191,8 +192,8 @@ return {
     if (!r.n) return;
     if (r.n === 'check') { bindQuiz(main, this._pool, (s, t) => { const st = stars(s, t); const pct = Math.round(s / t * 100); prog[r.g + '-check'] = Math.max(prog[r.g + '-check'] || 0, st); save(); window.GTH && GTH.result('grade_check', r.g + '-check', s, t, prog[r.g + '-check']);
       H.$('#qsum').innerHTML = `<h3>Marks: ${s} / ${t} (${pct}%) \u00B7 ${H.band(pct)[0]}</h3><p>${pct >= 87 ? 'Distinction level! Brilliant.' : pct >= 75 ? 'Merit level. Great work.' : pct >= 60 ? 'Pass. Review the packages you found tricky.' : 'Not a pass yet. Revisit the packages and try again.'}</p>`; }); return; }
-    const l = LESSONS[r.g][+r.n - 1]; bindBlocks(main);
-    bindQuiz(main, l.q, (s, t) => { const st = stars(s, t); const key = r.g + '-' + r.n; prog[key] = Math.max(prog[key] || 0, st); save(); window.GTH && GTH.result('package', key, s, t, prog[key]); H.$('#qsum').innerHTML = `<h3>${'★'.repeat(st)}${'☆'.repeat(3 - st)} Marks: ${s} / ${t} (${Math.round(s / t * 100)}%) \u00B7 ${H.band(Math.round(s / t * 100))[0]}</h3><p>${st === 3 ? 'Package complete with full stars!' : 'Package complete. Read the explanations, then try again for 3 stars.'}</p>`; });
+    const l = LESSONS[r.g][+r.n - 1]; bindBlocks(main); if (window.GAMES) GAMES.init(main, H);
+    bindQuiz(main, l._qs || l.q, (s, t) => { const st = stars(s, t); const key = r.g + '-' + r.n; prog[key] = Math.max(prog[key] || 0, st); save(); window.GTH && GTH.result('package', key, s, t, prog[key]); H.$('#qsum').innerHTML = `<h3>${'★'.repeat(st)}${'☆'.repeat(3 - st)} Marks: ${s} / ${t} (${Math.round(s / t * 100)}%) \u00B7 ${H.band(Math.round(s / t * 100))[0]}</h3><p>${st === 3 ? 'Package complete with full stars!' : 'Package complete. Read the explanations, then try again for 3 stars.'}</p>`; });
   }
 };
 })();

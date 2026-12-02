@@ -99,7 +99,7 @@ function render(h, mods) { H = h;
   `,
   comp: `<h3 class="sec">Compressor and delay tools</h3>
   <div class="g2"><div class="card w"><h4>Compressor curve</h4>${knob('cThR', 'Threshold', -40, 0, -20, 1, ' dB')}${knob('cRaR', 'Ratio', 1, 20, 4, 1, ':1')}<div class="fig" style="min-height:240px"><svg id="cSvg"></svg></div><p id="cTxt"></p></div>
-  <div class="card w"><h4>Delay time calculator</h4><label>Song tempo (BPM) <input type="number" id="dBpm" value="120" min="40" max="240" style="width:110px"></label><table style="margin-top:10px"><tbody id="dTbl"></tbody></table></div></div>
+  <div class="card w"><h4>Delay time calculator</h4><label>Song tempo (BPM) <input type="number" id="dBpm" value="120" min="20" max="600" style="width:110px"></label><table style="margin-top:10px"><tbody id="dTbl"></tbody></table></div></div>
   `,
   terms: `<h3 class="sec">Studio words: tap to flip</h3>
   <div class="chips" id="trTabs">${H.PROD.map((p, i) => `<button class="chip ${i ? '' : 'on'}" data-i="${i}">${p.h.replace(/^\d+\.\s*/, '')}</button>`).join('')}</div>
