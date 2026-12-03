@@ -27,7 +27,7 @@ public/                 The website (this folder is what gets hosted)
   leaderboard.html      Class leaderboard
   admin.html            Admin: students, results, settings, chatbot answers
   points.html           Admin: give points after each lesson
-  js/config.js          <- the ONLY file you must edit (your Supabase details)
+  js/config.js          <- placeholders only; real Supabase details come from GitHub secrets
   js/faq-data.js        Built-in chatbot answers (edit to add your own)
   hub/                  Lesson content and tools
   _headers              Security headers for Cloudflare
@@ -84,7 +84,7 @@ Supabase > **Authentication**:
 
 ### 6. Put your Supabase details in the website
 1. Supabase > **Project Settings > API Keys**. Copy the **Project URL** and the **Publishable key** (or the legacy **anon public** key).
-2. Open `public/js/config.js` and paste them in place of `YOUR-PROJECT-REF` and `YOUR-PUBLISHABLE-OR-ANON-KEY`.
+2. Do NOT paste them into `public/js/config.js`. Instead, on GitHub go to **Settings > Secrets and variables > Actions > New repository secret** and add `SUPABASE_URL` (the Project URL) and `SUPABASE_ANON_KEY` (the publishable key). The publish workflow fills them in when the site is built, so they never sit in the code. (For testing on your own computer you can type them into config.js, but do not commit that.)
 3. **Never** paste the `service_role` or `secret` key anywhere in the website.
 
 The publishable/anon key is meant to be public. The security rules from step 3 are what protect the data.

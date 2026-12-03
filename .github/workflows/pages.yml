@@ -25,6 +25,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Add Supabase settings from repo secrets (never stored in the code)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY in Settings > Secrets and variables > Actions, then re-run."; exit 1; fi
+          if ! printf '%s' "$SUPABASE_URL" | grep -Eq '^https://[a-z0-9]{20}\.supabase\.co/?$'; then
+            echo "::error::SUPABASE_URL should look like https://abcd....supabase.co"; exit 1; fi
+          if ! printf '%s' "$SUPABASE_ANON_KEY" | grep -Eq '^(sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)$'; then
+            echo "::error::SUPABASE_ANON_KEY should be the publishable key (starts with sb_publishable_)."; exit 1; fi
+          case "$SUPABASE_ANON_KEY" in eyJ*)
+            if printf '%s' "$SUPABASE_ANON_KEY" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -q service_role; then
+              echo "::error::That is the SECRET service_role key. Never use it here. Use the publishable key."; exit 1; fi;; esac
+          URL="${SUPABASE_URL%/}"
+          sed -i "s#https://YOUR-PROJECT-REF.supabase.co#${URL}#; s#YOUR-PUBLISHABLE-OR-ANON-KEY#${SUPABASE_ANON_KEY}#" public/js/config.js
+          grep -q "YOUR-" public/js/config.js && { echo "::error::Could not fill in config.js"; exit 1; } || echo "Supabase settings added for this publish only."
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
