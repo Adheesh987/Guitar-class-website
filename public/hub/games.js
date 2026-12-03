@@ -297,22 +297,39 @@ const G = {
           const nx = document.createElement('button'); nx.className = 'btn gm-next'; nx.textContent = round < ROUNDS ? 'Next rhythm →' : 'See score'; nx.style.cssText = 'margin:8px auto;display:block'; nx.onclick = () => round < ROUNDS ? doRound() : ctx.finish(total, total >= 420 ? 3 : total >= 300 ? 2 : total >= 150 ? 1 : 0, `Average ${Math.round(total / ROUNDS)}% accuracy.`); ctx.stage.appendChild(nx); }); });
       ctx.setExtra('Round <b>' + round + '/' + ROUNDS + '</b>'); };
     doRound(); },
-  strumhero(ctx) { const pat = ctx.o.pat || (ctx.lvl <= 0 ? 'D-D-D-D-' : ctx.lvl <= 2 ? 'DUDUDUDU' : 'D-DU-UDU'), bpm = ctx.o.bpm || (ctx.lvl <= 0 ? 70 : 84), ch = ctx.o.ch || pick(['G', 'C', 'Em', 'Am', 'D']), BARS = 4; const fr = H.chordFrets(H.getChord(ch) || H.getChord('Em')); const n = pat.length; const div = n === 16 ? 4 : 2; const step = 60 / bpm / div;
-    const a = H.ac(); const t0 = a.currentTime + .4 + 4 * 60 / bpm; const notes = []; for (let b = 0; b < BARS; b++) [...pat].forEach((c, i) => { if (c === 'D' || c === 'U' || c === 'x') notes.push({ t: t0 + (b * n + i) * step, d: c === 'U' ? 'U' : 'D', x: c === 'x', hit: 0 }); });
+  strumhero(ctx) { const pat = ctx.o.pat || (ctx.lvl <= 0 ? 'D-D-D-D-' : ctx.lvl <= 2 ? 'DUDUDUDU' : 'D-DU-UDU'), bpm0 = ctx.o.bpm || (ctx.lvl <= 0 ? 70 : 84), ch = ctx.o.ch || pick(['G', 'C', 'Em', 'Am', 'D']), BARS = 4; const fr = H.chordFrets(H.getChord(ch) || H.getChord('Em')); const n = pat.length; const div = n === 16 ? 4 : 2;
+    let off = 0; try { off = +localStorage.getItem('gth-strum-off') || 0; } catch (e) {}
+    const WIN = ctx.lvl <= 1 ? .24 : .2, PERF = .08;
+    const show = pat.split('').map(c => c === 'D' ? '↓' : c === 'U' ? '↑' : c === 'x' ? '✕' : '·').join(' ');
+    ctx.stage.innerHTML = `<div class="gm-howto"><p class="gm-ask">🎸 How to play</p><ol><li>Circles slide from right to left.</li><li>When a circle touches the <b style="color:#f4c20d">yellow line</b>, tap the matching button: <b style="color:#f26b1d">orange ↓ = Down</b>, <b style="color:#3a86ff">blue ↑ = Up</b>.</li><li>You get 4 clicks to count in first. Watch the line more than your ears.</li></ol><p class="note" style="text-align:center">Pattern: <b>${show}</b> · Chord ${esc(ch)}</p>
+      <div class="row" style="justify-content:center"><label>Speed <select class="gm-spd"><option value=".75">Slow</option><option value="1" selected>Normal</option><option value="1.2">Fast</option></select></label><button class="btn gm-go">▶ Start</button></div></div>`;
+    ctx.stage.querySelector('.gm-go').onclick = () => { const spd = +ctx.stage.querySelector('.gm-spd').value; run(Math.round(bpm0 * spd)); };
+    const run = bpm => { const step = 60 / bpm / div;
+    const a = H.ac(); try { a.resume(); } catch (e) {} const lat = Math.min(.3, (a.outputLatency || 0) + (a.baseLatency || 0)); const t0 = a.currentTime + .4 + 4 * 60 / bpm; const notes = []; for (let b = 0; b < BARS; b++) [...pat].forEach((c, i) => { if (c === 'D' || c === 'U' || c === 'x') notes.push({ t: t0 + (b * n + i) * step, d: c === 'U' ? 'U' : 'D', x: c === 'x', hit: 0 }); });
     for (let i = 0; i < 4; i++) H.click(a.currentTime + .4 + i * 60 / bpm, i === 0); for (let b = 0; b < BARS * 4; b++) H.click(t0 + b * 60 / bpm, b % 4 === 0);
-    ctx.stage.innerHTML = `<div class="gm-lane"><div class="gm-line"></div></div><div class="gm-judge"></div><div class="row" style="justify-content:center;gap:16px"><button class="gm-pad" data-d="D">↓<small>Down</small></button><button class="gm-pad" data-d="U">↑<small>Up</small></button></div><p class="note" style="text-align:center">Chord: ${esc(ch)} · ${bpm} BPM · keys: ↓ ↑ or J K</p>`;
-    const lane = ctx.stage.querySelector('.gm-lane'), judge = ctx.stage.querySelector('.gm-judge'); const HX = 70, SPD = 260; let score = 0, hits = 0, perf = 0, combo = 0;
+    ctx.stage.innerHTML = `<div class="gm-lane"><div class="gm-line"></div></div><div class="gm-judge">Get ready...</div><div class="row" style="justify-content:center;gap:16px"><button class="gm-pad" data-d="D">↓<small>Down</small></button><button class="gm-pad" data-d="U">↑<small>Up</small></button></div>
+      <p class="note" style="text-align:center">Chord: ${esc(ch)} · ${bpm} BPM · keys: ↓ ↑ or J K</p><div class="row" style="justify-content:center;font-size:.85rem"><span class="note">Keep getting "Too late"?</span><button class="btn g sm gm-earlier" type="button">My taps are late</button><button class="btn g sm gm-later" type="button">My taps are early</button><span class="note gm-off"></span></div>`;
+    const lane = ctx.stage.querySelector('.gm-lane'), judge = ctx.stage.querySelector('.gm-judge'); const HX = 70, SPD = 240; let score = 0, hits = 0, perf = 0, combo = 0;
+    const offTxt = () => { const el = ctx.stage.querySelector('.gm-off'); if (el) el.textContent = off ? `Timing fix: ${off > 0 ? '+' : ''}${Math.round(off * 1000)} ms` : ''; }; offTxt();
+    const nudge = d => { off = Math.max(-.3, Math.min(.3, +(off + d).toFixed(3))); try { localStorage.setItem('gth-strum-off', off); } catch (e) {} offTxt(); };
+    ctx.on(ctx.stage.querySelector('.gm-earlier'), 'click', () => nudge(.03)); ctx.on(ctx.stage.querySelector('.gm-later'), 'click', () => nudge(-.03));
     notes.forEach(nt => { nt.el = document.createElement('div'); nt.el.className = 'gm-note ' + (nt.d === 'U' ? 'up' : 'dn') + (nt.x ? ' mute' : ''); nt.el.textContent = nt.d === 'U' ? '↑' : '↓'; lane.appendChild(nt.el); });
     const say = (t, c) => { judge.textContent = t; judge.style.color = c; flash(judge, true); };
-    const press = d => { const now = H.ac().currentTime; let bn = null, bd = .16; notes.forEach(nt => { if (!nt.hit && nt.d === d && Math.abs(nt.t - now) < bd) { bd = Math.abs(nt.t - now); bn = nt; } }); flash(ctx.stage.querySelector(`[data-d="${d}"]`), true);
-      if (bn) { bn.hit = 1; bn.el.classList.add('gone'); hits++; combo++; const p = bd < .06; if (p) perf++; score += (p ? 100 : 60) + Math.min(combo, 20) * 2; ctx.setScore(score); say(p ? 'PERFECT!' : 'Good', p ? '#2bb673' : '#3a86ff'); if (bn.x) [0, 1, 2].forEach(k => H.tone(200 + k * 50, k * .006, .03, .08, 'square')); else H.strum(d === 'U' ? fr.map((f, k) => k < 2 ? -1 : f) : fr, 0, d, .3); }
-      else { combo = 0; say('Miss', '#e63946'); } };
+    // "Heard" time: what the player hears and sees right now (audio output delay and personal timing fix removed).
+    const heard = () => H.ac().currentTime - lat - off;
+    const press = d => { const now = heard(); flash(ctx.stage.querySelector(`[data-d="${d}"]`), true); let bn = null, bd = WIN, any = null, ad = .45;
+      notes.forEach(nt => { if (nt.hit) return; const dd = Math.abs(nt.t - now); if (nt.d === d && dd < bd) { bd = dd; bn = nt; } if (dd < ad) { ad = dd; any = nt; } });
+      if (bn) { bn.hit = 1; bn.el.classList.add('gone'); hits++; combo++; const p = bd < PERF; if (p) perf++; score += (p ? 100 : 60) + Math.min(combo, 20) * 2; ctx.setScore(score); say(p ? 'PERFECT!' : (now < bn.t ? 'Good (a bit early)' : 'Good (a bit late)'), p ? '#2bb673' : '#3a86ff'); if (bn.x) [0, 1, 2].forEach(k => H.tone(200 + k * 50, k * .006, .03, .08, 'square')); else H.strum(d === 'U' ? fr.map((f, k) => k < 2 ? -1 : f) : fr, 0, d, .3); return; }
+      combo = 0;
+      if (any && any.d !== d) say(any.d === 'U' ? 'Wrong way: that one is ↑ Up' : 'Wrong way: that one is ↓ Down', '#e63946');
+      else if (any) say(now < any.t ? 'Too early, wait for the line' : 'Too late, tap a little sooner', '#e67e22');
+      else say('No circle at the line yet', '#999'); };
     ctx.stage.querySelectorAll('.gm-pad').forEach(p => ctx.on(p, 'pointerdown', e => { e.preventDefault(); press(p.dataset.d); }));
     ctx.on(document, 'keydown', e => { if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); press('D'); } if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); press('U'); } });
-    const end = notes[notes.length - 1].t + .6;
-    ctx.raf(() => { const now = H.ac().currentTime; notes.forEach(nt => { const x = HX + (nt.t - now) * SPD; nt.el.style.left = x + 'px'; nt.el.style.display = x > lane.clientWidth + 40 || x < -60 ? 'none' : ''; if (!nt.hit && now - nt.t > .16) { nt.hit = 2; combo = 0; nt.el.classList.add('missed'); say('Miss', '#e63946'); } });
-      ctx.setExtra(now < t0 ? 'Get ready <b>' + Math.ceil((t0 - now) / (60 / bpm)) + '</b>' : 'Combo <b>' + combo + '</b>');
-      if (now > end) { const acc = Math.round(hits / notes.length * 100); ctx.finish(score, acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 40 ? 1 : 0, `${hits} of ${notes.length} strums hit (${acc}%), ${perf} perfect.`); return false; } }); },
+    const end = notes[notes.length - 1].t + .8;
+    ctx.raf(() => { const now = heard(); notes.forEach(nt => { const x = HX + (nt.t - now) * SPD; nt.el.style.left = x + 'px'; nt.el.style.display = x > lane.clientWidth + 40 || x < -60 ? 'none' : ''; if (!nt.hit && now - nt.t > WIN) { nt.hit = 2; combo = 0; nt.el.classList.add('missed'); say('Missed one', '#e63946'); } });
+      ctx.setExtra(now < t0 ? 'Get ready <b>' + Math.max(1, Math.ceil((t0 - now) / (60 / bpm))) + '</b>' : 'Combo <b>' + combo + '</b>');
+      if (now > end) { const acc = Math.round(hits / notes.length * 100); ctx.finish(score, acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 40 ? 1 : 0, `${hits} of ${notes.length} strums hit (${acc}%), ${perf} perfect.`); return false; } }); }; },
   beatbuild(ctx) { const beats = ctx.o.beats || (ctx.lvl >= 5 ? pick([3, 4, 5]) : ctx.lvl >= 3 ? pick([3, 4]) : 4); const keys = RLEVEL(Math.min(ctx.lvl, 3)).filter(k => RH[k].b <= beats); let round = 0, score = 0; const ROUNDS = 5;
     const RULES = [['', () => true], ['Use at least one rest', s => s.some(k => RH[k].rest)], ['Use exactly 3 symbols', s => s.length === 3], [`Use a ${rname('h')}`, s => s.includes('h')], ['Use 4 or more symbols', s => s.length >= 4]];
     const next = () => { if (round++ >= ROUNDS) return ctx.finish(score, score >= 600 ? 3 : score >= 400 ? 2 : score >= 150 ? 1 : 0, `${ROUNDS} bars built.`); const rule = round === 1 ? RULES[0] : pick(RULES.slice(1).filter(r => !r[0].startsWith('Use a ') || keys.includes('h'))); let seq = [];

@@ -184,13 +184,13 @@ function recRow(r) { return `<div class="rc-item card w" data-id="${esc(r.id)}">
   ${r.teacher_note ? `<div class="rc-note"><b>Teacher says:</b> ${esc(r.teacher_note)}</div>` : ''}
   <div class="rc-player"></div>
   <div class="row"><button class="btn sm" data-r="play">▶ Play (loops)</button><button class="btn g sm" data-r="open">🔁 Open in looper</button><button class="btn g sm" data-r="mp3">⬇ MP3</button><button class="btn g sm" data-r="wav">⬇ WAV</button><button class="btn g sm" data-r="del">🗑 Delete</button></div></div>`; }
-function recRender(h) { H = h; return `<h2>🎵 My recordings</h2><p class="lead">Every loop you make in the <a href="#looper">Looper studio</a> is saved here automatically. Play it, keep building it, or download it as MP3 or WAV.</p>
+function recRender(h) { H = h; return `<h2>🎵 My recordings</h2><p class="lead">Every loop you make in the <a href="#looper">Looper</a> is saved here automatically. Play it, keep building it, or download it as MP3 or WAV.</p>
   <div class="kid">Your loops live here like a music diary. Press ▶ to listen, or "Open in looper" to add more parts!</div>
-  <div class="row" style="margin:10px 0"><a class="btn" href="#looper">🔁 Go to Looper studio</a><input id="rcSearch" placeholder="Search by name" style="max-width:240px"><span class="note" id="rcWhere"></span></div>
+  <div class="row" style="margin:10px 0"><a class="btn" href="#looper">🔁 Go to Looper</a><input id="rcSearch" placeholder="Search by name" style="max-width:240px"><span class="note" id="rcWhere"></span></div>
   <div id="rcList"><p class="note">Loading your recordings...</p></div>`; }
 async function recInit(h) { H = h; const box = document.getElementById('rcList'); if (!box) return; let list = [];
   const where = document.getElementById('rcWhere'); if (where) where.textContent = 'Saved on ' + STORE().where + (STORE() === IDB ? ' (this browser only; download to keep a copy)' : '');
-  const draw = () => { const q = (document.getElementById('rcSearch').value || '').toLowerCase(); const L = list.filter(r => !q || (r.title || '').toLowerCase().includes(q)); box.innerHTML = L.length ? L.map(recRow).join('') : `<div class="card w"><p>No recordings yet. Go to the <a href="#looper">Looper studio</a>, press Record, and your loop will appear here.</p></div>`; };
+  const draw = () => { const q = (document.getElementById('rcSearch').value || '').toLowerCase(); const L = list.filter(r => !q || (r.title || '').toLowerCase().includes(q)); box.innerHTML = L.length ? L.map(recRow).join('') : `<div class="card w"><p>No recordings yet. Go to the <a href="#looper">Looper</a>, press Record, and your loop will appear here.</p></div>`; };
   try { list = await STORE().list(); } catch (e) { box.innerHTML = `<p class="note">Could not load recordings: ${esc(e.message || e)}</p>`; return; } draw();
   document.getElementById('rcSearch').oninput = draw;
   box.addEventListener('change', async e => { if (!e.target.classList.contains('rc-title')) return; const id = e.target.closest('.rc-item').dataset.id; const t = e.target.value.trim().slice(0, 80) || 'My loop'; await STORE().rename(id, t); const r = list.find(x => x.id === id); if (r) r.title = t; if (sess.id === id) sess.title = t; });
@@ -204,7 +204,7 @@ async function recInit(h) { H = h; const box = document.getElementById('rcList')
     } catch (x) { b.disabled = false; alert('Sorry: ' + (x.message || x)); } }); }
 
 /* ---------- page ---------- */
-function render(h) { H = h; return `<h2>🔁 Looper Studio</h2><p class="lead">Record a part, it loops by itself, then add more parts on top. Count-in, auto-stop and neat bar lengths are all done for you.</p>
+function render(h) { H = h; return `<h2>🔁 Looper</h2><p class="lead">Record a part, it loops by itself, then add more parts on top. Count-in, auto-stop and neat bar lengths are all done for you.</p>
 <div class="kid">1. Turn on the mic. 2. Choose how many bars. 3. Press Record: you hear a count-in, play, and it stops by itself and loops!</div>
 <div class="lp">
  <div class="lp-transport card w">

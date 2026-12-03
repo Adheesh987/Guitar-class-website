@@ -762,16 +762,34 @@ window.H_HUB = H; if (window.GAMES) GAMES.setH(H);
 if (window.COURSE) CH.unshift({ id: 'course', name: 'Lessons', render: () => COURSE.render(H, curId) });
 if (window.PRACTICE) CH.push({ id: 'practice', name: 'Practice', render: () => PRACTICE.render(H) });
 if (window.SONGS) { CH.push({ id: 'songs', name: 'Songs', render: () => SONGS.render(H) }); CH.push({ id: 'strumming', name: 'Strumming', render: () => SONGS.renderStrum(H) }); }
-if (window.STUDIO) { const pi = CH.findIndex(c => c.id === 'production'); CH[pi] = { id: 'production', name: 'Studio', render: () => STUDIO.render(H) }; }
+{ const pi = CH.findIndex(c => c.id === 'production'); const guide = CH[pi]; const gRender = guide.render;
+  CH.push({ id: 'prodguide', name: 'Production guide', hidden: true, render: () => gRender() });
+  if (window.STUDIO) CH[pi] = { id: 'production', name: 'Studio', render: () => STUDIO.render(H) }; else CH[pi] = { id: 'production', name: 'Studio', render: () => gRender() }; }
 add('games', 'Games', () => window.GAMES ? GAMES.arcade(H) : '<p>Loading</p>');
-add('looper', 'Looper studio', () => window.LOOPER ? LOOPER.render(H) : '<p>Loading</p>');
+add('looper', 'Looper', () => window.LOOPER ? LOOPER.render(H) : '<p>Loading</p>');
 add('recordings', 'My recordings', () => window.LOOPER ? LOOPER.recRender(H) : '<p>Loading</p>');
 add('videos', 'Practice videos', () => window.VIDEOS ? VIDEOS.render(H) : '<p>Loading</p>');
 add('exams', 'Exam songs', () => window.EXAMSONGS ? EXAMSONGS.render(H) : '<p>Loading</p>');
 { const NAMES = { exams: 'Exam songs', start: 'Guitars', tuning: 'Fretboard and tuning', 'theory-tools': 'Theory', techniques: 'Techniques', quiz: 'Practice and tests' };
-  const ORDER = ['course', 'games', 'looper', 'recordings', 'songs', 'exams', 'videos', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques', 'production'];
-  const keep = ORDER.map(id => CH.find(c => c.id === id)).filter(Boolean); keep.forEach(c => { if (NAMES[c.id]) c.name = NAMES[c.id]; }); CH.length = 0; CH.push(...keep); }
-const INITS = { recordings: () => window.LOOPER && LOOPER.recInit(H), looper: () => window.LOOPER && LOOPER.init(H), games: () => window.GAMES && GAMES.arcadeInit(H), videos: () => window.VIDEOS && VIDEOS.init(H), exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
+  const ORDER = ['course', 'games', 'production', 'songs', 'exams', 'videos', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques'];
+  const keep = ORDER.map(id => CH.find(c => c.id === id)).filter(Boolean); keep.forEach(c => { if (NAMES[c.id]) c.name = NAMES[c.id]; });
+  const inner = ['looper', 'recordings', 'prodguide'].map(id => CH.find(c => c.id === id)).filter(Boolean); CH.length = 0; CH.push(...keep, ...inner); }
+/* Main sections (grouped the way exam boards group a grade: pieces, technical work, musicianship) with subsections. */
+const GROUPS = [
+  { id: 'learn', ic: '📘', name: 'Lessons', items: [['course', 'Grade lessons'], ['quiz', 'Practice & tests']] },
+  { id: 'play', ic: '🎮', name: 'Games', items: [['games', 'Game arcade']] },
+  { id: 'basics', ic: '🎸', name: 'Guitar basics', items: [['start', 'The 3 guitars'], ['tuning', 'Fretboard & tuning'], ['techniques', 'Techniques']] },
+  { id: 'tech', ic: '🎼', name: 'Chords, scales & strumming', short: 'Chords & scales', items: [['chords', 'Chords'], ['scales', 'Scales'], ['strumming', 'Strumming']] },
+  { id: 'theory', ic: '📖', name: 'Reading & theory', items: [['reading', 'Reading music'], ['symbols', 'Symbols'], ['rhythm', 'Rhythm & metronome'], ['theory-tools', 'Theory']] },
+  { id: 'songs', ic: '🎤', name: 'Songs & exams', items: [['songs', 'Songs'], ['exams', 'Exam songs'], ['videos', 'Practice videos']] },
+  { id: 'studio', ic: '🎛', name: 'Studio', items: [['production', 'Studio tools'], ['looper', 'Looper'], ['recordings', 'My recordings'], ['prodguide', 'Production guide']] }
+].map(g => ({ ...g, items: g.items.filter(([id]) => CH.some(c => c.id === id)) })).filter(g => g.items.length);
+const groupOf = id => GROUPS.find(g => g.items.some(([i]) => i === id)) || GROUPS[0];
+const subName = id => { for (const g of GROUPS) for (const [i, n] of g.items) if (i === id) return n; return ''; };
+function sideNav(cur) { const cg = groupOf(cur);
+  return `<aside class="side" aria-label="Sections"><nav>${GROUPS.map(g => `<div class="side-g ${g === cg ? 'open' : ''}"><a class="side-h" href="#${g.items[0][0]}"><span class="ic" aria-hidden="true">${g.ic}</span>${g.name}</a>${g.items.length > 1 ? `<div class="side-items">${g.items.map(([id, n]) => `<a href="#${id}" class="${id === cur ? 'on' : ''}" ${id === cur ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</div>` : ''}</div>`).join('')}</nav></aside>`; }
+function subTabs(cur) { const g = groupOf(cur); if (g.items.length < 2) return ''; return `<div class="subtabs" role="tablist" aria-label="${g.name}">${g.items.map(([id, n]) => `<a href="#${id}" role="tab" class="${id === cur ? 'on' : ''}" aria-selected="${id === cur}">${n}</a>`).join('')}</div>`; }
+const INITS = { prodguide: prodInit, recordings: () => window.LOOPER && LOOPER.recInit(H), looper: () => window.LOOPER && LOOPER.init(H), games: () => window.GAMES && GAMES.arcadeInit(H), videos: () => window.VIDEOS && VIDEOS.init(H), exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
 
 /* ========== note names: US (quarter note) by default, UK (crotchet) or both ========== */
 const NAME_MAP = { demisemiquaver: ['32nd note', '32nd'], semiquaver: ['sixteenth note', 'sixteenth'], semibreve: ['whole note', 'whole'], crotchet: ['quarter note', 'quarter'], minim: ['half note', 'half'], quaver: ['eighth note', 'eighth'] };
@@ -785,13 +803,14 @@ function applyNames(root) { if (!root || window.GTH_NAMES === 'uk') return; cons
 { const box = document.querySelector('.toolbtns'); if (box && !NM_SET.note_names_locked) { const LAB = { us: '♩ Quarter note', uk: '♩ Crotchet', both: '♩ Both names' }; const b = document.createElement('button'); b.className = 'namebtn'; b.title = 'Switch note names: US (quarter note), UK (crotchet) or both'; b.textContent = LAB[window.GTH_NAMES] || LAB.us; b.onclick = () => { const order = ['us', 'uk', 'both']; window.GTH_NAMES = order[(order.indexOf(window.GTH_NAMES) + 1) % 3]; try { localStorage.setItem('gth-names', window.GTH_NAMES); } catch (e) {} b.textContent = LAB[window.GTH_NAMES]; route(); }; box.appendChild(b); } }
 
 /* ========== router ========== */
-$('#chapNav').innerHTML = CH.map(c => `<a href="#${c.id}" data-id="${c.id}">${c.name}</a>`).join('');
+$('#chapNav').innerHTML = GROUPS.map(g => `<a href="#${g.items[0][0]}" data-g="${g.id}" title="${g.name}"><span class="ic" aria-hidden="true">${g.ic}</span><span class="gl">${g.short || g.name}</span></a>`).join('');
 let curId = '';
 function route() {
   const id = (location.hash || '').slice(1); curId = id; const ch = CH.find(c => c.id === (id === 'practice' ? 'quiz' : id === 'rhythm-met' ? 'rhythm' : id)) || (id.startsWith('course') ? CH.find(c => c.id === 'course') : null) || CH[0];
-  stopLoop(); window.TUNER && TUNER.stop(); window.LOOPER && LOOPER.stop(); $('#main').innerHTML = ch.render();
+  stopLoop(); window.TUNER && TUNER.stop(); window.LOOPER && LOOPER.stop(); const grp = groupOf(ch.id);
+  $('#main').innerHTML = `<div class="hub-grid">${sideNav(ch.id)}<div class="hub-body"><div class="crumbs"><span>${grp.ic} ${grp.name}</span>${grp.items.length > 1 ? ' › <b>' + subName(ch.id) + '</b>' : ''}</div>${subTabs(ch.id)}<div class="hub-page">${ch.render()}</div></div></div>`;
   try { INITS[ch.id] && INITS[ch.id](); } catch (e) { console.error(e); }
-  $$('#chapNav a').forEach(a => { const on = a.dataset.id === ch.id; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  $$('#chapNav a').forEach(a => { const on = a.dataset.g === grp.id; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   if (id) { const nav = $('nav.chap'); if (id === 'rhythm-met') { setTimeout(() => { const m = $('#rhythm-met'); m && m.scrollIntoView({ block: 'start' }); }, 30); } else if (id.startsWith('course-')) { scrollTo({ top: nav.getBoundingClientRect().top + scrollY, behavior: 'instant' }); } else { const y = nav.getBoundingClientRect().top + scrollY; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); } }
 }
 addEventListener('hashchange', route);
