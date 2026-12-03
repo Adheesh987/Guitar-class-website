@@ -103,6 +103,12 @@ Easiest way, no programming tools needed:
 
 Every time you change a file on GitHub, Cloudflare updates the site within a minute.
 
+### Option: GitHub Pages instead of Cloudflare
+1. Repo **Settings > Pages > Build and deployment > Source: GitHub Actions** (not "Deploy from a branch").
+2. Open the **Actions** tab > "Publish website to GitHub Pages" > **Run workflow** (it also runs on every push).
+3. Your address: `https://adheesh987.github.io/Guitar-class-website/`. Use it in Supabase URL Configuration (Site URL, plus `login.html`, `reset.html`, `account.html` after it as Redirect URLs).
+GitHub Pages cannot send the `_headers` security headers, so each page carries its own security policy and a frame guard instead. On a free GitHub plan the repo must stay public for Pages.
+
 ### 9. Tell Supabase your website address
 Supabase > **Authentication > URL Configuration**:
 - **Site URL**: `https://adheesh-guitar-academy.pages.dev` (your address)

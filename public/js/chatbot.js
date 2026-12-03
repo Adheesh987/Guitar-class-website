@@ -24,7 +24,7 @@ async function mount(p) {
   const toggle = open => { panel.hidden = !open; fab.setAttribute('aria-expanded', open); if (open) input.focus(); };
   fab.onclick = () => toggle(panel.hidden); panel.querySelector('.cb-head button').onclick = () => toggle(false);
   const say = (text, who, extra) => { const m = document.createElement('div'); m.className = 'cb-m ' + (who === 'me' ? 'cb-me' : 'cb-bot'); m.textContent = text;
-    if (extra && extra.go && /^[a-z0-9-]+$/.test(extra.go)) { const a = document.createElement('a'); a.href = '/app.html#' + extra.go; a.className = 'btn sm'; a.style.cssText = 'display:inline-flex;margin-top:8px;text-decoration:none'; a.textContent = 'Open it'; m.appendChild(document.createElement('br')); m.appendChild(a); }
+    if (extra && extra.go && /^[a-z0-9-]+$/.test(extra.go)) { const a = document.createElement('a'); a.href = 'app.html#' + extra.go; a.className = 'btn sm'; a.style.cssText = 'display:inline-flex;margin-top:8px;text-decoration:none'; a.textContent = 'Open it'; m.appendChild(document.createElement('br')); m.appendChild(a); }
     if (extra && extra.src) { const s = document.createElement('div'); s.className = 'cb-src'; s.textContent = extra.src; m.appendChild(s); }
     log.appendChild(m); log.scrollTop = log.scrollHeight; return m; };
   const setChips = list => { chips.innerHTML = ''; list.slice(0, 4).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => ask(q); chips.appendChild(b); }); };

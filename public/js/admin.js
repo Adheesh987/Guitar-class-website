@@ -36,7 +36,7 @@ load.st = async () => {
     <td><select data-f="grade" aria-label="Grade">${GRADES.map(g => `<option value="${g[0]}" ${x.grade === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></td>
     <td><select data-f="role" ${self ? 'disabled' : ''} aria-label="Role"><option value="student" ${x.role === 'student' ? 'selected' : ''}>Student</option><option value="admin" ${x.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
     <td><input type="checkbox" data-f="approved" ${x.approved ? 'checked' : ''} ${self ? 'disabled' : ''} aria-label="Approved"></td><td><input type="checkbox" data-f="banned" ${x.banned ? 'checked' : ''} ${self ? 'disabled' : ''} aria-label="Paused"></td>
-    <td class="num">${x.total_points}</td><td class="num">${x.results_count}</td><td>${esc(fmtDT(x.last_seen)) || 'never'}</td><td><button class="btn sm g" data-view>View</button> <a class="btn sm g" style="text-decoration:none" href="/points.html#${esc(x.id)}">Points</a></td></tr>`; }).join(''); };
+    <td class="num">${x.total_points}</td><td class="num">${x.results_count}</td><td>${esc(fmtDT(x.last_seen)) || 'never'}</td><td><button class="btn sm g" data-view>View</button> <a class="btn sm g" style="text-decoration:none" href="points.html#${esc(x.id)}">Points</a></td></tr>`; }).join(''); };
   $('#stQ').oninput = draw; draw();
   $('#stBody').onchange = async e => { const el = e.target.closest('[data-f]'); if (!el) return; const id = el.closest('tr').dataset.id; const f = el.dataset.f; const v = el.type === 'checkbox' ? el.checked : el.value;
     if (f === 'role' && v === 'admin' && !confirm('Give this person full admin access?')) { el.value = 'student'; return; }

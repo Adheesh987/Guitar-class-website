@@ -50,7 +50,7 @@ $('#hubRoot').hidden = false;
 
 // Load the lesson scripts in order.
 const files = document.currentScript ? document.currentScript.dataset.hub : document.querySelector('script[data-hub]').dataset.hub;
-for (const f of files.split(',')) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/hub/' + f; s.async = false; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
+for (const f of files.split(',')) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'hub/' + f; s.async = false; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
 footer();
 if (window.AGA_CHAT) AGA_CHAT.mount(p);
 

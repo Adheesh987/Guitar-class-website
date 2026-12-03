@@ -47,11 +47,11 @@ if (page === 'signup') {
     if (password !== $('#password2').value) return showMsg(msg, 'err', 'The two passwords do not match.');
     if (!$('#consent').checked) return showMsg(msg, 'err', 'Please tick the permission box.');
     busy(e.target, true);
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username, display_name }, emailRedirectTo: location.origin + '/login.html?verified=1', captchaToken: cap.token() } });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username, display_name }, emailRedirectTo: new URL('login.html?verified=1', location.href).href, captchaToken: cap.token() } });
     busy(e.target, false); cap.reset();
     if (error) return showMsg(msg, 'err', niceError(error));
     e.target.hidden = true;
-    if (data.session) { location.replace('/app.html'); return; }
+    if (data.session) { location.replace('app.html'); return; }
     showMsg(msg, 'ok', 'Account created! We have sent a confirmation link to ' + email + '. Open it to finish signing up (check your spam folder too).');
   };
 }
@@ -60,7 +60,7 @@ if (page === 'forgot') {
   $('#forgotForm').onsubmit = async e => {
     e.preventDefault(); const email = $('#email').value.trim(); if (!email) return showMsg(msg, 'err', 'Please enter your email.');
     busy(e.target, true);
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/reset.html', captchaToken: cap.token() });
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL('reset.html', location.href).href, captchaToken: cap.token() });
     busy(e.target, false); cap.reset();
     if (error && /rate|captcha/i.test(error.message)) return showMsg(msg, 'err', niceError(error));
     e.target.hidden = true; showMsg(msg, 'ok', 'If an account uses that email, a reset link is on its way. It works once and expires after a short time.');
@@ -77,7 +77,7 @@ if (page === 'reset') {
     if (password !== $('#password2').value) return showMsg(msg, 'err', 'The two passwords do not match.');
     busy(e.target, true); const { error } = await sb.auth.updateUser({ password }); busy(e.target, false);
     if (error) return showMsg(msg, 'err', niceError(error));
-    e.target.hidden = true; showMsg(msg, 'ok', 'Password changed. Taking you to your lessons...'); setTimeout(() => location.replace('/app.html'), 1500);
+    e.target.hidden = true; showMsg(msg, 'ok', 'Password changed. Taking you to your lessons...'); setTimeout(() => location.replace('app.html'), 1500);
   };
 }
 })();

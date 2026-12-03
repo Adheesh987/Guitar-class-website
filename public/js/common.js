@@ -16,7 +16,7 @@ const GRADES = [['debut', 'Debut'], ['g1', 'Grade 1'], ['g2', 'Grade 2'], ['g3',
 const gradeName = g => (GRADES.find(x => x[0] === g) || ['', g])[1];
 
 /* Only allow redirects to pages on this site (stops "open redirect" tricks). */
-function safeNext(n) { if (!n || typeof n !== 'string') return '/app.html'; if (!n.startsWith('/') || n.startsWith('//') || n.includes('\\') || /^\/+[a-z]+:/i.test(n)) return '/app.html'; return n; }
+function safeNext(n) { if (!n || typeof n !== 'string') return 'app.html'; if (!n.startsWith('/') || n.startsWith('//') || n.includes('\\') || /^\/+[a-z]+:/i.test(n)) return 'app.html'; return n; }
 
 function toast(msg, ms = 2600) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 function showMsg(el, type, text) { if (!el) return; el.className = 'msg ' + type; el.textContent = text; el.hidden = false; }
@@ -66,15 +66,15 @@ async function needsMfa() { const { data } = await sb.auth.mfa.getAuthenticatorA
 
 /* Gatekeeper for private pages. opts.admin = admins only. */
 async function requireUser(opts = {}) {
-  if (!sb) { location.replace('/index.html#setup'); return new Promise(() => {}); }
+  if (!sb) { location.replace('index.html#setup'); return new Promise(() => {}); }
   const s = await session();
-  if (!s) { location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.hash)); return new Promise(() => {}); }
-  if (await needsMfa()) { location.replace('/login.html?mfa=1&next=' + encodeURIComponent(location.pathname + location.hash)); return new Promise(() => {}); }
+  if (!s) { location.replace('login.html?next=' + encodeURIComponent(location.pathname + location.hash)); return new Promise(() => {}); }
+  if (await needsMfa()) { location.replace('login.html?mfa=1&next=' + encodeURIComponent(location.pathname + location.hash)); return new Promise(() => {}); }
   const p = await profile();
-  if (!p) { await sb.auth.signOut(); location.replace('/login.html'); return new Promise(() => {}); }
+  if (!p) { await sb.auth.signOut(); location.replace('login.html'); return new Promise(() => {}); }
   if (p.banned) { blockPage('Your account has been paused. Please speak to ' + (C.TEACHER_NAME || 'your teacher') + '.'); return new Promise(() => {}); }
   if (!p.approved) { blockPage('Thanks for signing up! ' + (C.TEACHER_NAME || 'Your teacher') + ' needs to approve your account before you can start. Please check back soon.'); return new Promise(() => {}); }
-  if (opts.admin && p.role !== 'admin') { location.replace('/app.html'); return new Promise(() => {}); }
+  if (opts.admin && p.role !== 'admin') { location.replace('app.html'); return new Promise(() => {}); }
   sb.rpc('touch_last_seen').then(() => {}, () => {});
   return p;
 }
@@ -86,16 +86,16 @@ function blockPage(text) {
 async function logout() {
   try { await sb.auth.signOut(); } catch (e) {}
   try { ['gth-prog', 'gth-grade'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
-  location.replace('/index.html');
+  location.replace('index.html');
 }
 
 const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#f26b1d"/><g transform="rotate(-35 20 20)"><ellipse cx="14" cy="24" rx="7.5" ry="6.5" fill="#2b1a12"/><ellipse cx="19.5" cy="24" rx="5.5" ry="5" fill="#2b1a12"/><circle cx="16" cy="24" r="2" fill="#f26b1d"/><rect x="23" y="22.6" width="13" height="2.8" rx="1" fill="#2b1a12"/><rect x="35" y="21.6" width="3.6" height="4.8" rx="1" fill="#2b1a12"/></g></svg>';
 /* Renders the top bar. active = page key, p = profile (or null when logged out). */
 function header(active, p) {
   const h = document.createElement('header'); h.className = 'site-header';
-  const links = p ? [['app', '/app.html', 'Learn'], ['leaderboard', '/leaderboard.html', 'Leaderboard'], ['account', '/account.html', 'My account']].concat(p.role === 'admin' ? [['points', '/points.html', 'Points and scores'], ['admin', '/admin.html', 'Admin']] : [])
-    : [['home', '/index.html', 'Home'], ['login', '/login.html', 'Log in'], ['signup', '/signup.html', 'Sign up']];
-  h.innerHTML = `<div class="in"><a class="brand" href="${p ? '/app.html' : '/index.html'}">${LOGO}<span>${esc(C.SITE_NAME || 'Guitar Academy')}<small>Learn · Play · Create</small></span></a>
+  const links = p ? [['app', 'app.html', 'Learn'], ['leaderboard', 'leaderboard.html', 'Leaderboard'], ['account', 'account.html', 'My account']].concat(p.role === 'admin' ? [['points', 'points.html', 'Points and scores'], ['admin', 'admin.html', 'Admin']] : [])
+    : [['home', 'index.html', 'Home'], ['login', 'login.html', 'Log in'], ['signup', 'signup.html', 'Sign up']];
+  h.innerHTML = `<div class="in"><a class="brand" href="${p ? 'app.html' : 'index.html'}">${LOGO}<span>${esc(C.SITE_NAME || 'Guitar Academy')}<small>Learn · Play · Create</small></span></a>
     <button class="btn sm g menu-btn" aria-expanded="false" aria-controls="siteNav">Menu</button>
     <nav class="site-nav" id="siteNav" aria-label="Main">${links.map(l => `<a href="${l[1]}" class="${l[0] === active ? 'on' : ''}">${l[2]}</a>`).join('')}
     ${p ? `<span class="userchip" title="${esc(p.email)}"><span class="avatar">${esc((p.display_name || '?').slice(0, 1).toUpperCase())}</span>${esc(p.display_name)}</span><button id="logoutBtn">Log out</button>` : ''}</nav></div>`;
@@ -105,7 +105,7 @@ function header(active, p) {
   loadTheme().catch(() => {});
 }
 async function announcement() { const s = await settings(); const a = s.announcement; if (a && typeof a === 'string' && a.trim()) { const b = document.createElement('div'); b.className = 'banner'; b.setAttribute('role', 'status'); b.textContent = a; const hd = $('.site-header'); hd ? hd.after(b) : document.body.prepend(b); } }
-function footer() { const f = document.createElement('footer'); f.className = 'foot'; f.innerHTML = `<div class="in"><span>© ${new Date().getFullYear()} ${esc(C.SITE_NAME || '')}. Taught by ${esc(C.TEACHER_NAME || '')}.</span><span><a href="/privacy.html">Privacy</a></span></div>`; document.body.appendChild(f); }
+function footer() { const f = document.createElement('footer'); f.className = 'foot'; f.innerHTML = `<div class="in"><span>© ${new Date().getFullYear()} ${esc(C.SITE_NAME || '')}. Taught by ${esc(C.TEACHER_NAME || '')}.</span><span><a href="privacy.html">Privacy</a></span></div>`; document.body.appendChild(f); }
 
 /* Optional Cloudflare Turnstile ("I am human" check) for sign-up and login. */
 function captcha(el) {

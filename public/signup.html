@@ -2,17 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="js/guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign up | Adheesh Guitar Academy</title>
 <meta name="description" content="Adheesh Guitar Academy: guitar lessons from Debut to Grade 8, songs, theory, quizzes and music production.">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/css/fonts.css">
-<link rel="stylesheet" href="/css/hub.css">
-<link rel="stylesheet" href="/css/site.css">
-<script src="/vendor/supabase.js" defer></script>
-<script src="/js/config.js" defer></script>
-<script src="/js/common.js" defer></script>
-<script src="/js/auth.js" defer></script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/hub.css">
+<link rel="stylesheet" href="css/site.css">
+<script src="vendor/supabase.js" defer></script>
+<script src="js/config.js" defer></script>
+<script src="js/common.js" defer></script>
+<script src="js/auth.js" defer></script>
 </head>
 <body data-page="signup">
 <main class="page narrow" id="main"><div class="auth-card"><h1>Join the academy</h1><p class="muted">Create your free student account.</p>
@@ -23,9 +26,9 @@
 <label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254">
 <label for="password">Password</label><input id="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"><div class="hint" id="pwHint">At least 10 characters, with letters and numbers.</div>
 <label for="password2">Type the password again</label><input id="password2" type="password" autocomplete="new-password" required maxlength="128">
-<label class="check"><input type="checkbox" id="consent" required> <span>I am 18 or older, or a parent or guardian has said I can join. I have read the <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
+<label class="check"><input type="checkbox" id="consent" required> <span>I am 18 or older, or a parent or guardian has said I can join. I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
 <div id="captcha" style="margin-top:14px"></div>
 <button class="btn full" type="submit">Create account</button></form>
-<div class="linkrow"><span>Already have an account?</span><a href="/login.html">Log in</a></div></div></main>
+<div class="linkrow"><span>Already have an account?</span><a href="login.html">Log in</a></div></div></main>
 </body>
 </html>

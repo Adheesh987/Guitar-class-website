@@ -2,17 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="js/guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Log in | Adheesh Guitar Academy</title>
 <meta name="description" content="Adheesh Guitar Academy: guitar lessons from Debut to Grade 8, songs, theory, quizzes and music production.">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/css/fonts.css">
-<link rel="stylesheet" href="/css/hub.css">
-<link rel="stylesheet" href="/css/site.css">
-<script src="/vendor/supabase.js" defer></script>
-<script src="/js/config.js" defer></script>
-<script src="/js/common.js" defer></script>
-<script src="/js/auth.js" defer></script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/hub.css">
+<link rel="stylesheet" href="css/site.css">
+<script src="vendor/supabase.js" defer></script>
+<script src="js/config.js" defer></script>
+<script src="js/common.js" defer></script>
+<script src="js/auth.js" defer></script>
 </head>
 <body data-page="login">
 <main class="page narrow" id="main"><div class="auth-card"><h1>Welcome back</h1><p class="muted">Log in to continue your lessons.</p>
@@ -25,6 +28,6 @@
 <form class="form" id="mfaForm" hidden novalidate><h2>Two-step check</h2><p>Enter the 6-digit code from your authenticator app.</p>
 <label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
 <button class="btn full" type="submit">Verify</button></form>
-<div class="linkrow"><a href="/forgot.html">Forgot password?</a><a href="/signup.html">Create an account</a></div></div></main>
+<div class="linkrow"><a href="forgot.html">Forgot password?</a><a href="signup.html">Create an account</a></div></div></main>
 </body>
 </html>
