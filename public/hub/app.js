@@ -798,5 +798,6 @@ addEventListener('hashchange', route);
 
 /* ========== hero ========== */
 $('#heroFB').innerHTML = fretboard({ frets: 15, all: true, numCol: '#c7b29b', minw: 900 }); bindBoard($('#heroFB'));
+{ const box = document.querySelector('.toolbtns'); if (box) { document.body.classList.add('hero-folded'); const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'fbbtn'; const lab = () => fb.textContent = document.body.classList.contains('hero-folded') ? '🎸 Show fretboard' : '🎸 Hide fretboard'; lab(); fb.onclick = () => { document.body.classList.toggle('hero-folded'); lab(); }; box.appendChild(fb); } }
 route();
 }

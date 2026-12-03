@@ -41,3 +41,8 @@ This site follows Supabase's recommended security model and OWASP web-security g
 - Links and picture addresses must start with `https://` (checked in the database and in the browser). Colours are only applied if they are real `#rrggbb` values, so the look-and-feel settings cannot inject code.
 - The Content Security Policy now allows pictures from any `https:` address (for question pictures, video thumbnails and a background picture) and embedded videos only from `youtube-nocookie.com`. Scripts are still only allowed from this site and Cloudflare Turnstile.
 - Quiz answers are sent to the browser so quizzes work offline-fast. That is fine for practice quizzes; do not use the website for high-stakes secret exams.
+
+## Version 3 additions (December 2026)
+- Looper recordings live in a **private** Storage bucket (`recordings`): MP3 only, 10 MB per file, 60 per student. Each student can only upload into, read and delete their own folder; the teacher can read and delete all. Students cannot write the teacher's note.
+- Table permissions are now granted explicitly (newer Supabase projects no longer do this automatically). Visitors who are not logged in can only read `settings`. Truncate rights are removed from the public roles. `chat_usage` is server-only.
+- Tested on the live database (in a transaction that was rolled back): students could not give themselves points, become admin, change their grade, edit settings or questions, list other students or emails, save results for someone else, fake a score above the maximum, or see, rename or delete another student's results, progress, recordings or audio files. Visitors could not read profiles, results, recordings, the leaderboard or any audio.

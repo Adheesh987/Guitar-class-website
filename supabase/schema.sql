@@ -478,6 +478,24 @@ create policy "rec files: own or admin delete" on storage.objects for delete to 
   using (bucket_id = 'recordings' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));
 
 -- =====================================================================
+-- Table permissions for the website. Newer Supabase projects no longer give
+-- these automatically. Row Level Security above still decides WHICH rows.
+-- =====================================================================
+grant usage on schema public to anon, authenticated;
+revoke truncate, trigger, references on all tables in schema public from anon, authenticated;
+grant select on public.settings to anon;
+grant select, insert, update, delete on
+  public.profiles, public.settings, public.faq, public.results, public.progress, public.points,
+  public.questions, public.quizzes, public.assignments, public.class_scores, public.videos, public.content, public.recordings
+  to authenticated;
+revoke all on public.chat_usage from anon, authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+-- Helper functions: only signed-in users need them; trigger functions are never called directly.
+revoke execute on function public.is_admin(), public.is_active(), public.setting(text) from public, anon;
+grant execute on function public.is_admin(), public.is_active(), public.setting(text) to authenticated;
+revoke execute on function public.recordings_guard() from public, anon, authenticated;
+
+-- =====================================================================
 -- AFTER you sign up on your own website, make yourself the admin:
 --   update public.profiles set role = 'admin'
 --   where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');

@@ -304,3 +304,7 @@ body.present .card{padding:24px 28px}
 .rc-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem;opacity:.85;margin:4px 0 8px}
 .rc-note{background:rgba(43,182,115,.12);border-left:4px solid #2bb673;border-radius:8px;padding:8px 12px;margin-bottom:8px}
 .rc-player audio{margin:4px 0 8px}
+
+@media(max-width:760px){body.hero-folded header.top .toprow>div>p,body.hero-folded #heroFB,body.hero-folded #heroFB+.note{display:none}body.hero-folded header.top{padding-bottom:14px}}
+.toolbtns .fbbtn{background:#fff3e6;color:#1d110b;border:2px solid #f26b1d;border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:800}
+@media(min-width:761px){.toolbtns .fbbtn{display:none}}
