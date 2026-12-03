@@ -35,6 +35,16 @@ if (page === 'login') {
 }
 
 if (page === 'signup') {
+  const invite = (params.get('invite') || '').toLowerCase();
+  const box = $('#inviteBox'), form = $('#signupForm');
+  const REASON = { missing: 'Sign-up is by invitation only. Please use the personal link your teacher sent you.', invalid: 'This invite link is not valid. Please check you copied the whole link, or ask your teacher for a new one.', used: 'This invite link has already been used. If that was you, just log in. Otherwise ask your teacher for a new link.', expired: 'This invite link has expired. Please ask your teacher for a new one.', revoked: 'This invite link was cancelled. Please ask your teacher for a new one.' };
+  (async () => {
+    let r = null; try { const { data, error } = await sb.rpc('check_invite', { t: invite || null }); if (!error) r = Array.isArray(data) ? data[0] : data; } catch (e) {}
+    if (!r) { form.hidden = false; return; } // database not upgraded yet: fall back to open sign-up
+    if (r.ok) { box.hidden = false; box.innerHTML = `<b>🎸 Welcome${r.name ? ', ' + AGA.esc(r.name) : ''}!</b> Your personal invite is ready${r.grade ? ' for ' + AGA.esc(AGA.gradeName(r.grade)) : ''}. This link works once, just for you.`; if (r.name && !$('#display').value) $('#display').value = r.name; if (r.email) { $('#email').value = r.email; $('#email').readOnly = true; } form.hidden = false; return; }
+    if (!r.invite_only || r.open_bootstrap) { form.hidden = false; if (r.open_bootstrap) { box.hidden = false; box.innerHTML = '<b>Teacher setup:</b> no admin yet, so this first account can sign up without an invite. Make it admin straight after.'; } return; }
+    box.hidden = false; box.classList.add('bad'); box.innerHTML = AGA.esc(REASON[r.reason] || REASON.invalid) + ' <a href="login.html">Log in</a>';
+  })();
   $('#username').addEventListener('input', e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
   $('#password').addEventListener('input', e => { const ok = strong(e.target.value); $('#pwHint').textContent = ok ? 'Strong enough.' : 'At least 10 characters, with letters and numbers.'; $('#pwHint').style.color = ok ? 'var(--good)' : ''; });
   $('#signupForm').onsubmit = async e => {
@@ -47,7 +57,7 @@ if (page === 'signup') {
     if (password !== $('#password2').value) return showMsg(msg, 'err', 'The two passwords do not match.');
     if (!$('#consent').checked) return showMsg(msg, 'err', 'Please tick the permission box.');
     busy(e.target, true);
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username, display_name }, emailRedirectTo: new URL('login.html?verified=1', location.href).href, captchaToken: cap.token() } });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username, display_name, invite }, emailRedirectTo: new URL('login.html?verified=1', location.href).href, captchaToken: cap.token() } });
     busy(e.target, false); cap.reset();
     if (error) return showMsg(msg, 'err', niceError(error));
     e.target.hidden = true;

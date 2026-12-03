@@ -217,6 +217,39 @@ async function lookTab(ctx) { const box = ctx.box; const { data } = await sb.fro
     const { error } = await sb.from('settings').upsert(up); if (error) return err(error); try { localStorage.setItem('aga-theme', JSON.stringify(t)); } catch (x) {} toast('Look and feel saved ✔'); }; }
 
 
+/* ---------- Invites: one personal sign-up link per student ---------- */
+async function invitesTab({ box }) {
+  const link = t => new URL('signup.html?invite=' + t, location.href).href;
+  const status = r => r.revoked ? ['Cancelled', 'bad'] : r.used_at ? ['Used', 'ok'] : new Date(r.expires_at) < new Date() ? ['Expired', 'bad'] : ['Waiting', 'wait'];
+  const { data: setRow } = await sb.from('settings').select('value').eq('key', 'invite_only').maybeSingle();
+  const only = !setRow || setRow.value !== false;
+  box.innerHTML = `<div class="card w"><h3 style="margin-top:0">✉️ Invite a student</h3>
+   <p class="note">Each link is unique, works once, and only for the person you make it for. Send it by WhatsApp, email or SMS.</p>
+   <form id="ivF" class="grid3"><label>Name <input id="ivN" maxlength="30" required placeholder="e.g. Kanav"></label>
+   <label>Their email (recommended) <input id="ivE" type="email" maxlength="254" placeholder="Only this email can use the link"></label>
+   <label>Grade <select id="ivG">${gradeOpts('debut')}</select></label>
+   <label>Link lasts <select id="ivD"><option value="3">3 days</option><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label>
+   <label>Note for you (optional) <input id="ivO" maxlength="200" placeholder="e.g. Tuesday 5pm class"></label>
+   <div style="align-self:end"><button class="btn" type="submit">Create invite link</button></div></form>
+   <div id="ivNew"></div>
+   <label class="check" style="margin-top:12px"><input type="checkbox" id="ivOnly" ${only ? 'checked' : ''}> <span>Only people with an invite link can sign up (recommended)</span></label></div>
+   <div class="card w"><h3 style="margin-top:0">Your invites</h3><div id="ivL"><p class="note">Loading...</p></div></div>`;
+  const shareRow = r => { const u = link(r.token); const msg = encodeURIComponent(`Hi ${r.name || ''}! Here is your personal link to join Adheesh Guitar Academy: ${u} (it works once, just for you).`);
+    return `<div class="inv-link"><input readonly value="${esc(u)}" aria-label="Invite link"><button class="btn sm" type="button" data-copy="${esc(u)}">📋 Copy</button><a class="btn g sm" target="_blank" rel="noopener" href="https://wa.me/?text=${msg}">WhatsApp</a>${r.email ? `<a class="btn g sm" href="mailto:${esc(r.email)}?subject=${encodeURIComponent('Your Adheesh Guitar Academy invite')}&body=${msg}">Email</a>` : ''}</div>`; };
+  const load = async () => { const { data, error } = await sb.from('invites').select('*').order('created_at', { ascending: false }).limit(300); if (error) return err(error); const L = $('#ivL', box);
+    L.innerHTML = (data || []).length ? `<div class="tbl"><table><thead><tr><th>Name</th><th>Grade</th><th>Email</th><th>Status</th><th>Link / actions</th></tr></thead><tbody>${data.map(r => { const [st, c] = status(r); return `<tr data-id="${r.id}"><td><b>${esc(r.name || '-')}</b>${r.note ? `<br><small class="note">${esc(r.note)}</small>` : ''}</td><td>${esc(gradeName(r.grade))}</td><td>${esc(r.email || 'Any')}</td><td><span class="pill ${c}">${st}</span><br><small class="note">${r.used_at ? 'Joined ' + esc(fmtDate(r.used_at)) : 'Until ' + esc(fmtDate(r.expires_at))}</small></td><td>${st === 'Waiting' ? shareRow(r) + '<button class="btn g sm" data-x="revoke" type="button">Cancel link</button>' : ''}<button class="btn g sm" data-x="del" type="button">Delete</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">No invites yet. Make one above.</p>'; };
+  box.addEventListener('click', async e => { const c = e.target.closest('[data-copy]'); if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); toast('Link copied ✔'); } catch (x) { c.previousElementSibling.select(); document.execCommand('copy'); toast('Link copied ✔'); } return; }
+    const b = e.target.closest('[data-x]'); if (!b) return; const id = b.closest('tr').dataset.id;
+    if (b.dataset.x === 'revoke' && confirm('Cancel this link? It will stop working.')) { const { error } = await sb.from('invites').update({ revoked: true }).eq('id', id); error ? err(error) : load(); }
+    if (b.dataset.x === 'del' && confirm('Delete this invite from the list? (A student who already joined keeps their account.)')) { const { error } = await sb.from('invites').delete().eq('id', id); error ? err(error) : load(); } });
+  $('#ivF', box).onsubmit = async e => { e.preventDefault(); const name = $('#ivN', box).value.trim().replace(/[<>]/g, ''); const email = $('#ivE', box).value.trim().toLowerCase() || null;
+    if (name.length < 1) return toast('Please type their name.'); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('That email does not look right.');
+    const days = +$('#ivD', box).value; const { data, error } = await sb.from('invites').insert({ name, email, grade: $('#ivG', box).value, note: $('#ivO', box).value.trim(), expires_at: new Date(Date.now() + days * 864e5).toISOString() }).select().single();
+    if (error) return err(error); $('#ivNew', box).innerHTML = `<div class="invite-box"><b>Link for ${esc(name)} is ready.</b> Send it only to them.${shareRow(data)}</div>`; e.target.reset(); load(); };
+  $('#ivOnly', box).onchange = async e => { const { error } = await sb.from('settings').upsert({ key: 'invite_only', value: e.target.checked, updated_at: new Date().toISOString() }); error ? err(error) : toast(e.target.checked ? 'Sign-up is now invite-only.' : 'Anyone with the website address can now sign up.'); };
+  load();
+}
+
 /* ---------- Recordings: listen to students' looper recordings and leave a note ---------- */
 async function recordingsTab({ box, fetchStudents, getStudents }) {
   const studs = getStudents().length ? getStudents() : await fetchStudents(); const nameOf = id => { const s = studs.find(x => x.id === id); return s ? s.display_name : 'Unknown'; };
@@ -242,6 +275,7 @@ async function recordingsTab({ box, fetchStudents, getStudents }) {
 }
 
 window.AGA_ADMIN_TABS = [
+  { id: 'iv', label: '✉️ Invites', load: invitesTab },
   { id: 'tk', label: '📋 Tasks', load: tasksTab },
   { id: 'qz', label: '📝 Quiz builder', load: quizTab },
   { id: 'qb', label: '❓ Question bank', load: bankTab },

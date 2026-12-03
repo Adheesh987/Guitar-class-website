@@ -496,6 +496,88 @@ grant execute on function public.is_admin(), public.is_active(), public.setting(
 revoke execute on function public.recordings_guard() from public, anon, authenticated;
 
 -- =====================================================================
+-- v4: Invite-only sign-up. The teacher creates a unique link per person.
+-- Each link works once. Enforced inside the database, not just the page.
+-- =====================================================================
+create table if not exists public.invites (
+  id          bigint generated always as identity primary key,
+  token       text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  name        text not null default '' check (char_length(name) <= 30),
+  email       text check (email is null or (char_length(email) <= 254 and email ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$')),
+  grade       text not null default 'debut' check (grade in ('debut','g1','g2','g3','g4','g5','g6','g7','g8')),
+  note        text not null default '' check (char_length(note) <= 200),
+  expires_at  timestamptz not null default now() + interval '14 days',
+  revoked     boolean not null default false,
+  used_by     uuid references public.profiles (id) on delete set null,
+  used_at     timestamptz,
+  created_at  timestamptz not null default now()
+);
+alter table public.invites enable row level security;
+drop policy if exists "invites: admin only" on public.invites;
+create policy "invites: admin only" on public.invites for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+grant select, insert, update, delete on public.invites to authenticated;
+revoke all on public.invites from anon;
+
+insert into public.settings (key, value) values ('invite_only', 'true') on conflict (key) do nothing;
+
+-- The sign-up page asks: is this link OK? Only answers about the exact (unguessable) token given.
+create or replace function public.check_invite(t text)
+returns table (ok boolean, reason text, name text, grade text, email text, invite_only boolean, open_bootstrap boolean)
+language plpgsql stable security definer set search_path = public as $$
+declare i public.invites; inv_only boolean := coalesce((public.setting('invite_only'))::boolean, true);
+  boot boolean := not exists (select 1 from public.profiles where role = 'admin');
+begin
+  if t is null or t !~ '^[a-f0-9]{64}$' then
+    return query select false, 'missing'::text, null::text, null::text, null::text, inv_only, boot; return;
+  end if;
+  select * into i from public.invites where token = t;
+  if not found then return query select false, 'invalid'::text, null::text, null::text, null::text, inv_only, boot; return; end if;
+  if i.revoked then return query select false, 'revoked'::text, null::text, null::text, null::text, inv_only, boot; return; end if;
+  if i.used_by is not null or i.used_at is not null then return query select false, 'used'::text, null::text, null::text, null::text, inv_only, boot; return; end if;
+  if i.expires_at < now() then return query select false, 'expired'::text, null::text, null::text, null::text, inv_only, boot; return; end if;
+  return query select true, 'ok'::text, i.name, i.grade, i.email, inv_only, boot;
+end $$;
+revoke all on function public.check_invite(text) from public;
+grant execute on function public.check_invite(text) to anon, authenticated;
+
+-- New sign-up -> check the invite, then create the profile. Role is ALWAYS 'student'.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  uname text := lower(coalesce(new.raw_user_meta_data ->> 'username', ''));
+  dname text := btrim(coalesce(new.raw_user_meta_data ->> 'display_name', ''));
+  tok   text := coalesce(new.raw_user_meta_data ->> 'invite', '');
+  need_approval boolean := coalesce((public.setting('require_approval'))::boolean, false);
+  inv_only boolean := coalesce((public.setting('invite_only'))::boolean, true);
+  inv   public.invites;
+  g     text := 'debut';
+begin
+  if tok ~ '^[a-f0-9]{64}$' then
+    select * into inv from public.invites where token = tok for update;
+  end if;
+  if inv.id is not null and (inv.revoked or inv.used_at is not null or inv.expires_at < now()
+       or (inv.email is not null and lower(inv.email) <> lower(new.email))) then
+    inv := null;
+  end if;
+  -- Invite-only: no valid invite = no account. The very first account (before any admin exists) is allowed so the teacher can join.
+  if inv.id is null and inv_only and exists (select 1 from public.profiles where role = 'admin') then
+    raise exception 'INVITE_REQUIRED: a valid invite link is needed to sign up';
+  end if;
+  if uname !~ '^[a-z0-9_]{3,20}$' or exists (select 1 from public.profiles where lower(username) = uname) then
+    uname := 'student_' || substr(replace(new.id::text, '-', ''), 1, 8);
+  end if;
+  dname := regexp_replace(dname, '[<>]', '', 'g');
+  if char_length(dname) < 2 and inv.id is not null then dname := regexp_replace(inv.name, '[<>]', '', 'g'); end if;
+  if char_length(dname) < 2 or char_length(dname) > 30 then dname := uname; end if;
+  if inv.id is not null then g := inv.grade; end if;
+  insert into public.profiles (id, username, display_name, approved, grade)
+  values (new.id, uname, left(dname, 30), (inv.id is not null) or not need_approval, g);
+  if inv.id is not null then update public.invites set used_by = new.id, used_at = now() where id = inv.id; end if;
+  return new;
+end $$;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
+-- =====================================================================
 -- AFTER you sign up on your own website, make yourself the admin:
 --   update public.profiles set role = 'admin'
 --   where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');

@@ -20,7 +20,8 @@
 <body data-page="signup">
 <main class="page narrow" id="main"><div class="auth-card"><h1>Join the academy</h1><p class="muted">Create your free student account.</p>
 <div id="msg" hidden role="alert"></div>
-<form class="form" id="signupForm" novalidate>
+<div id="inviteBox" class="invite-box" hidden></div>
+<form class="form" id="signupForm" novalidate hidden>
 <label for="display">Your name (shown on the leaderboard)</label><input id="display" autocomplete="nickname" required minlength="2" maxlength="30"><div class="hint">First name or a nickname is best. No surnames needed.</div>
 <label for="username">Username</label><input id="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}"><div class="hint">3 to 20 characters: small letters, numbers and _</div>
 <label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254">

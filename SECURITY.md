@@ -46,3 +46,8 @@ This site follows Supabase's recommended security model and OWASP web-security g
 - Looper recordings live in a **private** Storage bucket (`recordings`): MP3 only, 10 MB per file, 60 per student. Each student can only upload into, read and delete their own folder; the teacher can read and delete all. Students cannot write the teacher's note.
 - Table permissions are now granted explicitly (newer Supabase projects no longer do this automatically). Visitors who are not logged in can only read `settings`. Truncate rights are removed from the public roles. `chat_usage` is server-only.
 - Tested on the live database (in a transaction that was rolled back): students could not give themselves points, become admin, change their grade, edit settings or questions, list other students or emails, save results for someone else, fake a score above the maximum, or see, rename or delete another student's results, progress, recordings or audio files. Visitors could not read profiles, results, recordings, the leaderboard or any audio.
+
+## Version 4: invite-only sign-up
+- Admin > Invites creates a personal link per student (64-character random code). Each link works once, can be locked to the student's email, expires (3 to 30 days), and can be cancelled.
+- Enforced in the database sign-up trigger, so going around the website does not help: no valid invite, no account. Tested live: no invite, wrong email, reused link and cancelled link are all refused; a fake "admin" role in sign-up data is ignored.
+- Before any admin exists, the first sign-up is allowed so the teacher can join. Make your account admin straight away.

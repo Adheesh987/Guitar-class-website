@@ -23,6 +23,7 @@ function showMsg(el, type, text) { if (!el) return; el.className = 'msg ' + type
 /* Friendly messages, without revealing whether an email exists. */
 function niceError(e) {
   const m = (e && (e.message || e.error_description || e)) + '';
+  if (/INVITE_REQUIRED|Database error saving new user/i.test(m)) return 'This invite link is not valid for this email, or was already used. Use the email your teacher invited, or ask for a new link.';
   if (/rate limit|too many/i.test(m)) return 'Too many attempts. Please wait a few minutes and try again.';
   if (/Invalid login credentials/i.test(m)) return 'Email or password is incorrect.';
   if (/Email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox (and spam folder) for the link.';
