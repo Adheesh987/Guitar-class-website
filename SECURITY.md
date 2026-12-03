@@ -51,3 +51,7 @@ This site follows Supabase's recommended security model and OWASP web-security g
 - Admin > Invites creates a personal link per student (64-character random code). Each link works once, can be locked to the student's email, expires (3 to 30 days), and can be cancelled.
 - Enforced in the database sign-up trigger, so going around the website does not help: no valid invite, no account. Tested live: no invite, wrong email, reused link and cancelled link are all refused; a fake "admin" role in sign-up data is ignored.
 - Before any admin exists, the first sign-up is allowed so the teacher can join. Make your account admin straight away.
+
+## Password resets without email
+- Admin > Students > 🔑 Reset password makes a one-time link through the `admin-reset` Edge Function. Only a logged-in admin can call it (checked on the server with the caller's own login, including the two-step code rule), and only from the website's own address.
+- The link points at the site's reset page and carries a one-time code that is only used when the student taps "Continue", so WhatsApp or email link previews cannot use it up. It expires after one use or about an hour.

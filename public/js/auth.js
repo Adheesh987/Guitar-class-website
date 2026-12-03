@@ -80,7 +80,16 @@ if (page === 'forgot') {
 if (page === 'reset') {
   let ready = false;
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY' || ev === 'SIGNED_IN') ready = true; });
-  setTimeout(async () => { const { data } = await sb.auth.getSession(); if (data.session) ready = true; if (!ready) showMsg(msg, 'err', 'This reset link is invalid or has expired. Please request a new one from the "Forgot password" page.'); }, 1200);
+  const th = params.get('t');
+  if (th && /^[a-f0-9]{20,200}$/i.test(th)) {
+    // Link from the teacher: only use the one-time code when the student taps the button.
+    const form = $('#resetForm'); form.hidden = true;
+    const go = document.createElement('div'); go.innerHTML = '<p>Your teacher sent you this link to set a new password.</p><button class="btn full" type="submit" id="rsGo">Continue</button>'; form.before(go);
+    $('#rsGo').onclick = async () => { busy(go, true); const { error } = await sb.auth.verifyOtp({ token_hash: th, type: 'recovery' }); busy(go, false);
+      history.replaceState(null, '', location.pathname);
+      if (error) return showMsg(msg, 'err', 'This link has already been used or has expired. Please ask your teacher for a new one.');
+      ready = true; go.remove(); form.hidden = false; $('#password').focus(); };
+  } else setTimeout(async () => { const { data } = await sb.auth.getSession(); if (data.session) ready = true; if (!ready) showMsg(msg, 'err', 'This reset link is invalid or has expired. Please request a new one from the "Forgot password" page.'); }, 1200);
   $('#resetForm').onsubmit = async e => {
     e.preventDefault(); const password = $('#password').value;
     if (!strong(password)) return showMsg(msg, 'err', 'Password needs at least 10 characters, with letters and numbers.');
