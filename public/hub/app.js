@@ -351,9 +351,9 @@ function symbolsInit() {
 const STRUMS = [
 ['All downs (crotchets)','D-D-D-D-','Debut'],['Down-up quavers','DUDUDUDU','Grade 1'],['Campfire / "Old Faithful"','D-DU-UDU','Grade 1'],['Pop push','D-DU-U-U','Grade 2'],['Rock eighths','DDDDDDDD','Grade 1'],['Reggae / ska off-beat chop','-x-x-x-x','Grade 2'],['Funk 16ths feel','DxDUxUDU','Grade 4'],['Waltz 3/4','D-DUDU','Grade 1'],['6/8 ballad','D-UD-U','Grade 3']];
 add('rhythm', 'Rhythm', () => `<h2>Rhythm</h2><p class="lead">Note lengths, time signatures and a metronome. Tap Hear on any note value.</p>
-<div class="card w"><h3>Note values</h3><p class="note">UK names first, US names second. Tap "Hear" to hear one bar at 80 BPM.</p><div class="scroll"><table class="stack"><thead><tr><th>Name (UK)</th><th>Name (US)</th><th>Note</th><th>Rest</th><th>Beats in 4/4</th><th>Say it</th><th></th></tr></thead><tbody>
-${RHYTHM.map((r, i) => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="mus sym">${r[2]}</td><td class="mus sym">${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td><button class="btn sm g" data-rv="${i}">Hear</button></td></tr>`).join('')}</tbody></table></div>
-${kid('One semibreve = 2 minims = 4 crotchets = 8 quavers = 16 semiquavers. Like a pizza cut into smaller and smaller slices!')}</div>
+<div class="card w"><h3>Note values</h3><p class="note">US names first, UK names second. Tap "Hear" to hear one bar at 80 BPM.</p><div class="scroll" data-keep><table class="stack"><thead><tr><th>Name (US)</th><th>Name (UK)</th><th>Note</th><th>Rest</th><th>Beats in 4/4</th><th>Say it</th><th></th></tr></thead><tbody>
+${RHYTHM.map((r, i) => `<tr><td><b>${r[1]}</b></td><td>${r[0]}</td><td class="mus sym">${r[2]}</td><td class="mus sym">${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td><button class="btn sm g" data-rv="${i}">Hear</button></td></tr>`).join('')}</tbody></table></div>
+${kid('One whole note = 2 half notes = 4 quarter notes = 8 eighth notes = 16 sixteenth notes. Like a pizza cut into smaller and smaller slices!')}</div>
 <div class="g2" style="margin-top:16px">
 ${card('Time signatures','Simple time (beat splits in 2): 2/4, 3/4, 4/4, 2/2. Compound time (beat splits in 3, dotted beat): 6/8 (2 beats), 9/8 (3), 12/8 (4). Irregular: 5/4, 7/8, 5/8.','Top number = how many beats. Simple time marches "1-and", compound gallops "1-and-a".')}
 ${card('Counting','Crotchets: "1 2 3 4". Quavers: "1 & 2 & 3 & 4 &". Semiquavers: "1 e & a 2 e & a". Triplets: "1 trip let 2 trip let". 6/8: "1 2 3 4 5 6" (beats on 1 and 4).','Always count out loud. Your mouth keeps your hands on time!')}
@@ -758,15 +758,29 @@ function quizInit() {
 
 const H = { TYPES, SHARED_PARTS, ksBuffer, getChord, shapeChord, STRUMS, band, tempoName, EQB, PROD, guitarSVG, SCALES, GRADES, $, $$, esc, SH, FL, OPEN, SNAME, nn, shuffle, pick, pluck, tone, click, strum, chordFrets, parseFrets, chordSVG, fretboard, bindBoard, staffSVG, dia, LET, LSEMI, writtenToMidi, spell, degreesFor, rootPc, kid, ac, CHORDS, SYMBOLS, TERMS, RHYTHM, INTERVALS, COF, keyChords, triadPlay, chordNotes, CTYPES, ROOTS, stopLoop,
   startLoop: (a, b, c, d, kind, vis) => { const l = startLoop(a, b, c, d); if (l) { l.kind = kind; l.vis = vis; } return l; }, loopKind: () => loop && loop.kind };
+window.H_HUB = H; if (window.GAMES) GAMES.setH(H);
 if (window.COURSE) CH.unshift({ id: 'course', name: 'Lessons', render: () => COURSE.render(H, curId) });
 if (window.PRACTICE) CH.push({ id: 'practice', name: 'Practice', render: () => PRACTICE.render(H) });
 if (window.SONGS) { CH.push({ id: 'songs', name: 'Songs', render: () => SONGS.render(H) }); CH.push({ id: 'strumming', name: 'Strumming', render: () => SONGS.renderStrum(H) }); }
 if (window.STUDIO) { const pi = CH.findIndex(c => c.id === 'production'); CH[pi] = { id: 'production', name: 'Studio', render: () => STUDIO.render(H) }; }
+add('games', 'Games', () => window.GAMES ? GAMES.arcade(H) : '<p>Loading</p>');
+add('videos', 'Practice videos', () => window.VIDEOS ? VIDEOS.render(H) : '<p>Loading</p>');
 add('exams', 'Exam songs', () => window.EXAMSONGS ? EXAMSONGS.render(H) : '<p>Loading</p>');
 { const NAMES = { exams: 'Exam songs', start: 'Guitars', tuning: 'Fretboard and tuning', 'theory-tools': 'Theory', techniques: 'Techniques', quiz: 'Practice and tests' };
-  const ORDER = ['course', 'songs', 'exams', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques', 'production'];
+  const ORDER = ['course', 'games', 'songs', 'exams', 'videos', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques', 'production'];
   const keep = ORDER.map(id => CH.find(c => c.id === id)).filter(Boolean); keep.forEach(c => { if (NAMES[c.id]) c.name = NAMES[c.id]; }); CH.length = 0; CH.push(...keep); }
-const INITS = { exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
+const INITS = { games: () => window.GAMES && GAMES.arcadeInit(H), videos: () => window.VIDEOS && VIDEOS.init(H), exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
+
+/* ========== note names: US (quarter note) by default, UK (crotchet) or both ========== */
+const NAME_MAP = { demisemiquaver: ['32nd note', '32nd'], semiquaver: ['sixteenth note', 'sixteenth'], semibreve: ['whole note', 'whole'], crotchet: ['quarter note', 'quarter'], minim: ['half note', 'half'], quaver: ['eighth note', 'eighth'] };
+const NAME_RE = /\b(dotted )?(demisemiquaver|semiquaver|semibreve|crotchet|minim|quaver)(s?)(\s+rests?)?\b/gi;
+const NM_SET = (window.GTH_CONTENT && GTH_CONTENT.settings) || {};
+window.GTH_NAMES = NM_SET.note_names_locked || (() => { try { return localStorage.getItem('gth-names'); } catch (e) { return null; } })() || NM_SET.note_names || 'us';
+function swapNames(txt) { const mode = window.GTH_NAMES; NAME_RE.lastIndex = 0; if (mode === 'uk' || !NAME_RE.test(txt)) return txt; NAME_RE.lastIndex = 0;
+  return txt.replace(NAME_RE, (m, dot, w, pl, rest, off, str) => { if (str[off - 1] === '(') return m; const e = NAME_MAP[w.toLowerCase()]; let r = (dot ? 'dotted ' : '') + (rest ? e[1] + rest.replace(/^\s+/, ' ') : e[0] + (pl ? 's' : '')); if (/^[A-Z]/.test(m)) r = r[0].toUpperCase() + r.slice(1); if (mode === 'both') r += ' (' + m.trim().toLowerCase() + ')'; return r; }).replace(/\b([Aa]) (eighth)\b/g, '$1n $2'); }
+function applyNames(root) { if (!root || window.GTH_NAMES === 'uk') return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('[data-keep],script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); const list = []; while (w.nextNode()) list.push(w.currentNode); list.forEach(n => { const v = swapNames(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }); }
+{ let pend = 0; const roots = new Set(); const mo = new MutationObserver(ms => { ms.forEach(m => roots.add(m.target)); if (pend) return; pend = requestAnimationFrame(() => { pend = 0; const list = [...roots]; roots.clear(); list.filter(r => r.isConnected && !list.some(o => o !== r && o.contains(r))).forEach(applyNames); }); }); mo.observe(document.body, { childList: true, subtree: true }); applyNames($('#main')); }
+{ const box = document.querySelector('.toolbtns'); if (box && !NM_SET.note_names_locked) { const LAB = { us: '♩ Quarter note', uk: '♩ Crotchet', both: '♩ Both names' }; const b = document.createElement('button'); b.className = 'namebtn'; b.title = 'Switch note names: US (quarter note), UK (crotchet) or both'; b.textContent = LAB[window.GTH_NAMES] || LAB.us; b.onclick = () => { const order = ['us', 'uk', 'both']; window.GTH_NAMES = order[(order.indexOf(window.GTH_NAMES) + 1) % 3]; try { localStorage.setItem('gth-names', window.GTH_NAMES); } catch (e) {} b.textContent = LAB[window.GTH_NAMES]; route(); }; box.appendChild(b); } }
 
 /* ========== router ========== */
 $('#chapNav').innerHTML = CH.map(c => `<a href="#${c.id}" data-id="${c.id}">${c.name}</a>`).join('');

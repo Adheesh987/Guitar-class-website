@@ -1,6 +1,6 @@
 # Adheesh Guitar Academy
 
-A secure guitar-teaching website: lessons from Debut to Grade 8, songs, theory, a studio, tests with marks, saved results, class points, a leaderboard, a chat helper and an admin area.
+A secure guitar-teaching website: lessons from Debut to Grade 8, 28 types of games, songs, Rockschool and Trinity exam songs and practice videos, a tuner, theory, a studio, tests with marks, saved results, class points and class scores, a leaderboard, tasks you give to students, a quiz builder and question bank, a chat helper and an admin area where you can change almost everything without touching code.
 
 **You do not need your own server.** Three free services do the work:
 
@@ -55,6 +55,8 @@ Turn on two-step login (2FA) for all three accounts. They protect everything els
 ### 3. Create the database and security rules
 1. Supabase > **SQL Editor** > **New query**.
 2. Open `supabase/schema.sql`, copy everything, paste it, press **Run**. You should see "Success".
+
+**Already ran it before?** Run the whole file again after every update. It is safe to re-run: it keeps your students, results and points, and adds anything new (for example the question bank, quizzes, tasks, class scores, videos and look-and-feel tables).
 
 This creates the tables and switches on Row Level Security, so each student can only see their own data and only you can give points or change settings.
 
@@ -153,22 +155,32 @@ Buy one (e.g. `adheeshguitar.com`), then Cloudflare Pages > your project > **Cus
 ---
 
 ## Using the admin area
+Everything below is done in the website. You do not need to edit code or ask Claude.
+
 - **Admin > Overview**: students, new sign-ups waiting, results this week.
 - **Admin > Students**: change grade, approve, pause (ban) or make someone admin; **View** shows a student's results and points; download a CSV.
-- **Admin > Results**: every quiz and test result, filter, delete, download CSV.
+- **Admin > Tasks**: give a **quiz, game, video, lesson package or practice task** to the whole class, one grade, or chosen students, with an optional due date. Students see it in **My tasks** at the top of the Learn page. **Who did it** shows each student's status and score.
+- **Admin > Quiz builder**: build a quiz by ticking built-in questions (grouped by grade and lesson), your own questions, or "auto questions" that are freshly made every time (note names, rhythm, chords, keys and more). Preview it, then give it as a task. You can also give a quiz-style game (Balloon Pop, Guitar Quest, Rock Star Ladder, True or False, Quick Fire) that uses your quiz's questions.
+- **Admin > Question bank**: write your own questions (with an optional picture link), attach them to a lesson so they appear in that lesson's quiz and games, hide built-in questions, or press **Change** to make your own version of a built-in one. **Import many** lets you paste lots of questions from a spreadsheet.
+- **Admin > Videos**: add YouTube links to Practice videos (by board, guitar type and grade), inside a lesson, or on an exam song's video button.
+- **Admin > Lessons**: write a note at the top of any lesson package and choose which game it uses.
+- **Admin > Look and feel**: website name and tagline, colours (with quick styles), light/dark/automatic lighting, a background picture, text size, and whether rhythm names are US (quarter note), UK (crotchet) or both.
+- **Admin > Results**: every quiz, test, game and task result. Filter, **Edit** a score, delete, download CSV.
 - **Admin > Settings**: require approval for new sign-ups, show or hide the leaderboard, announcement banner, home page welcome text, point categories, AI on or off.
 - **Admin > Chatbot answers**: add your own Q&A (fees, lesson times, concert dates...).
-- **Class points**: pick the lesson date and category, then tap +1, +2, +5, +10 or -1 for each student, or type custom points and a comment and press **Save all**. **Undo** removes an award.
+- **Points and scores > Points**: pick the lesson date and category, then tap +1, +2, +5, +10 or -1 for each student, or type custom points and a comment and press **Save all**. **Undo** removes an award. Points feed the leaderboard.
+- **Points and scores > Class scores**: enter marks for in-class work (for example a performance out of 20) for the whole class at once, with comments. Tick **Also give leaderboard points** to turn the score into points out of 10. Edit, delete or download as CSV. Students see their own class scores in **My account**.
 
 Sign-ups are open (anyone with the link can join). To control who joins, tick **New sign-ups need my approval** in Admin > Settings. New accounts then wait until you approve them in Admin > Students.
 
 ## Backups
-The Supabase free plan has no automatic backups. Once a month, download the CSVs from Admin > Students and Admin > Results. For a full backup, Supabase > Database > Backups explains the options (or upgrade to Pro for daily backups).
+The Supabase free plan has no automatic backups. Once a month, download the CSVs from Admin > Students, Admin > Results and Points and scores > Class scores. For a full backup, Supabase > Database > Backups explains the options (or upgrade to Pro for daily backups).
 
 ## Changing the content
 - Built-in chatbot answers: `public/js/faq-data.js`
 - Lessons: `public/hub/lessons-*.js`; songs: `public/hub/songs.js`
-- Colours and fonts: `public/css/hub.css` and `public/css/site.css`
+- Colours: use **Admin > Look and feel** (no code needed). Fonts and detailed styles: `public/css/hub.css` and `public/css/site.css`
+- Games: `public/hub/games.js`; practice videos built in: `public/hub/videos.js`
 
 Edit on GitHub (pencil icon) > Commit, and Cloudflare redeploys.
 

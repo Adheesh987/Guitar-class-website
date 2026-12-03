@@ -34,11 +34,28 @@ function niceError(e) {
 }
 
 let _settings = null;
-async function settings() {
-  if (_settings) return _settings; _settings = {};
-  if (!sb) return _settings;
-  const { data } = await sb.from('settings').select('key,value'); (data || []).forEach(r => _settings[r.key] = r.value); return _settings;
+function settings() {
+  if (_settings) return _settings;
+  return _settings = (async () => { const out = {}; if (!sb) return out; try { const { data } = await sb.from('settings').select('key,value'); (data || []).forEach(r => out[r.key] = r.value); } catch (e) {} return out; })();
 }
+
+/* Look and feel chosen on the Admin page (colours, light/dark, background, text size, site name). Only safe values are applied. */
+const HEX = /^#[0-9a-f]{6}$/i, SAFEURL = /^https:\/\/[^\s"'()<>\\]+$/;
+function applyTheme(t) { if (!t || typeof t !== 'object') return; const d = document.documentElement, r = d.style;
+  [['accent', '--acc'], ['bg', '--bg'], ['panel', '--panel'], ['ink', '--ink']].forEach(([k, v]) => HEX.test(t[k] || '') ? r.setProperty(v, t[k]) : r.removeProperty(v));
+  HEX.test(t.accent || '') ? r.setProperty('--acc2', t.accent + '2e') : r.removeProperty('--acc2');
+  const P = HEX.test(t.panel || '') ? t.panel : null, B = HEX.test(t.bg || '') ? t.bg : null, I = HEX.test(t.ink || '') ? t.ink : null;
+  P ? r.setProperty('--panel2', `color-mix(in srgb, ${P} 70%, ${B || P})`) : r.removeProperty('--panel2');
+  I && (P || B) ? r.setProperty('--line', `color-mix(in srgb, ${I} 20%, ${P || B})`) : r.removeProperty('--line');
+  I && B ? r.setProperty('--mute', `color-mix(in srgb, ${I} 68%, ${B})`) : r.removeProperty('--mute');
+  if (t.mode === 'light' || t.mode === 'dark') d.dataset.theme = t.mode; else delete d.dataset.theme;
+  const fs = +t.font_scale; r.setProperty('zoom', fs >= 80 && fs <= 140 && fs !== 100 ? String(fs / 100) : '');
+  const b = document.body; if (b) { if (SAFEURL.test(t.bg_image || '')) { b.style.backgroundImage = `linear-gradient(color-mix(in srgb, var(--bg) 82%, transparent), color-mix(in srgb, var(--bg) 82%, transparent)), url("${t.bg_image}")`; b.style.backgroundSize = 'cover'; b.style.backgroundAttachment = 'fixed'; b.style.backgroundPosition = 'center'; } else { b.style.backgroundImage = ''; } } }
+function applyBrand(S) { const name = typeof S.site_name === 'string' && S.site_name.trim() ? S.site_name.trim().slice(0, 60) : ''; const tag = typeof S.tagline === 'string' && S.tagline.trim() ? S.tagline.trim().slice(0, 60) : '';
+  if (name) { document.querySelectorAll('.brand span').forEach(sp => { if (sp.firstChild) sp.firstChild.nodeValue = name; }); document.title = document.title.replace(C.SITE_NAME || '\u0000', name); }
+  if (tag) document.querySelectorAll('.brand small').forEach(x => x.textContent = tag); }
+try { applyTheme(JSON.parse(localStorage.getItem('aga-theme') || 'null')); } catch (e) {}
+async function loadTheme() { if (!sb) return; const S = await settings(); applyTheme(S.theme); applyBrand(S); try { localStorage.setItem('aga-theme', JSON.stringify(S.theme || null)); } catch (e) {} }
 async function session() { if (!sb) return null; const { data } = await sb.auth.getSession(); return data.session; }
 async function profile() {
   const s = await session(); if (!s) return null;
@@ -76,7 +93,7 @@ const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20
 /* Renders the top bar. active = page key, p = profile (or null when logged out). */
 function header(active, p) {
   const h = document.createElement('header'); h.className = 'site-header';
-  const links = p ? [['app', '/app.html', 'Learn'], ['leaderboard', '/leaderboard.html', 'Leaderboard'], ['account', '/account.html', 'My account']].concat(p.role === 'admin' ? [['points', '/points.html', 'Class points'], ['admin', '/admin.html', 'Admin']] : [])
+  const links = p ? [['app', '/app.html', 'Learn'], ['leaderboard', '/leaderboard.html', 'Leaderboard'], ['account', '/account.html', 'My account']].concat(p.role === 'admin' ? [['points', '/points.html', 'Points and scores'], ['admin', '/admin.html', 'Admin']] : [])
     : [['home', '/index.html', 'Home'], ['login', '/login.html', 'Log in'], ['signup', '/signup.html', 'Sign up']];
   h.innerHTML = `<div class="in"><a class="brand" href="${p ? '/app.html' : '/index.html'}">${LOGO}<span>${esc(C.SITE_NAME || 'Guitar Academy')}<small>Learn · Play · Create</small></span></a>
     <button class="btn sm g menu-btn" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -85,6 +102,7 @@ function header(active, p) {
   document.body.prepend(h);
   const mb = $('.menu-btn', h); mb.onclick = () => { const n = $('#siteNav'); n.classList.toggle('open'); mb.setAttribute('aria-expanded', n.classList.contains('open')); };
   if (p) $('#logoutBtn', h).onclick = logout;
+  loadTheme().catch(() => {});
 }
 async function announcement() { const s = await settings(); const a = s.announcement; if (a && typeof a === 'string' && a.trim()) { const b = document.createElement('div'); b.className = 'banner'; b.setAttribute('role', 'status'); b.textContent = a; const hd = $('.site-header'); hd ? hd.after(b) : document.body.prepend(b); } }
 function footer() { const f = document.createElement('footer'); f.className = 'foot'; f.innerHTML = `<div class="in"><span>© ${new Date().getFullYear()} ${esc(C.SITE_NAME || '')}. Taught by ${esc(C.TEACHER_NAME || '')}.</span><span><a href="/privacy.html">Privacy</a></span></div>`; document.body.appendChild(f); }
@@ -98,5 +116,5 @@ function captcha(el) {
   return { token: () => tok, reset: () => { tok = undefined; try { window.turnstile.reset(el); } catch (e) {} } };
 }
 
-window.AGA = { C, sb, configured, $, $$, esc, fmtDate, fmtDT, GRADES, gradeName, safeNext, toast, showMsg, niceError, settings, session, profile, needsMfa, requireUser, logout, header, announcement, footer, captcha };
+window.AGA = { applyTheme, loadTheme, C, sb, configured, $, $$, esc, fmtDate, fmtDT, GRADES, gradeName, safeNext, toast, showMsg, niceError, settings, session, profile, needsMfa, requireUser, logout, header, announcement, footer, captcha };
 })();

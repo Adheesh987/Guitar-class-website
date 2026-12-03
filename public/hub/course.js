@@ -105,7 +105,7 @@ function block(b) {
     case 'hand': return `<figure class="card w" style="margin:10px 0;text-align:center">${handSVG(a)}</figure>`;
     case 'pose': return `<figure class="card w" style="margin:10px 0;text-align:center">${poseSVG(a)}</figure>`;
     case 'gtr': { const g = H.guitarSVG(a); return `<figure class="card w" style="margin:10px 0"><div class="scroll">${g.svg}</div><ol style="columns:2 200px;padding-left:0;list-style:none;margin:10px 0 0">${g.key}</ol></figure>`; }
-    case 'rh': { const R = Object.fromEntries(H.RHYTHM.map(r => [r[0], r])); const items = a.split(',').map(x => x.replace('_', ' ')); return `<figure class="card w" style="margin:10px 0"><div class="row" style="gap:18px">${items.map(n => { const r = R[n]; return r ? `<div style="text-align:center"><div class="mus" style="font-size:46px;line-height:1.2">${r[2]}</div><div class="note"><b>${r[0]}</b><br>${r[4]} beat${r[4] === 1 ? '' : 's'}</div></div>` : ''; }).join('')}</div><button class="btn sm g" data-play-rh="${esc(a)}">▶ Hear the rhythm</button></figure>`; }
+    case 'rh': { const R = Object.fromEntries(H.RHYTHM.map(r => [r[0], r])); const items = a.split(',').map(x => x.replace('_', ' ')); return `<figure class="card w" style="margin:10px 0"><div class="row" style="gap:18px">${items.map(n => { const r = R[n]; const gk = { Semibreve: 'w', 'Dotted minim': 'dh', Minim: 'h', 'Dotted crotchet': 'dq', Crotchet: 'q', Quaver: 'e', Semiquaver: 's' }[r[0]]; return r ? `<div style="text-align:center"><div style="min-width:60px">${gk && window.GAMES ? GAMES.icon(gk) : `<span class="mus" style="font-size:46px;line-height:1.2">${r[2]}</span>`}</div><div class="note"><b>${r[0]}</b><br>${r[4]} beat${r[4] === 1 ? '' : 's'}</div></div>` : ''; }).join('')}</div><button class="btn sm g" data-play-rh="${esc(a)}">▶ Hear the rhythm</button></figure>`; }
     case 'sym': return `<div class="grid" style="margin:10px 0">${a.split('|').map(n => { const s = H.SYMBOLS.find(x => x.n.toLowerCase().startsWith(n.toLowerCase())); return s ? `<div class="card"><div class="symcard"><div class="symbox">${s.g}</div><div><h4>${s.n}</h4><p class="adult">${s.d}</p>${H.kid(s.k)}</div></div></div>` : ''; }).join('')}</div>`;
     case 'flow': return `<div class="flow" style="margin:10px 0">${a.split('>').map(x => `<span class="box">${x}</span>`).join('<span class="ar">→</span>')}</div>`;
     case 'wave': return `<figure class="card w" style="margin:10px 0">${waveSVG(a)}</figure>`;
@@ -117,6 +117,8 @@ function block(b) {
     case 'try': return `<div data-try="${a}" data-lv="${c || 'easy'}" data-pre='${esc(JSON.stringify(d || {}))}'></div>`;
     case 'link': return `<a class="btn sm g" href="#${a}" style="text-decoration:none;display:inline-flex;align-items:center;margin:4px 0">${c || 'Open tool'}</a>`;
     case 'studio': return window.STUDIO ? `<div class="card w studioMod" style="margin:10px 0;border:3px solid #9b5de5"><span class="tag" style="background:#9b5de5">Live studio tool</span>${STUDIO.render(H, a.split(','))}</div>` : '';
+    case 'rhg': return window.GAMES ? `<div style="max-width:130px;margin:8px 0">${GAMES.icon(a)}</div>` : '';
+    case 'url': return /^https:\/\//.test(a) ? `<img src="${esc(a)}" alt="" style="max-width:100%;max-height:240px;border-radius:10px;margin:8px 0">` : '';
     case 'symg': { const s = H.SYMBOLS.find(x => x.n === a); return s ? `<div class="symbox" style="width:110px;height:90px;font-size:44px;margin:8px 0">${s.g}</div>` : ''; }
     case 'img': return `<figure class="card w" style="margin:10px 0;text-align:center">${a}</figure>`;
   }
@@ -160,20 +162,27 @@ function landing(gid) {
   return `<h2>Lesson packages</h2><p class="lead">Each grade has 12 weekly lessons plus a purple Studio session that teaches sound and production. Tap a package to open it, then finish with the gold Grade Check.</p>
   <div class="chips" id="cgChips">${GR.map(x => `<a class="chip ${x[0] === g[0] ? 'on' : ''}" href="#course-${x[0]}" style="text-decoration:none;color:inherit;${x[0] === g[0] ? `background:${x[2]};border-color:${x[2]};color:#fff` : ''}">${x[1]}</a>`).join('')}</div>
   <div class="card w" style="margin:14px 0;border-left:8px solid ${g[2]}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${g[1]}</h3><span class="tag o">${done} of ${L.length} packages done</span></div>${H.kid(H.GRADES.find(x => x.id === g[0]).kid)}<div style="height:12px;border-radius:6px;background:var(--panel);overflow:hidden"><div style="height:100%;width:${L.length ? done / L.length * 100 : 0}%;background:${g[2]}"></div></div></div>
+  ${window.VIDEOS ? VIDEOS.gradeBox(H, g[0]) : ''}
   <div class="pkgs">${L.map((l, i) => { const k = g[0] + '-' + (i + 1); return `<a class="pkg" href="#course-${k}" aria-label="Week ${i + 1}: ${esc(l.t)}">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : i + 1, l.ic || '♪', !!prog[k])}<span class="pkg-w">${l.studio ? 'Studio session' : 'Week ' + (i + 1)}</span><b>${l.t}</b>${prog[k] ? `<span class="pkg-s">${'★'.repeat(prog[k])}${'☆'.repeat(3 - prog[k])}</span>` : ''}</a>`; }).join('')}
   <a class="pkg" href="#course-${g[0]}-check" aria-label="Grade Check">${boxSVG(g[2], '✓', '★', !!prog[g[0] + '-check'], true)}<span class="pkg-w">Final</span><b>${g[1]} Grade Check</b>${prog[g[0] + '-check'] ? `<span class="pkg-s">${'★'.repeat(prog[g[0] + '-check'])}${'☆'.repeat(3 - prog[g[0] + '-check'])}</span>` : ''}</a></div>
   <p class="note">Progress is saved on this device. Tip for class: open one package per lesson and work through it top to bottom.</p>`;
 }
+const CX = () => window.GTH_CONTENT || {};
+const nl2br = t => esc(t).replace(/\n/g, '<br>');
+function bankQs(gid, n, all) { const B = (window.QBANK || {})[gid] || []; const hid = new Set(CX().hidden || []); const idx = all ? B.map((_, i) => i) : B.length ? [((n - 1) * 2) % B.length, ((n - 1) * 2 + 1) % B.length] : []; return [...new Set(idx)].filter(i => !hid.has(`b:x-${gid}-${i}`)).map(i => B[i]); }
+function pkgQs(gid, n, l) { const hid = new Set(CX().hidden || []); return l.q.filter((q, i) => !hid.has(`b:${gid}-${n}-${i}`)).concat(l.studio ? [] : bankQs(gid, n)).concat((CX().questions || []).filter(q => q.pkg === gid + '-' + n).map(q => q.item)); }
+function teacherBits(gid, n) { const note = (CX().notes || {})[gid + '-' + n]; const vids = (CX().videos || []).filter(v => v.pkg === gid + '-' + n);
+  return (note ? `<div class="card w tnote"><h3>\uD83D\uDCCC Teacher's note</h3><p>${nl2br(note)}</p></div>` : '') + (vids.length ? `<div class="card w"><h3>\uD83C\uDFAC Videos for this lesson</h3>${vids.map(v => `<p><a href="${esc(v.url)}" target="_blank" rel="noopener">\u25B6 ${esc(v.title)}</a>${v.note ? ' <span class="muted">' + esc(v.note) + '</span>' : ''}</p>`).join('')}</div>` : ''); }
 function lessonView(gid, n) {
   const g = gradeOf(gid); const L = LESSONS[g[0]]; const l = L[n - 1]; const key = g[0] + '-' + n;
   return `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} packages</a><span class="tag" style="background:${g[2]}">${g[1]} · ${l.studio ? 'Studio session' : 'Week ' + n + ' of 12'}</span></div>
   <div class="lhead"><div class="lbox open">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : n, l.ic || '♪', !!prog[key])}</div><div><h2 style="margin-top:8px">${l.t}</h2><p class="lead"><b>This week:</b> ${l.goal}</p>${l.kid ? H.kid(l.kid) : ''}</div></div>
   <div class="lesson">${l.b.map(block).join('')}</div>
-  ${window.GAMES ? `<h3 class="sec">Game time</h3>${GAMES.render(g[0], n)}` : ''}<h3 class="sec">Package quiz</h3>${quizHTML(l._qs = l.q.concat(window.GAMES ? GAMES.bonus(g[0], l, H, 4) : []), key)}
+  ${teacherBits(g[0], n)}${window.GAMES ? `<h3 class="sec">\uD83C\uDFAE Game time</h3><p class="note">Two games for this lesson: one for the topic and a bonus game with this week's questions.</p><div class="gm-pair">${GAMES.pkg(g[0], n, { q: pkgQs(g[0], n, l) }, [])}</div>` : ''}<h3 class="sec">Package quiz</h3>${quizHTML(l._qs = pkgQs(g[0], n, l).concat(window.GAMES ? GAMES.bonus(g[0], l, H, 4) : []), key)}
   <div class="row" style="margin-top:16px">${n > 1 ? `<a class="btn g" href="#course-${g[0]}-${n - 1}" style="text-decoration:none">← Week ${n - 1}</a>` : ''}${n < L.length ? `<a class="btn" href="#course-${g[0]}-${n + 1}" style="text-decoration:none">${L[n].studio ? 'Studio session' : 'Week ' + (n + 1)}: ${esc(L[n].t)} →</a>` : `<a class="btn" href="#course-${g[0]}-check" style="text-decoration:none">Take the Grade Check →</a>`}</div>`;
 }
 function checkView(gid) {
-  const g = gradeOf(gid); const L = LESSONS[g[0]] || []; const pool = H.shuffle(L.flatMap(l => l.q)).slice(0, 15).concat(window.GAMES ? GAMES.bonus(g[0], null, H, 5) : []);
+  const g = gradeOf(gid); const L = LESSONS[g[0]] || []; const pool = H.shuffle(L.flatMap((l, i) => pkgQs(g[0], i + 1, l)).concat(bankQs(g[0], 0, true)).concat((CX().questions || []).filter(q => q.grade === g[0] && !q.pkg).map(q => q.item))).slice(0, 15).concat(window.GAMES ? GAMES.bonus(g[0], null, H, 5) : []);
   return { html: `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} packages</a></div>
   <div class="lhead"><div class="lbox open">${boxSVG(g[2], '✓', '★', false, true)}</div><div><h2>${g[1]} Grade Check</h2><p class="lead">20 questions mixed from all of this grade's packages. Score 60% to pass, 75% for merit, 87% for distinction, like the real exam bands.</p></div></div>
   ${quizHTML(pool, g[0] + '-check')}<div class="row"><a class="btn" href="#course-${g[0]}-check" id="ckAgain" style="text-decoration:none">New Grade Check</a></div>`, pool };
@@ -187,7 +196,7 @@ return {
     if (!r.n) { prog._last = r.g; save(); return landing(r.g); }
     if (r.n === 'check') { const c = checkView(r.g); this._pool = c.pool; return c.html; }
     const L = LESSONS[r.g]; if (!L || !L[+r.n - 1]) return landing(r.g); return lessonView(r.g, +r.n); },
-  init(h, id) { H = h; const r = this.route(id || 'course') || {}; const main = H.$('#main');
+  init(h, id) { H = h; const r = this.route(id || 'course') || {}; const main = H.$('#main'); if (!r.n && window.VIDEOS) { const vg = main.querySelector('.vid-grade'); vg && VIDEOS.bindEmbeds(vg); }
     H.$$('.pkg', main).forEach(a => a.addEventListener('click', e => { const sv = a.querySelector('.pkg-svg'); if (sv) sv.classList.add('opening'); }));
     if (!r.n) return;
     if (r.n === 'check') { bindQuiz(main, this._pool, (s, t) => { const st = stars(s, t); const pct = Math.round(s / t * 100); prog[r.g + '-check'] = Math.max(prog[r.g + '-check'] || 0, st); save(); window.GTH && GTH.result('grade_check', r.g + '-check', s, t, prog[r.g + '-check']);

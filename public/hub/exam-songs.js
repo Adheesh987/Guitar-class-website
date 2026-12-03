@@ -51,6 +51,8 @@ const GL = g => g === 0 ? 'Debut / Initial' : 'Grade ' + g;
 const SONGS = B.flatMap(([bd, ty, bk, g, url, s]) => s.split(';').map(x => { const [t, a] = x.split('|'); return { bd, ty, bk, g, url, t, a: a === 'RO' ? RO : (a || ''), ro: a === 'RO' }; }));
 const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
 const examQ = s => (s.bd === 'Rockschool' ? 'Rockschool ' + (s.ty === 'Acoustic' ? 'Acoustic Guitar ' : 'Guitar ') + (s.g ? 'Grade ' + s.g : 'Debut') : 'Trinity ' + (s.ty === 'Classical' ? 'Classical Guitar ' : s.ty === 'Acoustic' ? 'Acoustic Guitar ' : 'Rock and Pop Guitar ') + (s.g ? 'Grade ' + s.g : 'Initial')) + ' ' + s.t;
+const songKey = s => [s.bd, s.ty, s.g, s.t].join('|');
+const songUrl = s => { const m = window.GTH_CONTENT && GTH_CONTENT.songVideos; const u = m && m[songKey(s)]; return u && /^https:\/\//.test(u) ? u : ''; };
 const TYC = { Electric: '#3a86ff', Acoustic: '#f26b1d', Classical: '#9b5de5' };
 let H, st = { bd: 'All', ty: 'All', g: 'All', q: '' };
 function render(h) { H = h; const chips = (k, arr) => `<div class="chips" data-f="${k}">${arr.map(v => `<button class="chip ${st[k] === v ? 'on' : ''}" data-v="${v}">${v === 'All' ? 'All' : k === 'g' ? GL(+v).replace('Debut / Initial', 'Debut') : v}</button>`).join('')}</div>`;
@@ -66,9 +68,9 @@ function draw() { const q = st.q.toLowerCase(); const list = SONGS.filter(s => (
   const keys = Object.keys(groups).sort((a, b) => { const A = a.split('|'), Bk = b.split('|'); return +A[0] - +Bk[0] || A[1].localeCompare(Bk[1]) || ['Electric', 'Acoustic', 'Classical'].indexOf(A[2]) - ['Electric', 'Acoustic', 'Classical'].indexOf(Bk[2]) || Bk[3].localeCompare(A[3]); });
   H.$('#esList').innerHTML = keys.length ? `<p class="muted">${list.length} songs</p>` + keys.map(k => { const [g, bd, ty, bk] = k.split('|'); const url = groups[k][0].url;
     return `<div class="card w es-group"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${GL(+g)} <span class="tag" style="background:${TYC[ty]};color:#fff">${ty}</span> <span class="tag o">${bd} ${H.esc(bk)}</span></h3>${url ? `<a class="btn sm g" href="${url}" target="_blank" rel="noopener">Official list</a>` : ''}</div>
-    <div class="es-grid">${groups[k].map(s => `<div class="es-song"><div><b>${H.esc(s.t)}</b><div class="muted">${H.esc(s.a)}</div></div><div class="row" style="gap:6px"><a class="btn sm" href="${yt(examQ(s))}" target="_blank" rel="noopener">▶ Exam video</a>${s.ro ? '' : `<a class="btn sm g" href="${yt((s.a ? s.a + ' ' : '') + s.t + (s.ty === 'Classical' ? ' classical guitar' : ''))}" target="_blank" rel="noopener">${s.ty === 'Classical' ? 'Performance' : 'Original'}</a>`}</div></div>`).join('')}</div>
+    <div class="es-grid">${groups[k].map(s => `<div class="es-song"><div><b>${H.esc(s.t)}</b><div class="muted">${H.esc(s.a)}</div></div><div class="row" style="gap:6px"><a class="btn sm" href="${H.esc(songUrl(s) || yt(examQ(s)))}" target="_blank" rel="noopener">▶ ${songUrl(s) ? 'Watch video' : 'Exam video'}</a>${s.ro ? '' : `<a class="btn sm g" href="${yt((s.a ? s.a + ' ' : '') + s.t + (s.ty === 'Classical' ? ' classical guitar' : ''))}" target="_blank" rel="noopener">${s.ty === 'Classical' ? 'Performance' : 'Original'}</a>`}</div></div>`).join('')}</div>
     ${groups[k].length < 6 && url && bd === 'Trinity' && ty === 'Electric' ? '<p class="note">More songs for this grade are on the official list.</p>' : ''}${bd === 'Rockschool' && ty === 'Acoustic' ? '<p class="note">Sample song. See the official page for the full grade list.</p>' : ''}</div>`; }).join('') : '<div class="card w">No songs match. Try another filter.</div>'; }
 function init(h) { H = h; H.$$('.es-filters [data-f]').forEach(c => c.onclick = e => { const b = e.target.closest('button'); if (!b) return; st[c.dataset.f] = b.dataset.v; c.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
   H.$('#esQ').oninput = e => { st.q = e.target.value; draw(); }; draw(); }
-return { render, init, SONGS };
+return { render, init, SONGS, songKey };
 })();

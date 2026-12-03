@@ -35,3 +35,9 @@ This site follows Supabase's recommended security model and OWASP web-security g
 - Collect only what is needed (name or nickname, email, results, points).
 - Sign-up asks for parent or guardian permission for under-18s.
 - Honour requests to see or delete data: delete the user in Supabase > Authentication > Users. Their profile, results, progress and points are removed automatically (cascade delete).
+
+## Version 2 additions
+- New tables (`questions`, `quizzes`, `assignments`, `class_scores`, `videos`, `content`) all have Row Level Security on. Only an admin can create, change or delete them. Logged-in, approved students can read questions, quizzes, videos and lesson content (they need them to play), and only see tasks meant for them. Class scores are only visible to the student they belong to and to the admin.
+- Links and picture addresses must start with `https://` (checked in the database and in the browser). Colours are only applied if they are real `#rrggbb` values, so the look-and-feel settings cannot inject code.
+- The Content Security Policy now allows pictures from any `https:` address (for question pictures, video thumbnails and a background picture) and embedded videos only from `youtube-nocookie.com`. Scripts are still only allowed from this site and Cloudflare Turnstile.
+- Quiz answers are sent to the browser so quizzes work offline-fast. That is fine for practice quizzes; do not use the website for high-stakes secret exams.

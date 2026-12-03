@@ -78,3 +78,35 @@ tr.me td{background:var(--acc2);font-weight:800}
 .foot{background:var(--wood);color:#c7b29b;font-size:15px}
 .foot .in{max-width:1240px;margin:0 auto;padding:26px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
 .foot a{color:#ffb27a}
+
+/* ---------- v2: tasks, admin content tools ---------- */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px 14px}
+.tabs.sm button{min-height:38px;padding:6px 14px;font-size:14px}
+.pickbox{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--panel2)}
+.pickbox .check{margin:4px 0}
+.qz-cols{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin:12px 0}
+@media(max-width:820px){.qz-cols{grid-template-columns:1fr}}
+.qz-pool,.qz-sel{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel2)}
+.qz-scroll{max-height:460px;overflow:auto;margin-top:8px}
+.qz-scroll details{margin:6px 0}.qz-scroll .check{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:15px}
+#qzList{padding-left:22px;max-height:520px;overflow:auto}#qzList li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+#qzList li small{display:block}#qzList li span{white-space:nowrap}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.2)}
+.codebox{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre-wrap;font-size:14px}
+.modal.wide{max-width:900px}
+.tasks-band{padding-top:12px}
+.tasks .task-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-top:12px}
+.task{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid var(--line);border-radius:16px;background:var(--panel2);color:var(--ink);padding:12px 14px;cursor:pointer;font:inherit;transition:transform .12s}
+.task:hover{transform:translateY(-2px);border-color:var(--acc)}
+.task b{display:block;font-size:17px}.task small{color:var(--mute);font-size:14px}
+.task-ic{font-size:30px}.task.done{opacity:.6}
+.ls-list{display:grid;gap:12px;margin-top:12px}
+.ls-list textarea{min-height:80px}
+section[data-s] select,section[data-s] textarea,section[data-s] input:not([type=checkbox]):not([type=color]):not([type=range]):not([type=radio]){font:inherit;font-size:16px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px;color:var(--ink);max-width:100%}
+section[data-s] textarea{width:100%}
+
+.qz-ed label{display:block;font-weight:700;margin:10px 0 4px}.qz-ed label.check{display:flex}
+.qz-ed .grid2 input{width:100%}
+#qzList li span{display:flex;gap:4px;flex-shrink:0;align-items:flex-start}#qzList li span .btn{min-height:34px;padding:4px 10px}
+section[data-s] .card label{display:block;font-weight:700;margin:10px 0 4px}section[data-s] .card label.check{display:flex;font-weight:600}

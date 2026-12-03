@@ -40,7 +40,7 @@ create table if not exists public.faq (
 create table if not exists public.results (
   id         bigint generated always as identity primary key,
   user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
-  kind       text not null check (kind in ('package', 'grade_check', 'test', 'practice')),
+  kind       text not null check (kind in ('package', 'grade_check', 'test', 'practice', 'game', 'assignment')),
   ref        text not null check (char_length(ref) between 1 and 80),
   score      int  not null,
   max_score  int  not null,
@@ -268,6 +268,144 @@ insert into public.settings (key, value) values
   ('announcement',        '""'),
   ('welcome',             '"Learn guitar from Debut to Grade 8 with Adheesh: lessons, songs, quizzes and a studio, all in one place."'),
   ('point_categories',    '["Attendance","Practice","Performance","Theory","Effort","Bonus"]')
+on conflict (key) do nothing;
+
+
+-- =====================================================================
+-- VERSION 2: teacher content tools (question bank, quizzes, tasks,
+-- class scores, videos, lesson notes, look and feel). Safe to re-run.
+-- =====================================================================
+alter table public.results drop constraint if exists results_kind_check;
+alter table public.results add constraint results_kind_check check (kind in ('package', 'grade_check', 'test', 'practice', 'game', 'assignment'));
+
+-- Your own quiz questions.
+create table if not exists public.questions (
+  id          bigint generated always as identity primary key,
+  grade       text not null check (grade in ('debut','g1','g2','g3','g4','g5','g6','g7','g8')),
+  topic       text not null default '' check (char_length(topic) <= 60),
+  pkg         text check (pkg is null or pkg ~ '^(debut|g[1-8])-([1-9]|1[0-3])$'),
+  question    text not null check (char_length(question) between 3 and 300),
+  answer      text not null check (char_length(answer) between 1 and 120),
+  wrongs      text[] not null check (array_length(wrongs, 1) between 1 and 5 and char_length(array_to_string(wrongs, '|')) <= 600),
+  explanation text not null default '' check (char_length(explanation) <= 500),
+  image_url   text check (image_url is null or (image_url ~ '^https://[^\s"''<>()]+$' and char_length(image_url) <= 500)),
+  active      boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+create index if not exists questions_grade_idx on public.questions (grade);
+
+-- Quizzes you build from the question pool. items = [{"b":"g1-3-0"} built-in, {"c":12} your question, {"g":"note","n":5,"lvl":1} auto]
+create table if not exists public.quizzes (
+  id          bigint generated always as identity primary key,
+  title       text not null check (char_length(title) between 2 and 80),
+  description text not null default '' check (char_length(description) <= 300),
+  items       jsonb not null default '[]' check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) <= 100),
+  shuffle     boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+-- Tasks you give to one student, a grade, or the whole class.
+create table if not exists public.assignments (
+  id          bigint generated always as identity primary key,
+  student_id  uuid references public.profiles (id) on delete cascade,
+  grade       text check (grade is null or grade in ('debut','g1','g2','g3','g4','g5','g6','g7','g8')),
+  kind        text not null check (kind in ('quiz', 'game', 'video', 'package', 'task')),
+  title       text not null check (char_length(title) between 2 and 100),
+  note        text not null default '' check (char_length(note) <= 500),
+  ref         jsonb not null default '{}' check (jsonb_typeof(ref) = 'object' and char_length(ref::text) <= 2000),
+  due_date    date,
+  active      boolean not null default true,
+  created_by  uuid default auth.uid() references public.profiles (id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists assignments_student_idx on public.assignments (student_id);
+
+-- Marks you give in class (for example a performance out of 20).
+create table if not exists public.class_scores (
+  id          bigint generated always as identity primary key,
+  student_id  uuid not null references public.profiles (id) on delete cascade,
+  title       text not null check (char_length(title) between 1 and 80),
+  category    text not null default 'Class' check (char_length(category) between 1 and 30),
+  score       numeric(6,1) not null check (score >= 0),
+  max_score   numeric(6,1) not null check (max_score > 0 and max_score <= 1000),
+  comment     text not null default '' check (char_length(comment) <= 300),
+  lesson_date date not null default current_date,
+  awarded_by  uuid default auth.uid() references public.profiles (id) on delete set null,
+  created_at  timestamptz not null default now(),
+  constraint class_score_range check (score <= max_score)
+);
+create index if not exists class_scores_student_idx on public.class_scores (student_id);
+
+-- Practice videos you add (YouTube or any https link).
+create table if not exists public.videos (
+  id          bigint generated always as identity primary key,
+  title       text not null check (char_length(title) between 2 and 120),
+  url         text not null check (url ~ '^https://[^\s"''<>]+$' and char_length(url) <= 500),
+  board       text not null default 'Any' check (board in ('Rockschool', 'Trinity', 'Any')),
+  gtype       text not null default 'Any' check (gtype in ('Electric', 'Acoustic', 'Classical', 'Any')),
+  grade       text check (grade is null or grade in ('debut','g1','g2','g3','g4','g5','g6','g7','g8')),
+  pkg         text check (pkg is null or pkg ~ '^(debut|g[1-8])-([1-9]|1[0-3])$'),
+  song_key    text check (song_key is null or char_length(song_key) <= 200),
+  note        text not null default '' check (char_length(note) <= 300),
+  created_at  timestamptz not null default now()
+);
+
+-- Lesson notes, game choices per package and hidden built-in questions.
+create table if not exists public.content (
+  key         text primary key check (key ~ '^[a-z0-9_:-]{2,60}$'),
+  value       jsonb not null check (char_length(value::text) <= 20000),
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.questions    enable row level security;
+alter table public.quizzes      enable row level security;
+alter table public.assignments  enable row level security;
+alter table public.class_scores enable row level security;
+alter table public.videos       enable row level security;
+alter table public.content      enable row level security;
+
+drop policy if exists "questions: members read" on public.questions;
+create policy "questions: members read" on public.questions for select to authenticated using (public.is_active() and (active or public.is_admin()));
+drop policy if exists "questions: admin writes" on public.questions;
+create policy "questions: admin writes" on public.questions for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "quizzes: members read" on public.quizzes;
+create policy "quizzes: members read" on public.quizzes for select to authenticated using (public.is_active());
+drop policy if exists "quizzes: admin writes" on public.quizzes;
+create policy "quizzes: admin writes" on public.quizzes for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "assignments: read mine or admin" on public.assignments;
+create policy "assignments: read mine or admin" on public.assignments for select to authenticated using (
+  public.is_admin() or (public.is_active() and active and (student_id = auth.uid() or (student_id is null and (grade is null or grade = (select p.grade from public.profiles p where p.id = auth.uid()))))));
+drop policy if exists "assignments: admin writes" on public.assignments;
+create policy "assignments: admin writes" on public.assignments for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "class_scores: read own or admin" on public.class_scores;
+create policy "class_scores: read own or admin" on public.class_scores for select to authenticated using (student_id = auth.uid() or public.is_admin());
+drop policy if exists "class_scores: admin writes" on public.class_scores;
+create policy "class_scores: admin writes" on public.class_scores for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "videos: members read" on public.videos;
+create policy "videos: members read" on public.videos for select to authenticated using (public.is_active());
+drop policy if exists "videos: admin writes" on public.videos;
+create policy "videos: admin writes" on public.videos for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "content: members read" on public.content;
+create policy "content: members read" on public.content for select to authenticated using (public.is_active());
+drop policy if exists "content: admin writes" on public.content;
+create policy "content: admin writes" on public.content for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- The teacher can correct any saved result.
+drop policy if exists "results: admin updates" on public.results;
+create policy "results: admin updates" on public.results for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- New default settings (look and feel). Edit them on the Admin page.
+insert into public.settings (key, value) values
+  ('theme',      '{"accent":"","bg":"","panel":"","ink":"","mode":"auto","bg_image":"","font_scale":100,"radius":18}'),
+  ('site_name',  '""'),
+  ('tagline',    '""'),
+  ('note_names', '"us"'),
+  ('show_class_scores', 'true')
 on conflict (key) do nothing;
 
 -- =====================================================================

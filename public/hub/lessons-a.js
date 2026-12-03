@@ -435,7 +435,7 @@ q:[['In a legato slide you pick...','Only the first note','Both notes|Neither no
 ['Which tuning is D G D G B D?','Open G','Drop D|DADGAD|Standard','Strum it open for a G chord.']]},
 
 {t:'The 12-bar blues and the blues scale',ic:'12',goal:'Play the 12-bar blues in A and solo with the blues scale.',kid:'A 12-box recipe for the blues with only 3 chords!',b:[
-['p','The <b>12-bar blues</b> uses chords I, IV and V. In A: A, D and E (often as 7ths).'],
+['p','The <b>12-bar blues</b> uses just 3 chords: the chords built on notes <b>1, 4 and 5</b> of the scale. Count up the A scale (A B C♯ D E): note 1 = A, note 4 = D, note 5 = E. Blues players often play them as 7th chords: A7, D7 and E7.'],
 ['tbl',[['Bars 1 to 4','Bars 5 to 8','Bars 9 to 12'],['A7 A7 A7 A7','D7 D7 A7 A7','E7 D7 A7 E7']]],
 ['ch','A7 D7 E7'],
 ['h','The shuffle riff'],
@@ -444,9 +444,9 @@ q:[['In a legato slide you pick...','Only the first note','Both notes|Neither no
 ['sc','A','Blues scale',12],
 ['p','Minor pentatonic plus the ♭5 "blue note" (E♭ in A). Pass through it; do not sit on it.'],
 ['try','impro','med',{prog:'med'}]],
-q:[['The 12-bar blues uses which chords?','I, IV and V','I, ii and iii|Only I|IV, V and vi','In A: A, D and E.'],
+q:[['The 12-bar blues in A uses which 3 chords?','A, D and E (often A7, D7, E7)','A, B and C|Only A|D, E and F♯m','The chords on notes 1, 4 and 5 of the A scale.'],
 ['The blues scale adds which note to the minor pentatonic?','♭5','Major 3rd|2nd|Major 7th','The "blue note" sits between 4 and 5.'],
-['Bar 9 of a 12-bar in A uses...','E7 (the V chord)','A7|D7|Bm','Bars 9 to 12: V IV I V.']]},
+['Bar 9 of a 12-bar in A uses...','E7','A7|D7|Bm','Bars 9 to 12 go E7, D7, A7, E7.']]},
 
 {t:'Swing and shuffle feel',ic:'♬',goal:'Play quavers with a swing feel.',kid:'Play "Hump-ty Dump-ty": long-short, long-short!',b:[
 ['p','In <b>swing</b>, pairs of quavers are played long-short, like the first and last notes of a triplet. Music marked "swing" or "shuffle" is written with straight quavers but played swung.'],
