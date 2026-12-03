@@ -1,4 +1,4 @@
-/* Admin content tools: Tasks, Quiz builder, Question bank, Videos, Lessons, Look and feel.
+/* Admin content tools: Tasks, Quiz builder, Question bank, Videos, Recordings, Lessons, Look and feel.
    Registered as extra tabs on the Admin page. Every write is also checked by the database rules (admins only). */
 (() => {
 const { sb, $, $$, esc, fmtDate, fmtDT, gradeName, GRADES, toast, niceError, applyTheme } = window.AGA;
@@ -216,11 +216,37 @@ async function lookTab(ctx) { const box = ctx.box; const { data } = await sb.fro
     const up = [['theme', t], ['site_name', $('#lfN').value.trim().slice(0, 60)], ['tagline', $('#lfTg').value.trim().slice(0, 60)], ['note_names', $('#lfNN').value], ['note_names_lock', $('#lfNL').checked], ['show_class_scores', $('#lfCS').checked]].map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
     const { error } = await sb.from('settings').upsert(up); if (error) return err(error); try { localStorage.setItem('aga-theme', JSON.stringify(t)); } catch (x) {} toast('Look and feel saved ✔'); }; }
 
+
+/* ---------- Recordings: listen to students' looper recordings and leave a note ---------- */
+async function recordingsTab({ box, fetchStudents, getStudents }) {
+  const studs = getStudents().length ? getStudents() : await fetchStudents(); const nameOf = id => { const s = studs.find(x => x.id === id); return s ? s.display_name : 'Unknown'; };
+  box.innerHTML = `<div class="card w"><h3 style="margin-top:0">🎵 Student recordings</h3><p class="note">Loops your students make in the Looper studio save here automatically. Play them, download them, and leave a note they will see on their My recordings page.</p>
+   <div class="row"><label>Student <select id="rcS"><option value="">Everyone</option>${studs.filter(s => s.role !== 'admin').map(s => `<option value="${esc(s.id)}">${esc(s.display_name)}</option>`).join('')}</select></label><button class="btn g sm" id="rcR">↻ Refresh</button><span class="note" id="rcN"></span></div></div><div id="rcL"></div>`;
+  const L = $('#rcL', box); let rows = [];
+  const load = async () => { L.innerHTML = '<p class="note">Loading...</p>'; let q = sb.from('recordings').select('*').order('updated_at', { ascending: false }).limit(300); const sid = $('#rcS', box).value; if (sid) q = q.eq('user_id', sid);
+    const { data, error } = await q; if (error) { L.innerHTML = ''; return err(error); } rows = data || []; const mb = rows.reduce((a, r) => a + (r.bytes || 0), 0) / 1048576; $('#rcN', box).textContent = `${rows.length} recording${rows.length === 1 ? '' : 's'}, ${mb.toFixed(1)} MB`;
+    L.innerHTML = rows.length ? rows.map(r => `<div class="card w rc-item" data-id="${esc(r.id)}"><div class="row" style="justify-content:space-between"><b>${esc(nameOf(r.user_id))}: ${esc(r.title)}</b><small class="note">${esc(fmtDT(r.updated_at))}</small></div>
+      <div class="rc-meta"><span>⏱ ${r.bpm || '?'} BPM</span><span>📏 ${r.bars || '?'} bars</span><span>⌛ ${Math.round(r.seconds || 0)} s</span><span>💾 ${Math.max(1, Math.round((r.bytes || 0) / 1024))} KB</span>${r.tracks ? `<span>🎚 ${esc(r.tracks)}</span>` : ''}</div>
+      <div class="rc-player"></div><label>Your note to the student<textarea rows="2" maxlength="1000" data-note>${esc(r.teacher_note || '')}</textarea></label>
+      <div class="row"><button class="btn sm" data-r="play">▶ Play</button><button class="btn g sm" data-r="note">💬 Save note</button><button class="btn g sm" data-r="dl">⬇ MP3</button><button class="btn g sm" data-r="del">🗑 Delete</button></div></div>`).join('') : '<div class="card w"><p class="note">No recordings yet.</p></div>'; };
+  $('#rcS', box).onchange = load; $('#rcR', box).onclick = load;
+  L.onclick = async e => { const b = e.target.closest('[data-r]'); if (!b) return; const it = b.closest('.rc-item'); const r = rows.find(x => x.id === it.dataset.id); if (!r) return; const a = b.dataset.r;
+    const file = async () => { const { data, error } = await sb.storage.from('recordings').download(r.path); if (error) throw error; return data; };
+    try {
+      if (a === 'play') { const u = URL.createObjectURL(await file()); it.querySelector('.rc-player').innerHTML = `<audio controls loop src="${u}" style="width:100%"></audio>`; it.querySelector('audio').play().catch(() => {}); b.remove(); }
+      if (a === 'dl') { const u = URL.createObjectURL(await file()); const x = document.createElement('a'); x.href = u; x.download = `${nameOf(r.user_id)}-${r.title}`.replace(/[^\w-]+/g, '_') + '.mp3'; document.body.appendChild(x); x.click(); setTimeout(() => { URL.revokeObjectURL(u); x.remove(); }, 2000); }
+      if (a === 'note') { const v = it.querySelector('[data-note]').value.trim().slice(0, 1000); const { error } = await sb.from('recordings').update({ teacher_note: v || null }).eq('id', r.id); if (error) return err(error); r.teacher_note = v; toast('Note saved. The student will see it.'); }
+      if (a === 'del' && confirm(`Delete "${r.title}" by ${nameOf(r.user_id)}?`)) { await sb.storage.from('recordings').remove([r.path]); const { error } = await sb.from('recordings').delete().eq('id', r.id); if (error) return err(error); load(); }
+    } catch (x) { err(x); } };
+  load();
+}
+
 window.AGA_ADMIN_TABS = [
   { id: 'tk', label: '📋 Tasks', load: tasksTab },
   { id: 'qz', label: '📝 Quiz builder', load: quizTab },
   { id: 'qb', label: '❓ Question bank', load: bankTab },
   { id: 'vd', label: '🎬 Videos', load: videosTab },
+  { id: 'rc', label: '🎵 Recordings', load: recordingsTab },
   { id: 'ls', label: '🎁 Lessons', load: lessonsTab },
   { id: 'lf', label: '🎨 Look and feel', load: lookTab },
 ];

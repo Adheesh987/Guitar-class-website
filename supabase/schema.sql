@@ -409,6 +409,75 @@ insert into public.settings (key, value) values
 on conflict (key) do nothing;
 
 -- =====================================================================
+-- v3: Looper recordings (audio files in Storage, details in a table)
+-- =====================================================================
+create table if not exists public.recordings (
+  id uuid primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  title text not null default 'My loop' check (char_length(title) <= 80),
+  path text not null check (char_length(path) <= 200),
+  bpm int check (bpm between 20 and 400),
+  beats int check (beats between 1 and 12),
+  bars int check (bars between 1 and 256),
+  seconds numeric check (seconds >= 0 and seconds <= 900),
+  bytes int check (bytes >= 0 and bytes <= 15000000),
+  tracks text check (char_length(tracks) <= 400),
+  teacher_note text check (char_length(teacher_note) <= 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists recordings_user_idx on public.recordings (user_id, updated_at desc);
+alter table public.recordings enable row level security;
+
+-- Students keep up to 60 recordings each; only the teacher can write teacher_note.
+create or replace function public.recordings_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    if tg_op = 'INSERT' then
+      new.teacher_note := null;
+      if (select count(*) from public.recordings where user_id = new.user_id) >= 60 then
+        raise exception 'You have 60 recordings saved. Delete some old ones first.';
+      end if;
+    else
+      new.teacher_note := old.teacher_note; new.user_id := old.user_id; new.path := old.path;
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists recordings_guard on public.recordings;
+create trigger recordings_guard before insert or update on public.recordings for each row execute function public.recordings_guard();
+
+drop policy if exists "recordings: own or admin read" on public.recordings;
+create policy "recordings: own or admin read" on public.recordings for select to authenticated using (user_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "recordings: own insert" on public.recordings;
+create policy "recordings: own insert" on public.recordings for insert to authenticated with check (user_id = (select auth.uid()) and (select public.is_active()) and path like (select auth.uid())::text || '/%');
+drop policy if exists "recordings: own or admin update" on public.recordings;
+create policy "recordings: own or admin update" on public.recordings for update to authenticated using (user_id = (select auth.uid()) or (select public.is_admin())) with check (user_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "recordings: own or admin delete" on public.recordings;
+create policy "recordings: own or admin delete" on public.recordings for delete to authenticated using (user_id = (select auth.uid()) or (select public.is_admin()));
+
+-- Private storage bucket: 10 MB per file, MP3 only. Each student writes only inside their own folder.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('recordings', 'recordings', false, 10485760, array['audio/mpeg'])
+on conflict (id) do update set public = false, file_size_limit = 10485760, allowed_mime_types = array['audio/mpeg'];
+
+drop policy if exists "rec files: own or admin read" on storage.objects;
+create policy "rec files: own or admin read" on storage.objects for select to authenticated
+  using (bucket_id = 'recordings' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));
+drop policy if exists "rec files: own insert" on storage.objects;
+create policy "rec files: own insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'recordings' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_active()));
+drop policy if exists "rec files: own update" on storage.objects;
+create policy "rec files: own update" on storage.objects for update to authenticated
+  using (bucket_id = 'recordings' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'recordings' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "rec files: own or admin delete" on storage.objects;
+create policy "rec files: own or admin delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'recordings' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));
+
+-- =====================================================================
 -- AFTER you sign up on your own website, make yourself the admin:
 --   update public.profiles set role = 'admin'
 --   where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');

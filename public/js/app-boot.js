@@ -34,6 +34,17 @@ window.GTH = {
   async game(name, stars, score, assignment) { if (assignment) return; await save({ kind: 'game', ref: String(name).slice(0, 80), score: Math.max(0, Math.min(3, stars | 0)), max_score: 3 }); },
 };
 
+// Looper recordings: MP3 files in the private "recordings" bucket, details in the recordings table.
+window.GTH.recordings = { where: 'your account',
+  async list() { const { data, error } = await sb.from('recordings').select('id,title,bpm,beats,bars,seconds,bytes,tracks,teacher_note,created_at,updated_at').eq('user_id', p.id).order('updated_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
+  async save(r) { const path = `${p.id}/${r.id}.mp3`; const up = await sb.storage.from('recordings').upload(path, r.blob, { upsert: true, contentType: 'audio/mpeg', cacheControl: '0' }); if (up.error) throw up.error;
+    const row = { id: r.id, user_id: p.id, title: String(r.title || 'My loop').slice(0, 80), path, bpm: r.bpm, beats: r.beats, bars: r.bars, seconds: r.seconds, bytes: r.bytes, tracks: r.tracks };
+    const { error } = await sb.from('recordings').upsert(row); if (error) { if (!r.existed) await sb.storage.from('recordings').remove([path]); throw error; } return r.id; },
+  async blob(id) { const { data: row, error } = await sb.from('recordings').select('path').eq('id', id).maybeSingle(); if (error || !row) throw error || new Error('Recording not found'); const { data, error: e2 } = await sb.storage.from('recordings').download(row.path); if (e2) throw e2; return data; },
+  async rename(id, title) { const { error } = await sb.from('recordings').update({ title: String(title).slice(0, 80) }).eq('id', id); if (error) throw error; },
+  async remove(id) { const { data: row } = await sb.from('recordings').select('path').eq('id', id).maybeSingle(); if (row) await sb.storage.from('recordings').remove([row.path]); const { error } = await sb.from('recordings').delete().eq('id', id); if (error) throw error; },
+};
+
 $('#hello').textContent = 'Let’s play, ' + p.display_name + '!';
 $('#hubRoot').hidden = false;
 

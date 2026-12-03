@@ -58,6 +58,8 @@ Turn on two-step login (2FA) for all three accounts. They protect everything els
 
 **Already ran it before?** Run the whole file again after every update. It is safe to re-run: it keeps your students, results and points, and adds anything new (for example the question bank, quizzes, tasks, class scores, videos and look-and-feel tables).
 
+**Looper recordings (December 2026 update):** re-running the file also creates the private `recordings` storage bucket (MP3 only, 10 MB per file, 60 recordings per student). Students only see their own recordings; you see everyone's on Admin → 🎵 Recordings and can leave a note.
+
 This creates the tables and switches on Row Level Security, so each student can only see their own data and only you can give points or change settings.
 
 ### 4. Set up email (required for students to sign up)

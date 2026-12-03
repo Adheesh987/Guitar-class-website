@@ -110,3 +110,8 @@ section[data-s] textarea{width:100%}
 .qz-ed .grid2 input{width:100%}
 #qzList li span{display:flex;gap:4px;flex-shrink:0;align-items:flex-start}#qzList li span .btn{min-height:34px;padding:4px 10px}
 section[data-s] .card label{display:block;font-weight:700;margin:10px 0 4px}section[data-s] .card label.check{display:flex;font-weight:600}
+
+.rc-item{margin:10px 0}.rc-title{font:inherit;font-weight:800;font-size:1.05rem;border:1px solid transparent;background:transparent;color:inherit;border-radius:8px;padding:4px 6px;flex:1;min-width:160px}.rc-title:focus{border-color:#f26b1d}
+.rc-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem;opacity:.85;margin:4px 0 8px}
+.rc-note{background:rgba(43,182,115,.12);border-left:4px solid #2bb673;border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.rc-player audio{margin:4px 0 8px}
