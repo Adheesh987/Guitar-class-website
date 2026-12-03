@@ -112,7 +112,7 @@ function block(b) {
     case 'ladder': return `<figure class="card w scroll" style="margin:10px 0">${ladderSVG()}</figure>`;
     case 'cof': return `<figure class="card w" style="margin:10px 0;text-align:center">${cofSVG(a)}</figure>`;
     case 'tbl': return `<div class="card w scroll" style="margin:10px 0"><table class="stack"><thead><tr>${a[0].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${a.slice(1).map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    case 'met': return `<div class="card w row"><b>Metronome</b><input type="range" min="20" max="600" value="${a || 70}" id="${id}r" style="max-width:240px"><b id="${id}v">${a || 70}</b> BPM<button class="btn sm" data-met="${id}">Start</button></div>`;
+    case 'met': return `<div class="card w row"><b>Metronome</b><input type="range" min="20" max="1200" value="${a || 70}" id="${id}r" style="max-width:240px"><b id="${id}v">${a || 70}</b> BPM<button class="btn sm" data-met="${id}">Start</button></div>`;
     case 'chords2': return block(['ch', a]);
     case 'try': return `<div data-try="${a}" data-lv="${c || 'easy'}" data-pre='${esc(JSON.stringify(d || {}))}'></div>`;
     case 'link': return `<a class="btn sm g" href="#${a}" style="text-decoration:none;display:inline-flex;align-items:center;margin:4px 0">${c || 'Open tool'}</a>`;

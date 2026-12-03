@@ -46,8 +46,8 @@ function tone(freq, when, dur, vol = 0.18, type = 'triangle', dest) {
 }
 function click(t, accent) {
   const a = ac(); if (!a) return; const o = a.createOscillator(); const g = a.createGain();
-  o.frequency.value = accent ? 1600 : 1000; g.gain.setValueAtTime(accent ? 0.5 : 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.07);
+  o.frequency.value = accent ? 1600 : 1000; g.gain.setValueAtTime(accent ? 0.5 : 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.03);
 }
 const mfreq = m => 440 * Math.pow(2, (m - 69) / 12);
 function strum(frets, when = 0, dir = 'D', vol = 0.35, dest) {
@@ -362,7 +362,7 @@ ${card('Tempo markings','Largo (40 to 60 BPM), Adagio (66 to 76), Andante (76 to
 </div>
 <h3 class="sec" id="rhythm-met">Metronome</h3>
 <div class="card w"><div class="row" style="gap:16px"><div><div class="big" id="mBpm">80</div><div class="muted" id="mName">Andante</div></div>
-<div style="flex:1 1 240px"><label for="mRange">Tempo (BPM)</label><input type="range" id="mRange" min="20" max="600" value="80"><div class="row" style="margin-top:6px;gap:6px"><button class="btn sm g" data-mb="-10">-10</button><button class="btn sm g" data-mb="-1">-1</button><input type="number" id="mNum" min="20" max="600" value="80" style="width:90px"><button class="btn sm g" data-mb="1">+1</button><button class="btn sm g" data-mb="10">+10</button></div></div>
+<div style="flex:1 1 240px"><label for="mRange">Tempo (BPM)</label><input type="range" id="mRange" min="20" max="1200" value="80"><div class="row" style="margin-top:6px;gap:6px"><button class="btn sm g" data-mb="-10">-10</button><button class="btn sm g" data-mb="-1">-1</button><input type="number" id="mNum" min="20" max="1200" value="80" style="width:90px"><button class="btn sm g" data-mb="1">+1</button><button class="btn sm g" data-mb="10">+10</button></div></div>
 <div><label for="mBeats">Beats per bar</label><br><select id="mBeats">${[2,3,4,5,6,7].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
 <button class="btn" id="mGo">Start</button><button class="btn g" id="mTap">Tap tempo</button></div>
 <div class="row" id="mDots" style="margin-top:12px"></div></div>
@@ -372,12 +372,12 @@ function rhythmInit() {
   $$('[data-rv]').forEach(b => b.onclick = () => { const r = RHYTHM[+b.dataset.rv]; const bt = 60 / 80; let t = 0; for (let i = 0; i < 4; i++) click(ac().currentTime + i * bt + .05, i === 0); while (t < 4 - 1e-6) { tone(392, t + .05, r[4] * bt * .92); t += r[4]; } });
   let bpm = 80, taps = [];
   const upd = () => { $('#mBpm').textContent = bpm; $('#mName').textContent = tempoName(bpm); $('#mRange').value = bpm; $('#mNum').value = bpm; };
-  const setB = v => { bpm = Math.max(20, Math.min(600, Math.round(+v || 80))); upd(); };
+  const setB = v => { bpm = Math.max(20, Math.min(1200, Math.round(+v || 80))); upd(); };
   $$('[data-mb]').forEach(b => b.onclick = () => setB(bpm + +b.dataset.mb)); $('#mNum').onchange = e => setB(e.target.value);
   const dots = () => { const n = +$('#mBeats').value; $('#mDots').innerHTML = Array.from({ length: n }, (_, i) => `<span style="width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:800" data-b="${i}">${i + 1}</span>`).join(''); };
   dots(); $('#mBeats').onchange = () => { dots(); if (loop && loop.kind === 'met') { stopLoop(); $('#mGo').click(); } };
   $('#mRange').oninput = e => { bpm = +e.target.value; upd(); };
-  $('#mTap').onclick = () => { const n = performance.now(); taps = taps.filter(t => n - t < 2500); taps.push(n); if (taps.length > 1) { const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); bpm = Math.max(20, Math.min(600, Math.round(60000 / avg))); upd(); } };
+  $('#mTap').onclick = () => { const n = performance.now(); taps = taps.filter(t => n - t < 2500); taps.push(n); if (taps.length > 1) { const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); bpm = Math.max(20, Math.min(1200, Math.round(60000 / avg))); upd(); } };
   $('#mGo').onclick = () => { if (loop && loop.kind === 'met') { stopLoop(); return; } const n = () => +$('#mBeats').value;
     const l = startLoop(() => 60 / bpm, n, (st, t) => click(t, st === 0), () => { $('#mGo').textContent = 'Start'; $$('#mDots span').forEach(d => d.style.background = ''); });
     l.kind = 'met'; l.vis = st => $$('#mDots span').forEach((d, i) => { d.style.background = i === st ? (st === 0 ? '#f26b1d' : 'var(--acc2)') : ''; }); $('#mGo').textContent = 'Stop'; };
@@ -638,7 +638,7 @@ ${PROD.map((sec, si) => `<details ${si === 0 ? 'open' : ''}><summary>${sec.h}</s
 <div class="card w"><div id="eqMap" class="scroll"></div><p class="note">Tap a band to hear a test tone at its centre. Guitar fundamentals run from about 82 Hz (low E) to about 1.3 kHz (high frets), with harmonics well above.</p><p id="eqInfo"></p></div>
 <div class="g2" style="margin-top:16px">
 <div class="card w"><h3>Compressor playground</h3><label>Threshold: <b id="cTh">-20</b> dB<input type="range" id="cThR" min="-40" max="0" value="-20"></label><label>Ratio: <b id="cRa">4</b>:1<input type="range" id="cRaR" min="1" max="20" value="4"></label><div class="fig" style="min-height:260px"><svg id="cSvg"></svg></div><p id="cTxt"></p>${kid('Above the line (threshold), loud sounds get squashed. A bigger ratio squashes harder.')}</div>
-<div class="card w"><h3>Delay time calculator</h3><label>Song tempo (BPM) <input type="number" id="dBpm" value="120" min="20" max="600" style="width:110px"></label><table style="margin-top:10px"><tbody id="dTbl"></tbody></table>${kid('Set your echo to match the song speed so the repeats land on the beat.')}</div>
+<div class="card w"><h3>Delay time calculator</h3><label>Song tempo (BPM) <input type="number" id="dBpm" value="120" min="20" max="1200" style="width:110px"></label><table style="margin-top:10px"><tbody id="dTbl"></tbody></table>${kid('Set your echo to match the song speed so the repeats land on the beat.')}</div>
 </div>
 <h3 class="sec">Your first recording, step by step</h3>
 <div class="card w"><ol>${['Tune the guitar and set the DAW tempo (BPM) and click.','Create a track: audio track for guitar or mic, instrument track for MIDI.','Set the input level: play your loudest part and aim for peaks around -12 dBFS.','Arm the track, use a count-in and record. Do a few takes.','Comp the best take, fix timing if needed, and record more layers (double tracks, bass, drums).','Mix: levels, panning, EQ, compression, then reverb and delay.','Master: gentle EQ and a limiter, check loudness, then export a WAV and an MP3.'].map(x => `<li style="margin:6px 0">${x}</li>`).join('')}</ol>${kid('Tune, set the speed, check the loudness, record, pick your best try, mix it, make it shine, and save it!')}</div>`);
@@ -764,12 +764,13 @@ if (window.PRACTICE) CH.push({ id: 'practice', name: 'Practice', render: () => P
 if (window.SONGS) { CH.push({ id: 'songs', name: 'Songs', render: () => SONGS.render(H) }); CH.push({ id: 'strumming', name: 'Strumming', render: () => SONGS.renderStrum(H) }); }
 if (window.STUDIO) { const pi = CH.findIndex(c => c.id === 'production'); CH[pi] = { id: 'production', name: 'Studio', render: () => STUDIO.render(H) }; }
 add('games', 'Games', () => window.GAMES ? GAMES.arcade(H) : '<p>Loading</p>');
+add('looper', 'Looper studio', () => window.LOOPER ? LOOPER.render(H) : '<p>Loading</p>');
 add('videos', 'Practice videos', () => window.VIDEOS ? VIDEOS.render(H) : '<p>Loading</p>');
 add('exams', 'Exam songs', () => window.EXAMSONGS ? EXAMSONGS.render(H) : '<p>Loading</p>');
 { const NAMES = { exams: 'Exam songs', start: 'Guitars', tuning: 'Fretboard and tuning', 'theory-tools': 'Theory', techniques: 'Techniques', quiz: 'Practice and tests' };
-  const ORDER = ['course', 'games', 'songs', 'exams', 'videos', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques', 'production'];
+  const ORDER = ['course', 'games', 'looper', 'songs', 'exams', 'videos', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques', 'production'];
   const keep = ORDER.map(id => CH.find(c => c.id === id)).filter(Boolean); keep.forEach(c => { if (NAMES[c.id]) c.name = NAMES[c.id]; }); CH.length = 0; CH.push(...keep); }
-const INITS = { games: () => window.GAMES && GAMES.arcadeInit(H), videos: () => window.VIDEOS && VIDEOS.init(H), exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
+const INITS = { looper: () => window.LOOPER && LOOPER.init(H), games: () => window.GAMES && GAMES.arcadeInit(H), videos: () => window.VIDEOS && VIDEOS.init(H), exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
 
 /* ========== note names: US (quarter note) by default, UK (crotchet) or both ========== */
 const NAME_MAP = { demisemiquaver: ['32nd note', '32nd'], semiquaver: ['sixteenth note', 'sixteenth'], semibreve: ['whole note', 'whole'], crotchet: ['quarter note', 'quarter'], minim: ['half note', 'half'], quaver: ['eighth note', 'eighth'] };
@@ -787,7 +788,7 @@ $('#chapNav').innerHTML = CH.map(c => `<a href="#${c.id}" data-id="${c.id}">${c.
 let curId = '';
 function route() {
   const id = (location.hash || '').slice(1); curId = id; const ch = CH.find(c => c.id === (id === 'practice' ? 'quiz' : id === 'rhythm-met' ? 'rhythm' : id)) || (id.startsWith('course') ? CH.find(c => c.id === 'course') : null) || CH[0];
-  stopLoop(); window.TUNER && TUNER.stop(); $('#main').innerHTML = ch.render();
+  stopLoop(); window.TUNER && TUNER.stop(); window.LOOPER && LOOPER.stop(); $('#main').innerHTML = ch.render();
   try { INITS[ch.id] && INITS[ch.id](); } catch (e) { console.error(e); }
   $$('#chapNav a').forEach(a => { const on = a.dataset.id === ch.id; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   if (id) { const nav = $('nav.chap'); if (id === 'rhythm-met') { setTimeout(() => { const m = $('#rhythm-met'); m && m.scrollIntoView({ block: 'start' }); }, 30); } else if (id.startsWith('course-')) { scrollTo({ top: nav.getBoundingClientRect().top + scrollY, behavior: 'instant' }); } else { const y = nav.getBoundingClientRect().top + scrollY; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); } }
