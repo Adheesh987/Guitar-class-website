@@ -1,5 +1,5 @@
 // Supabase Edge Function "notify-admin": tells the teacher by email when a new student has registered
-// AND finished two-step login, so they can press Accept. Runs once per student (safe to call many times).
+// (and finished two-step login, if that is switched on), so they can press Accept. Runs once per student (safe to call many times).
 // Email setup (Supabase > Edge Functions > Secrets), either:
 //   RESEND_API_KEY  (resend.com; can email your own address without a domain), or
 //   GMAIL_USER + GMAIL_APP_PASSWORD  (a Google "App password", never your normal password).
@@ -46,9 +46,9 @@ Deno.serve(async (req) => {
   // Only after the student has finished two-step login (their token is "aal2").
   let aal = "";
   try { aal = JSON.parse(atob(auth.slice(7).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal ?? ""; } catch { /* ignore */ }
-  if (aal !== "aal2") return json({ ok: false, reason: "two-step login first" }, 200, origin);
-
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data: tsRow } = await admin.from("settings").select("value").eq("key", "require_twostep").maybeSingle();
+  if (tsRow && tsRow.value === true && aal !== "aal2") return json({ ok: false, reason: "two-step login first" }, 200, origin);
   // Claim the "teacher told" marker atomically so the email goes out once per student.
   const { data: claimed } = await admin.from("profiles").update({ notified_at: new Date().toISOString() })
     .eq("id", who.user.id).eq("approved", false).eq("banned", false).is("notified_at", null).select("display_name, grade").maybeSingle();
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
   const name = claimed.display_name || "A new student", grade = GRADES[claimed.grade] ?? claimed.grade, link = SITE + "admin.html#approve";
   const subject = `New student waiting: ${name}`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px"><h2 style="color:#f26b1d">🎸 ${esc(name)} wants to join</h2>
-    <p><b>Name:</b> ${esc(name)}<br><b>Email:</b> ${esc(who.user.email ?? "")}<br><b>Grade:</b> ${esc(grade)}<br><b>Two-step login:</b> set up ✔</p>
+    <p><b>Name:</b> ${esc(name)}<br><b>Email:</b> ${esc(who.user.email ?? "")}<br><b>Grade:</b> ${esc(grade)}</p>
     <p>Only accept people you know.</p><p><a href="${link}" style="display:inline-block;background:#f26b1d;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Review and Accept</a></p>
     <p style="color:#777;font-size:12px">You will be asked to log in with your two-step code first.</p></div>`;
   const text = `${name} (${who.user.email}, ${grade}) wants to join Guitar Academy. Review and accept: ${link}`;

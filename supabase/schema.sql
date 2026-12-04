@@ -581,7 +581,7 @@ revoke all on function public.handle_new_user() from public, anon, authenticated
 -- v5: Two-step login required + teacher approval for every new account
 -- =====================================================================
 alter table public.profiles add column if not exists notified_at timestamptz;
-insert into public.settings (key, value) values ('require_twostep', 'true') on conflict (key) do nothing;
+insert into public.settings (key, value) values ('require_twostep', 'false') on conflict (key) do nothing;
 update public.settings set value = 'true', updated_at = now() where key = 'require_approval';
 
 -- Signed-in with the two-step code (or two-step not required).

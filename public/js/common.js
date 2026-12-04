@@ -76,7 +76,7 @@ async function requireUser(opts = {}) {
   if (p.banned) { blockPage('Your account has been paused. Please speak to ' + (C.TEACHER_NAME || 'your teacher') + '.'); return new Promise(() => {}); }
   { let S = {}; try { S = await settings(); } catch (e) {}
     if (S.require_twostep !== false) { const { data: al } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (!al || al.currentLevel !== 'aal2') { twoStepGate(p); return new Promise(() => {}); } } }
-  if (!p.approved) { try { sb.functions.invoke('notify-admin', { body: {} }).catch(() => {}); } catch (e) {} blockPage('Step 2 of 2: two-step login is on ✔. ' + (C.TEACHER_NAME || 'Your teacher') + ' has been sent your request and needs to press Accept. You can use everything as soon as that happens, so check back soon or ask in your next lesson.'); return new Promise(() => {}); }
+  if (!p.approved) { try { sb.functions.invoke('notify-admin', { body: {} }).catch(() => {}); } catch (e) {} blockPage('Thanks for signing up! ' + (C.TEACHER_NAME || 'Your teacher') + ' has been sent your request and needs to press Accept. You can use everything as soon as that happens, so check back soon or ask in your next lesson.'); return new Promise(() => {}); }
   if (opts.admin && p.role !== 'admin') { location.replace('app.html'); return new Promise(() => {}); }
   sb.rpc('touch_last_seen').then(() => {}, () => {});
   return p;

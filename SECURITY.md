@@ -61,3 +61,7 @@ This site follows Supabase's recommended security model and OWASP web-security g
 - New students: invite link > register > two-step set-up > the teacher is emailed (once) with a "Review and Accept" button and sees a red badge on Admin > the student can use the site only after Accept. Decline pauses the account.
 - Teacher tools: Admin > Students > 📱 Reset two-step (lost phone) and 🔑 Reset password, both through server functions that check the caller is an admin with a two-step session.
 - Approval email needs one of these Supabase Edge Function secrets: RESEND_API_KEY, or GMAIL_USER + GMAIL_APP_PASSWORD. Without them, the red badge in Admin still works.
+
+## Update 4 Dec 2026
+- Two-step login is now OPTIONAL (setting require_twostep = false) so students are not blocked. Anyone can still turn it on in My account; once on, it is asked at each new login.
+- Sign-up is open from the main link (invite_only = false), but every new account waits for the teacher's Accept (require_approval = true). The approval email goes out as soon as they register (once email secrets are set).

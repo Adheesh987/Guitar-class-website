@@ -28,7 +28,7 @@ load.ov = async () => {
     if (!ok && !confirm('Decline this account? It will be paused and cannot use the site.')) return;
     const { error } = await sb.from('profiles').update(ok ? { approved: true, banned: false } : { approved: false, banned: true }).eq('id', row.dataset.id); if (error) return toast(niceError(error));
     toast(ok ? 'Approved ✔ They can use the site now.' : 'Declined. The account is paused.'); load.ov(); };
-  try { const { data: f } = await sb.auth.mfa.listFactors(); if (!(f && f.totp && f.totp.some(x => x.status === 'verified'))) $('#mfaNag').innerHTML = '<div class="msg err" style="margin-top:14px"><b>🔐 Please turn on two-step login.</b> Your admin account controls every student. Go to <a href="account.html#security">My account → Two-step login</a> and scan the code with Google Authenticator. It takes 1 minute.</div>'; } catch (x) {}
+  try { const { data: f } = await sb.auth.mfa.listFactors(); if (!(f && f.totp && f.totp.some(x => x.status === 'verified'))) $('#mfaNag').innerHTML = '<div class="msg info" style="margin-top:14px"><b>🔐 Tip:</b> two-step login on your own admin account adds extra protection. It is optional: <a href="account.html#security">My account → Two-step login</a>.</div>'; } catch (x) {}
   if (location.hash === '#approve' && ab) ab.scrollIntoView({ behavior: 'smooth' });
 };
 
