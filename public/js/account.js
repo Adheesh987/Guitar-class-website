@@ -55,6 +55,8 @@ $('#outAll').onclick = async () => { await sb.auth.signOut({ scope: 'global' });
 
 async function mfaUI() {
   const box = $('#mfa'); const { data } = await sb.auth.mfa.listFactors(); const f = (data && data.totp || []).find(x => x.status === 'verified');
+  const req = (await window.AGA.settings()).require_twostep !== false;
+  if (f && req) { box.innerHTML = '<p class="msg ok">Two-step login is ON and required for every account. You will be asked for a code from your authenticator app when you log in. New phone? Ask your teacher to reset it.</p>'; return; }
   if (f) { box.innerHTML = '<p class="msg ok">Two-step login is ON. You will be asked for a code from your authenticator app when you log in.</p><button class="btn g" id="mfaOff">Turn off</button>'; $('#mfaOff').onclick = async () => { if (!confirm('Turn off two-step login?')) return; const { error } = await sb.auth.mfa.unenroll({ factorId: f.id }); error ? toast(niceError(error)) : (toast('Two-step login turned off'), mfaUI()); }; return; }
   box.innerHTML = `<p>Protect your account with a 6-digit code from an app such as Google Authenticator or Microsoft Authenticator.${p.role === 'admin' ? ' <b>Strongly recommended for the admin account.</b>' : ''}</p><button class="btn" id="mfaOn">Set up two-step login</button>`;
   $('#mfaOn').onclick = async () => {

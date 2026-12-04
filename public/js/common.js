@@ -74,10 +74,36 @@ async function requireUser(opts = {}) {
   const p = await profile();
   if (!p) { await sb.auth.signOut(); location.replace('login.html'); return new Promise(() => {}); }
   if (p.banned) { blockPage('Your account has been paused. Please speak to ' + (C.TEACHER_NAME || 'your teacher') + '.'); return new Promise(() => {}); }
-  if (!p.approved) { blockPage('Thanks for signing up! ' + (C.TEACHER_NAME || 'Your teacher') + ' needs to approve your account before you can start. Please check back soon.'); return new Promise(() => {}); }
+  { let S = {}; try { S = await settings(); } catch (e) {}
+    if (S.require_twostep !== false) { const { data: al } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (!al || al.currentLevel !== 'aal2') { twoStepGate(p); return new Promise(() => {}); } } }
+  if (!p.approved) { try { sb.functions.invoke('notify-admin', { body: {} }).catch(() => {}); } catch (e) {} blockPage('Step 2 of 2: two-step login is on ✔. ' + (C.TEACHER_NAME || 'Your teacher') + ' has been sent your request and needs to press Accept. You can use everything as soon as that happens, so check back soon or ask in your next lesson.'); return new Promise(() => {}); }
   if (opts.admin && p.role !== 'admin') { location.replace('app.html'); return new Promise(() => {}); }
   sb.rpc('touch_last_seen').then(() => {}, () => {});
   return p;
+}
+/* Required two-step login set-up, shown before anything else for anyone without it. */
+function twoStepGate(p) {
+  document.body.innerHTML = ''; header(null, null);
+  const m = document.createElement('main'); m.className = 'page narrow'; m.id = 'main';
+  m.innerHTML = `<div class="auth-card">${p.approved ? '' : '<p class="muted" style="margin:0">Step 1 of 2</p>'}<h1>Protect your account 🔐</h1>
+    <p>${p.approved ? 'To keep everyone safe, every account needs two-step login.' : 'Before ' + esc(C.TEACHER_NAME || 'your teacher') + ' can accept you, set up two-step login.'} It means nobody can get in with just your password.</p>
+    <ol class="steps2"><li>Ask a parent to help if you need it. On a phone, install <b>Google Authenticator</b> or <b>Microsoft Authenticator</b> (free).</li><li>In the app, tap <b>+</b> and scan the code below.</li><li>Type the 6 numbers the app shows.</li></ol>
+    <div id="tsBox" style="text-align:center"><p class="muted">Making your code...</p></div>
+    <form class="form" id="tsForm" hidden><label for="tsCode">6-digit code</label><input id="tsCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><div id="tsMsg" hidden role="alert"></div><button class="btn full" type="submit">Turn on two-step login</button></form>
+    <button class="btn g full" id="bpOut" style="margin-top:10px">Log out</button></div>`;
+  document.body.appendChild(m); $('#bpOut').onclick = logout;
+  (async () => {
+    const { data: lf } = await sb.auth.mfa.listFactors();
+    for (const f of (lf && lf.all) || []) if (f.status !== 'verified') { try { await sb.auth.mfa.unenroll({ factorId: f.id }); } catch (e) {} }
+    const { data: en, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator ' + Date.now() });
+    if (error || !en) { $('#tsBox').innerHTML = '<p class="msg err">Could not start set-up. Please refresh the page.</p>'; return; }
+    $('#tsBox').innerHTML = '<img alt="QR code to scan with your authenticator app" width="210" height="210" style="background:#fff;border-radius:14px;padding:10px;max-width:100%"><p class="note">Using the same phone? Choose "Enter a setup key" in the app and type: <code style="word-break:break-all"></code></p>';
+    $('#tsBox img').src = en.totp.qr_code; $('#tsBox code').textContent = en.totp.secret; $('#tsForm').hidden = false; $('#tsCode').focus();
+    $('#tsForm').onsubmit = async e => { e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
+      const { error: er } = await sb.auth.mfa.challengeAndVerify({ factorId: en.id, code: $('#tsCode').value.trim() }); btn.disabled = false;
+      if (er) return showMsg($('#tsMsg'), 'err', 'That code did not work. Type the newest 6 numbers (they change every 30 seconds).');
+      location.reload(); };
+  })();
 }
 function blockPage(text) {
   document.body.innerHTML = ''; header(null, null);
@@ -101,6 +127,7 @@ function header(active, p) {
     <nav class="site-nav" id="siteNav" aria-label="Main">${links.map(l => `<a href="${l[1]}" class="${l[0] === active ? 'on' : ''}">${l[2]}</a>`).join('')}
     ${p ? `<span class="userchip" title="${esc(p.email)}"><span class="avatar">${esc((p.display_name || '?').slice(0, 1).toUpperCase())}</span>${esc(p.display_name)}</span><button id="logoutBtn">Log out</button>` : ''}</nav></div>`;
   document.body.prepend(h);
+  if (p && p.role === 'admin' && sb) sb.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', false).eq('banned', false).then(({ count }) => { if (!count) return; const a = h.querySelector('a[href="admin.html"]'); if (a) { a.insertAdjacentHTML('beforeend', ` <span class="nbadge" title="${count} waiting for approval">${count}</span>`); a.href = 'admin.html#approve'; } }, () => {});
   const mb = $('.menu-btn', h); mb.onclick = () => { const n = $('#siteNav'); n.classList.toggle('open'); mb.setAttribute('aria-expanded', n.classList.contains('open')); };
   if (p) $('#logoutBtn', h).onclick = logout;
   loadTheme().catch(() => {});

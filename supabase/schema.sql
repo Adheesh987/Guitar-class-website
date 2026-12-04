@@ -578,6 +578,88 @@ end $$;
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
 -- =====================================================================
+-- v5: Two-step login required + teacher approval for every new account
+-- =====================================================================
+alter table public.profiles add column if not exists notified_at timestamptz;
+insert into public.settings (key, value) values ('require_twostep', 'true') on conflict (key) do nothing;
+update public.settings set value = 'true', updated_at = now() where key = 'require_approval';
+
+-- Signed-in with the two-step code (or two-step not required).
+create or replace function public.has_2fa_ok() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((public.setting('require_twostep'))::boolean, false) = false
+      or coalesce(auth.jwt() ->> 'aal', '') = 'aal2';
+$$;
+
+create or replace function public.is_active() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and approved and not banned) and public.has_2fa_ok();
+$$;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin' and not banned)
+     and public.has_2fa_ok()
+     and (not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified')
+          or coalesce(auth.jwt() ->> 'aal', '') = 'aal2');
+$$;
+revoke execute on function public.has_2fa_ok() from public, anon;
+grant execute on function public.has_2fa_ok() to authenticated;
+
+-- New accounts always wait for the teacher (when require_approval is on), even with an invite link.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  uname text := lower(coalesce(new.raw_user_meta_data ->> 'username', ''));
+  dname text := btrim(coalesce(new.raw_user_meta_data ->> 'display_name', ''));
+  tok   text := coalesce(new.raw_user_meta_data ->> 'invite', '');
+  need_approval boolean := coalesce((public.setting('require_approval'))::boolean, false);
+  inv_only boolean := coalesce((public.setting('invite_only'))::boolean, true);
+  inv   public.invites;
+  g     text := 'debut';
+begin
+  if tok ~ '^[a-f0-9]{64}$' then
+    select * into inv from public.invites where token = tok for update;
+  end if;
+  if inv.id is not null and (inv.revoked or inv.used_at is not null or inv.expires_at < now()
+       or (inv.email is not null and lower(inv.email) <> lower(new.email))) then
+    inv := null;
+  end if;
+  if inv.id is null and inv_only and exists (select 1 from public.profiles where role = 'admin') then
+    raise exception 'INVITE_REQUIRED: a valid invite link is needed to sign up';
+  end if;
+  if uname !~ '^[a-z0-9_]{3,20}$' or exists (select 1 from public.profiles where lower(username) = uname) then
+    uname := 'student_' || substr(replace(new.id::text, '-', ''), 1, 8);
+  end if;
+  dname := regexp_replace(dname, '[<>]', '', 'g');
+  if char_length(dname) < 2 and inv.id is not null then dname := regexp_replace(inv.name, '[<>]', '', 'g'); end if;
+  if char_length(dname) < 2 or char_length(dname) > 30 then dname := uname; end if;
+  if inv.id is not null then g := inv.grade; end if;
+  insert into public.profiles (id, username, display_name, approved, grade)
+  values (new.id, uname, left(dname, 30), not need_approval, g);
+  if inv.id is not null then update public.invites set used_by = new.id, used_at = now() where id = inv.id; end if;
+  return new;
+end $$;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
+-- Students cannot touch the "teacher was told" marker.
+create or replace function public.protect_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    if new.role is distinct from old.role or new.approved is distinct from old.approved
+       or new.banned is distinct from old.banned or new.grade is distinct from old.grade or new.id is distinct from old.id
+       or new.created_at is distinct from old.created_at or new.notified_at is distinct from old.notified_at then
+      raise exception 'You are not allowed to change that field';
+    end if;
+  end if;
+  new.display_name := regexp_replace(btrim(new.display_name), '[<>]', '', 'g');
+  new.username := lower(new.username);
+  return new;
+end $$;
+revoke all on function public.protect_profile() from public, anon, authenticated;
+
+-- =====================================================================
 -- AFTER you sign up on your own website, make yourself the admin:
 --   update public.profiles set role = 'admin'
 --   where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');

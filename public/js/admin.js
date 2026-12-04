@@ -21,8 +21,15 @@ load.ov = async () => {
   const avg = recent && recent.length ? Math.round(recent.reduce((a, r) => a + r.score / r.max_score, 0) / recent.length * 100) + '%' : '-';
   const pending = s.filter(x => !x.approved).length;
   $('[data-s=ov]').innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))">${[['Students', s.filter(x => x.role === 'student').length], ['Waiting for approval', pending], ['Results this week', rc ?? 0], ['Average score this week', avg], ['Active this week', s.filter(x => x.last_seen && x.last_seen > weekAgo).length]].map(x => `<div class="stat"><span class="muted">${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>
-  ${pending ? `<div class="msg info" style="margin-top:14px">${pending} new account(s) waiting. Open the Students tab to approve them.</div>` : ''}
+  <div id="mfaNag"></div>
+  ${pending ? `<div class="card w approve-box" id="approve" style="margin-top:14px"><h3 style="margin-top:0">✅ Waiting for your approval (${pending})</h3><p class="note">Check you know each person before approving. Approved students can use everything; Decline pauses the account.</p>${s.filter(x => !x.approved).map(x => `<div class="appr-row" data-id="${esc(x.id)}"><div><b>${esc(x.display_name)}</b> <span class="muted">${esc(x.email)}</span><br><small class="muted">${esc(gradeName(x.grade))} · joined ${esc(fmtDT(x.created_at))}${x.banned ? ' · paused' : ''}</small></div><div class="row"><button class="btn sm" data-ap="1">Approve</button><button class="btn sm g" data-ap="0">Decline</button></div></div>`).join('')}</div>` : ''}
   <h3 class="sec">Newest students</h3><div class="tbl"><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Status</th></tr></thead><tbody>${s.slice(0, 8).map(x => `<tr><td>${esc(x.display_name)}</td><td>${esc(x.email)}</td><td>${esc(fmtDate(x.created_at))}</td><td>${x.banned ? 'Paused' : x.approved ? 'Active' : 'Waiting'}</td></tr>`).join('')}</tbody></table></div>`;
+  const ab = $('#approve'); if (ab) ab.onclick = async e => { const b = e.target.closest('[data-ap]'); if (!b) return; const row = b.closest('.appr-row'); const ok = b.dataset.ap === '1';
+    if (!ok && !confirm('Decline this account? It will be paused and cannot use the site.')) return;
+    const { error } = await sb.from('profiles').update(ok ? { approved: true, banned: false } : { approved: false, banned: true }).eq('id', row.dataset.id); if (error) return toast(niceError(error));
+    toast(ok ? 'Approved ✔ They can use the site now.' : 'Declined. The account is paused.'); load.ov(); };
+  try { const { data: f } = await sb.auth.mfa.listFactors(); if (!(f && f.totp && f.totp.some(x => x.status === 'verified'))) $('#mfaNag').innerHTML = '<div class="msg err" style="margin-top:14px"><b>🔐 Please turn on two-step login.</b> Your admin account controls every student. Go to <a href="account.html#security">My account → Two-step login</a> and scan the code with Google Authenticator. It takes 1 minute.</div>'; } catch (x) {}
+  if (location.hash === '#approve' && ab) ab.scrollIntoView({ behavior: 'smooth' });
 };
 
 /* ---------- Students ---------- */
@@ -36,11 +43,16 @@ load.st = async () => {
     <td><select data-f="grade" aria-label="Grade">${GRADES.map(g => `<option value="${g[0]}" ${x.grade === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></td>
     <td><select data-f="role" ${self ? 'disabled' : ''} aria-label="Role"><option value="student" ${x.role === 'student' ? 'selected' : ''}>Student</option><option value="admin" ${x.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
     <td><input type="checkbox" data-f="approved" ${x.approved ? 'checked' : ''} ${self ? 'disabled' : ''} aria-label="Approved"></td><td><input type="checkbox" data-f="banned" ${x.banned ? 'checked' : ''} ${self ? 'disabled' : ''} aria-label="Paused"></td>
-    <td class="num">${x.total_points}</td><td class="num">${x.results_count}</td><td>${esc(fmtDT(x.last_seen)) || 'never'}</td><td><button class="btn sm g" data-view>View</button> <a class="btn sm g" style="text-decoration:none" href="points.html#${esc(x.id)}">Points</a> ${self ? '' : '<button class="btn sm g" data-reset title="Make a one-time link to set a new password">🔑 Reset password</button>'}</td></tr>`; }).join(''); };
+    <td class="num">${x.total_points}</td><td class="num">${x.results_count}</td><td>${esc(fmtDT(x.last_seen)) || 'never'}</td><td><button class="btn sm g" data-view>View</button> <a class="btn sm g" style="text-decoration:none" href="points.html#${esc(x.id)}">Points</a> ${self ? '' : '<button class="btn sm g" data-reset title="Make a one-time link to set a new password">🔑 Reset password</button><button class="btn sm g" data-mfa title="Student lost their phone: they set up two-step login again">📱 Reset two-step</button>'}</td></tr>`; }).join(''); };
   $('#stQ').oninput = draw; draw();
   $('#stBody').onchange = async e => { const el = e.target.closest('[data-f]'); if (!el) return; const id = el.closest('tr').dataset.id; const f = el.dataset.f; const v = el.type === 'checkbox' ? el.checked : el.value;
     if (f === 'role' && v === 'admin' && !confirm('Give this person full admin access?')) { el.value = 'student'; return; }
     const { error } = await sb.from('profiles').update({ [f]: v }).eq('id', id); if (error) { toast(niceError(error)); load.st(); return; } const s = students.find(x => x.id === id); s[f] = v; toast('Saved'); };
+  $('#stBody').addEventListener('click', async e => { const b = e.target.closest('[data-mfa]'); if (!b) return; const id = b.closest('tr').dataset.id; const s = students.find(x => x.id === id);
+    if (!confirm(`Reset two-step login for ${s.display_name}? Only do this if they lost their phone. Next time they log in they will scan a new code.`)) return; b.disabled = true;
+    const { data, error } = await sb.functions.invoke('admin-reset', { body: { user_id: id, action: 'mfa', redirect: new URL('reset.html', location.href).href } }); b.disabled = false;
+    if (error || !data || !data.ok) { let m = 'Could not reset.'; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (x) {} return toast(m); }
+    toast(`Done. ${s.display_name} will set up two-step login again at their next login.`); });
   $('#stBody').addEventListener('click', async e => { const b = e.target.closest('[data-reset]'); if (!b) return; const id = b.closest('tr').dataset.id; const s = students.find(x => x.id === id);
     if (!confirm(`Make a one-time password reset link for ${s.display_name}? Send it only to them (or their parent).`)) return; b.disabled = true;
     const { data, error } = await sb.functions.invoke('admin-reset', { body: { user_id: id, redirect: new URL('reset.html', location.href).href } }); b.disabled = false;

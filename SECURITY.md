@@ -55,3 +55,9 @@ This site follows Supabase's recommended security model and OWASP web-security g
 ## Password resets without email
 - Admin > Students > 🔑 Reset password makes a one-time link through the `admin-reset` Edge Function. Only a logged-in admin can call it (checked on the server with the caller's own login, including the two-step code rule), and only from the website's own address.
 - The link points at the site's reset page and carries a one-time code that is only used when the student taps "Continue", so WhatsApp or email link previews cannot use it up. It expires after one use or about an hour.
+
+## Two-step login required + teacher approval (v5)
+- Every account (teacher included) must set up two-step login (authenticator app) before using anything. Enforced in the database: without a two-step session, no data can be read or saved and admin tools refuse.
+- New students: invite link > register > two-step set-up > the teacher is emailed (once) with a "Review and Accept" button and sees a red badge on Admin > the student can use the site only after Accept. Decline pauses the account.
+- Teacher tools: Admin > Students > 📱 Reset two-step (lost phone) and 🔑 Reset password, both through server functions that check the caller is an admin with a two-step session.
+- Approval email needs one of these Supabase Edge Function secrets: RESEND_API_KEY, or GMAIL_USER + GMAIL_APP_PASSWORD. Without them, the red badge in Admin still works.

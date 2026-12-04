@@ -31,9 +31,19 @@ Deno.serve(async (req) => {
   const { data: isAdmin, error: ae } = await caller.rpc("is_admin");
   if (ae || isAdmin !== true) return json({ error: "Admins only" }, 403, origin);
 
-  let body: { user_id?: string; redirect?: string } = {};
+  let body: { user_id?: string; redirect?: string; action?: string } = {};
   try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400, origin); }
   if (!body.user_id || !UUID.test(body.user_id)) return json({ error: "Bad request" }, 400, origin);
+  if (body.action === "mfa") {
+    // Student lost their phone: remove their two-step login so they set it up again at next login.
+    if (body.user_id === who.user.id) return json({ error: "You cannot reset your own two-step login here." }, 400, origin);
+    const sa = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { data: fl, error: fe } = await sa.auth.admin.mfa.listFactors({ userId: body.user_id });
+    if (fe) return json({ error: "Could not reset. Try again." }, 500, origin);
+    for (const f of fl?.factors ?? []) await sa.auth.admin.mfa.deleteFactor({ userId: body.user_id, id: f.id });
+    console.log(`two-step reset by ${who.user.id} for ${body.user_id}`);
+    return json({ ok: true, removed: (fl?.factors ?? []).length }, 200, origin);
+  }
   let redirectTo: string;
   try { const r = new URL(body.redirect ?? ""); if (!allowed.includes(r.origin)) throw 0; redirectTo = r.href; } catch { return json({ error: "Bad redirect" }, 400, origin); }
 
