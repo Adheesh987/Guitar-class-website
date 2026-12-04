@@ -76,7 +76,7 @@ async function requireUser(opts = {}) {
   if (p.banned) { blockPage('Your account has been paused. Please speak to ' + (C.TEACHER_NAME || 'your teacher') + '.'); return new Promise(() => {}); }
   { let S = {}; try { S = await settings(); } catch (e) {}
     if (S.require_twostep !== false) { const { data: al } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (!al || al.currentLevel !== 'aal2') { twoStepGate(p); return new Promise(() => {}); } } }
-  if (!p.approved) { try { sb.functions.invoke('notify-admin', { body: {} }).catch(() => {}); } catch (e) {} blockPage('Thanks for signing up! ' + (C.TEACHER_NAME || 'Your teacher') + ' has been sent your request and needs to press Accept. You can use everything as soon as that happens, so check back soon or ask in your next lesson.'); return new Promise(() => {}); }
+  if (!p.approved) { blockPage('Thanks for signing up! ' + (C.TEACHER_NAME || 'Your teacher') + ' will see your request and needs to press Accept. You can use everything as soon as that happens, so check back soon or ask in your next lesson.'); return new Promise(() => {}); }
   if (opts.admin && p.role !== 'admin') { location.replace('app.html'); return new Promise(() => {}); }
   sb.rpc('touch_last_seen').then(() => {}, () => {});
   return p;
@@ -127,7 +127,7 @@ function header(active, p) {
     <nav class="site-nav" id="siteNav" aria-label="Main">${links.map(l => `<a href="${l[1]}" class="${l[0] === active ? 'on' : ''}">${l[2]}</a>`).join('')}
     ${p ? `<span class="userchip" title="${esc(p.email)}"><span class="avatar">${esc((p.display_name || '?').slice(0, 1).toUpperCase())}</span>${esc(p.display_name)}</span><button id="logoutBtn">Log out</button>` : ''}</nav></div>`;
   document.body.prepend(h);
-  if (p && p.role === 'admin' && sb) sb.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', false).eq('banned', false).then(({ count }) => { if (!count) return; const a = h.querySelector('a[href="admin.html"]'); if (a) { a.insertAdjacentHTML('beforeend', ` <span class="nbadge" title="${count} waiting for approval">${count}</span>`); a.href = 'admin.html#approve'; } }, () => {});
+  if (p && p.role === 'admin' && sb) sb.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', false).eq('banned', false).then(({ count }) => { if (!count) return; const a = h.querySelector('a[href="admin.html"]'); if (a) { a.insertAdjacentHTML('beforeend', ` <span class="nbadge" title="${count} waiting for approval">${count}</span>`); a.href = 'admin.html#inbox'; } }, () => {});
   const mb = $('.menu-btn', h); mb.onclick = () => { const n = $('#siteNav'); n.classList.toggle('open'); mb.setAttribute('aria-expanded', n.classList.contains('open')); };
   if (p) $('#logoutBtn', h).onclick = logout;
   loadTheme().catch(() => {});

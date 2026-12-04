@@ -5,8 +5,8 @@ const me = await requireUser({ admin: true });
 header('admin', me); footer();
 const main = $('#main');
 main.innerHTML = `<h1>Admin</h1><p class="lead">Manage students, results and how the website behaves.</p>
-<div class="tabs"><button class="on" data-t="ov">Overview</button><button data-t="st">Students</button>${(window.AGA_ADMIN_TABS || []).map(t => `<button data-t="${t.id}">${t.label}</button>`).join('')}<button data-t="rs">Results</button><button data-t="se">Settings</button><button data-t="fq">Chatbot answers</button></div>
-<section data-s="ov"></section><section data-s="st" hidden></section>${(window.AGA_ADMIN_TABS || []).map(t => `<section data-s="${t.id}" hidden></section>`).join('')}<section data-s="rs" hidden></section><section data-s="se" hidden></section><section data-s="fq" hidden></section>`;
+<div class="tabs"><button data-t="ib">📥 Inbox <span class="nbadge" id="ibCount" hidden></span></button><button class="on" data-t="ov">Overview</button><button data-t="st">Students</button>${(window.AGA_ADMIN_TABS || []).map(t => `<button data-t="${t.id}">${t.label}</button>`).join('')}<button data-t="rs">Results</button><button data-t="se">Settings</button><button data-t="fq">Chatbot answers</button></div>
+<section data-s="ib" hidden></section><section data-s="ov"></section><section data-s="st" hidden></section>${(window.AGA_ADMIN_TABS || []).map(t => `<section data-s="${t.id}" hidden></section>`).join('')}<section data-s="rs" hidden></section><section data-s="se" hidden></section><section data-s="fq" hidden></section>`;
 const load = {};
 $('.tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('section[data-s]').forEach(s => s.hidden = s.dataset.s !== b.dataset.t); load[b.dataset.t] && load[b.dataset.t](); };
 const csv = (name, rows) => { const s = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""').replace(/^[=+\-@]/, "'$&") + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
@@ -15,21 +15,28 @@ let students = [];
 const fetchStudents = async () => { const { data, error } = await sb.rpc('admin_students'); if (error) { toast(niceError(error)); return []; } return students = data || []; };
 
 /* ---------- Overview ---------- */
+const setInboxCount = n => { const c = $('#ibCount'); if (c) { c.textContent = n; c.hidden = !n; } };
+load.ib = async () => {
+  const s = await fetchStudents(); const wait = s.filter(x => !x.approved && !x.banned), declined = s.filter(x => !x.approved && x.banned).slice(0, 20); setInboxCount(wait.length);
+  const row = (x, done) => `<div class="appr-row" data-id="${esc(x.id)}"><div><b>${esc(x.display_name)}</b> <span class="muted">${esc(x.email)}</span><br><small class="muted">${esc(gradeName(x.grade))} · signed up ${esc(fmtDT(x.created_at))}</small></div><div class="row">${done ? '<button class="btn sm g" data-ap="1">Accept instead</button>' : '<button class="btn sm" data-ap="1">✔ Accept</button><button class="btn sm g" data-ap="0">✖ Decline</button>'}</div></div>`;
+  $('[data-s=ib]').innerHTML = `<div class="card w"><h2 style="margin-top:0">📥 New sign-ups (${wait.length})</h2><p class="note">People who registered on the website. They cannot use anything until you accept. Only accept people you know.</p>${wait.length ? wait.map(x => row(x)).join('') : '<p class="muted" style="font-size:1.1rem">All caught up ✨ No one is waiting.</p>'}</div>
+    ${declined.length ? `<details class="card w"><summary><b>Declined (${declined.length})</b></summary>${declined.map(x => row(x, true)).join('')}</details>` : ''}`;
+  $('[data-s=ib]').onclick = async e => { const b = e.target.closest('[data-ap]'); if (!b) return; const r = b.closest('.appr-row'); const ok = b.dataset.ap === '1';
+    if (!ok && !confirm('Decline this account? It will be paused and cannot use the site. You can still accept it later.')) return; b.disabled = true;
+    const { error } = await sb.from('profiles').update(ok ? { approved: true, banned: false } : { approved: false, banned: true }).eq('id', r.dataset.id); if (error) { b.disabled = false; return toast(niceError(error)); }
+    toast(ok ? 'Accepted ✔ They can use the site now.' : 'Declined. The account is paused.'); load.ib(); };
+};
 load.ov = async () => {
   const s = await fetchStudents(); const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
   const [{ count: rc }, { data: recent }] = await Promise.all([sb.from('results').select('id', { count: 'exact', head: true }).gte('created_at', weekAgo), sb.from('results').select('score,max_score').gte('created_at', weekAgo).limit(1000)]);
   const avg = recent && recent.length ? Math.round(recent.reduce((a, r) => a + r.score / r.max_score, 0) / recent.length * 100) + '%' : '-';
-  const pending = s.filter(x => !x.approved).length;
+  const pending = s.filter(x => !x.approved && !x.banned).length; setInboxCount(pending);
   $('[data-s=ov]').innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))">${[['Students', s.filter(x => x.role === 'student').length], ['Waiting for approval', pending], ['Results this week', rc ?? 0], ['Average score this week', avg], ['Active this week', s.filter(x => x.last_seen && x.last_seen > weekAgo).length]].map(x => `<div class="stat"><span class="muted">${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>
   <div id="mfaNag"></div>
-  ${pending ? `<div class="card w approve-box" id="approve" style="margin-top:14px"><h3 style="margin-top:0">✅ Waiting for your approval (${pending})</h3><p class="note">Check you know each person before approving. Approved students can use everything; Decline pauses the account.</p>${s.filter(x => !x.approved).map(x => `<div class="appr-row" data-id="${esc(x.id)}"><div><b>${esc(x.display_name)}</b> <span class="muted">${esc(x.email)}</span><br><small class="muted">${esc(gradeName(x.grade))} · joined ${esc(fmtDT(x.created_at))}${x.banned ? ' · paused' : ''}</small></div><div class="row"><button class="btn sm" data-ap="1">Approve</button><button class="btn sm g" data-ap="0">Decline</button></div></div>`).join('')}</div>` : ''}
+  ${pending ? `<div class="msg info" style="margin-top:14px">📥 ${pending} new account(s) in your Inbox waiting for Accept or Decline. <button class="btn sm" type="button" id="toInbox">Open Inbox</button></div>` : ''}
   <h3 class="sec">Newest students</h3><div class="tbl"><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Status</th></tr></thead><tbody>${s.slice(0, 8).map(x => `<tr><td>${esc(x.display_name)}</td><td>${esc(x.email)}</td><td>${esc(fmtDate(x.created_at))}</td><td>${x.banned ? 'Paused' : x.approved ? 'Active' : 'Waiting'}</td></tr>`).join('')}</tbody></table></div>`;
-  const ab = $('#approve'); if (ab) ab.onclick = async e => { const b = e.target.closest('[data-ap]'); if (!b) return; const row = b.closest('.appr-row'); const ok = b.dataset.ap === '1';
-    if (!ok && !confirm('Decline this account? It will be paused and cannot use the site.')) return;
-    const { error } = await sb.from('profiles').update(ok ? { approved: true, banned: false } : { approved: false, banned: true }).eq('id', row.dataset.id); if (error) return toast(niceError(error));
-    toast(ok ? 'Approved ✔ They can use the site now.' : 'Declined. The account is paused.'); load.ov(); };
+  const ti = $('#toInbox'); if (ti) ti.onclick = () => $('.tabs [data-t="ib"]').click();
   try { const { data: f } = await sb.auth.mfa.listFactors(); if (!(f && f.totp && f.totp.some(x => x.status === 'verified'))) $('#mfaNag').innerHTML = '<div class="msg info" style="margin-top:14px"><b>🔐 Tip:</b> two-step login on your own admin account adds extra protection. It is optional: <a href="account.html#security">My account → Two-step login</a>.</div>'; } catch (x) {}
-  if (location.hash === '#approve' && ab) ab.scrollIntoView({ behavior: 'smooth' });
 };
 
 /* ---------- Students ---------- */
@@ -115,4 +122,5 @@ load.fq = async () => {
 };
 (window.AGA_ADMIN_TABS || []).forEach(t => load[t.id] = () => t.load({ box: $(`[data-s=${t.id}]`), fetchStudents, getStudents: () => students, modal, csv, me }));
 load.ov();
+if (/^#(inbox|approve)$/.test(location.hash)) $('.tabs [data-t="ib"]').click();
 })();
