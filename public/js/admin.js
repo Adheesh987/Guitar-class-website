@@ -15,13 +15,53 @@ let students = [];
 const fetchStudents = async () => { const { data, error } = await sb.rpc('admin_students'); if (error) { toast(niceError(error)); return []; } return students = data || []; };
 
 /* ---------- Overview ---------- */
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const weekLabel = ws => `${ws.toLocaleDateString([], { day: 'numeric', month: 'short' })} to ${addDays(ws, 6).toLocaleDateString([], { day: 'numeric', month: 'short' })}`;
+const WEEKLY = 'Weekly mark';
+async function weekStatus(ws, studs) { const { data } = await sb.from('class_scores').select('id,student_id,score,comment').eq('category', WEEKLY).eq('lesson_date', ymd(ws)); const done = new Map((data || []).map(r => [r.student_id, r])); return { done, missing: studs.filter(x => !done.has(x.id)) }; }
+async function weeklyBlock(studs) {
+  const thisW = weekStart(), lastW = addDays(thisW, -7);
+  const prevStuds = studs.filter(x => new Date(x.created_at) < thisW);
+  const [cur, prev] = await Promise.all([weekStatus(thisW, studs), weekStatus(lastW, prevStuds)]);
+  const card = (ws, st, tag) => { const n = (tag === 'overdue' ? prevStuds : studs).length, d = n - st.missing.length; const ok = n && !st.missing.length;
+    return `<div class="wk-item ${ok ? 'ok' : tag === 'overdue' ? 'late' : ''}"><div><b>${tag === 'overdue' ? '⏰ Overdue: ' : '📝 '}Weekly marks, ${esc(weekLabel(ws))}</b><br><small class="muted">${n ? `${d} of ${n} students marked` : 'No active students yet'}${ok ? ' ✔ all done' : ''}</small></div><button class="btn sm ${ok ? 'g' : ''}" type="button" data-wk="${ymd(ws)}">${ok ? 'View or change' : 'Fill in marks'}</button></div>`; };
+  const items = [];
+  if (prevStuds.length && prev.missing.length) items.push(card(lastW, prev, 'overdue'));
+  items.push(card(thisW, cur, ''));
+  const due = (studs.length && cur.missing.length ? 1 : 0) + (prevStuds.length && prev.missing.length ? 1 : 0);
+  return { lastW, prevStuds, html: `<div class="card w"><h2 style="margin-top:0">📝 Weekly marks</h2><p class="note">Every week, give each student a mark out of 10 based on their quiz scores and how they did in class. This reminder stays until everyone has a mark. You can change marks any time.</p>${items.join('')}<div id="wkGrid"></div></div>`, due };
+}
+async function weeklyGrid(box, ws, studs, onSaved) {
+  const from = ymd(ws), to = ymd(addDays(ws, 7)); const ids = studs.map(x => x.id);
+  const [{ data: res }, { data: cls }, st] = await Promise.all([
+    sb.from('results').select('user_id,score,max_score,kind').in('user_id', ids).gte('created_at', from).lt('created_at', to).limit(5000),
+    sb.from('class_scores').select('student_id,score,max_score,category').in('student_id', ids).gte('lesson_date', from).lt('lesson_date', to).neq('category', WEEKLY).limit(5000),
+    weekStatus(ws, studs)]);
+  const pct = rows => rows.length ? Math.round(rows.reduce((a, r) => a + r.score / r.max_score, 0) / rows.length * 100) : null;
+  box.innerHTML = `<h3>Marks for ${esc(weekLabel(ws))}</h3><div class="tbl"><table><thead><tr><th>Student</th><th class="num">Quizzes this week</th><th class="num">In class this week</th><th class="num">Suggested</th><th class="num">Mark /10</th><th>Comment (optional)</th></tr></thead><tbody>${studs.map(x => {
+    const q = (res || []).filter(r => r.user_id === x.id), c = (cls || []).filter(r => r.student_id === x.id); const qp = pct(q), cp = pct(c);
+    const parts = [qp, cp].filter(v => v != null); const sug = parts.length ? Math.round(parts.reduce((a, v) => a + v, 0) / parts.length / 10) : ''; const ex = st.done.get(x.id);
+    return `<tr data-id="${esc(x.id)}"><td><b>${esc(x.display_name)}</b><br><small class="muted">${esc(gradeName(x.grade))}</small></td><td class="num">${qp == null ? '<span class="muted">none</span>' : qp + '% <small class="muted">(' + q.length + ')</small>'}</td><td class="num">${cp == null ? '<span class="muted">none</span>' : cp + '% <small class="muted">(' + c.length + ')</small>'}</td><td class="num">${sug === '' ? '-' : sug}</td>
+      <td class="num"><input type="number" min="0" max="10" step="0.5" style="width:80px" data-mk value="${ex ? +ex.score : ''}" placeholder="${sug}" aria-label="Mark out of 10 for ${esc(x.display_name)}"></td><td><input data-cm maxlength="300" value="${ex ? esc(ex.comment || '') : ''}" placeholder="e.g. great strumming"></td></tr>`; }).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="wkSave">💾 Save marks</button><button class="btn g" type="button" id="wkFill">Use suggested where empty</button><span class="note">Students see these marks in My account → Class scores (unless you hide class scores).</span></div>`;
+  $('#wkFill', box).onclick = () => box.querySelectorAll('[data-mk]').forEach(i => { if (i.value === '' && i.placeholder !== '') i.value = i.placeholder; });
+  $('#wkSave', box).onclick = async () => { const rows = [...box.querySelectorAll('tbody tr')]; let saved = 0, bad = 0;
+    for (const tr of rows) { const v = tr.querySelector('[data-mk]').value; if (v === '') continue; const n = +v; if (!(n >= 0 && n <= 10)) { bad++; continue; } const cm = tr.querySelector('[data-cm]').value.trim().slice(0, 300); const ex = st.done.get(tr.dataset.id);
+      const { error } = ex ? await sb.from('class_scores').update({ score: n, comment: cm }).eq('id', ex.id) : await sb.from('class_scores').insert({ student_id: tr.dataset.id, title: 'Week of ' + weekLabel(ws), category: WEEKLY, score: n, max_score: 10, comment: cm, lesson_date: from });
+      if (error) { toast(niceError(error)); return; } saved++; }
+    toast(bad ? `Saved ${saved}. ${bad} mark(s) were not between 0 and 10.` : `Saved ${saved} mark(s) ✔`); onSaved && onSaved(); };
+}
 const setInboxCount = n => { const c = $('#ibCount'); if (c) { c.textContent = n; c.hidden = !n; } };
 load.ib = async () => {
-  const s = await fetchStudents(); const wait = s.filter(x => !x.approved && !x.banned), declined = s.filter(x => !x.approved && x.banned).slice(0, 20); setInboxCount(wait.length);
+  const s = await fetchStudents(); const wait = s.filter(x => !x.approved && !x.banned), declined = s.filter(x => !x.approved && x.banned).slice(0, 20);
+  const active = s.filter(x => x.role === 'student' && x.approved && !x.banned); const wk = await weeklyBlock(active); setInboxCount(wait.length + wk.due);
   const row = (x, done) => `<div class="appr-row" data-id="${esc(x.id)}"><div><b>${esc(x.display_name)}</b> <span class="muted">${esc(x.email)}</span><br><small class="muted">${esc(gradeName(x.grade))} · signed up ${esc(fmtDT(x.created_at))}</small></div><div class="row">${done ? '<button class="btn sm g" data-ap="1">Accept instead</button>' : '<button class="btn sm" data-ap="1">✔ Accept</button><button class="btn sm g" data-ap="0">✖ Decline</button>'}</div></div>`;
-  $('[data-s=ib]').innerHTML = `<div class="card w"><h2 style="margin-top:0">📥 New sign-ups (${wait.length})</h2><p class="note">People who registered on the website. They cannot use anything until you accept. Only accept people you know.</p>${wait.length ? wait.map(x => row(x)).join('') : '<p class="muted" style="font-size:1.1rem">All caught up ✨ No one is waiting.</p>'}</div>
+  $('[data-s=ib]').innerHTML = wk.html + `<div class="card w"><h2 style="margin-top:0">📥 New sign-ups (${wait.length})</h2><p class="note">People who registered on the website. They cannot use anything until you accept. Only accept people you know.</p>${wait.length ? wait.map(x => row(x)).join('') : '<p class="muted" style="font-size:1.1rem">All caught up ✨ No one is waiting.</p>'}</div>
     ${declined.length ? `<details class="card w"><summary><b>Declined (${declined.length})</b></summary>${declined.map(x => row(x, true)).join('')}</details>` : ''}`;
-  $('[data-s=ib]').onclick = async e => { const b = e.target.closest('[data-ap]'); if (!b) return; const r = b.closest('.appr-row'); const ok = b.dataset.ap === '1';
+  $('[data-s=ib]').onclick = async e => { const w = e.target.closest('[data-wk]'); if (w) { const [y, m, d] = w.dataset.wk.split('-').map(Number); const g = $('#wkGrid'); g.innerHTML = '<p class="muted">Loading...</p>'; const wsd = new Date(y, m - 1, d); await weeklyGrid(g, wsd, wsd < weekStart() ? active.filter(x => new Date(x.created_at) < addDays(wsd, 7)) : active, () => load.ib()); g.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const b = e.target.closest('[data-ap]'); if (!b) return; const r = b.closest('.appr-row'); const ok = b.dataset.ap === '1';
     if (!ok && !confirm('Decline this account? It will be paused and cannot use the site. You can still accept it later.')) return; b.disabled = true;
     const { error } = await sb.from('profiles').update(ok ? { approved: true, banned: false } : { approved: false, banned: true }).eq('id', r.dataset.id); if (error) { b.disabled = false; return toast(niceError(error)); }
     toast(ok ? 'Accepted ✔ They can use the site now.' : 'Declined. The account is paused.'); load.ib(); };
@@ -30,9 +70,9 @@ load.ov = async () => {
   const s = await fetchStudents(); const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
   const [{ count: rc }, { data: recent }] = await Promise.all([sb.from('results').select('id', { count: 'exact', head: true }).gte('created_at', weekAgo), sb.from('results').select('score,max_score').gte('created_at', weekAgo).limit(1000)]);
   const avg = recent && recent.length ? Math.round(recent.reduce((a, r) => a + r.score / r.max_score, 0) / recent.length * 100) + '%' : '-';
-  const pending = s.filter(x => !x.approved && !x.banned).length; setInboxCount(pending);
+  const pending = s.filter(x => !x.approved && !x.banned).length; weeklyBlock(s.filter(x => x.role === 'student' && x.approved && !x.banned)).then(w => { setInboxCount(pending + w.due); if (w.due) { const el = $('#wkNote'); if (el) el.innerHTML = `<div class="msg info" style="margin-top:14px">📝 Weekly marks are waiting in your Inbox. <button class="btn sm" type="button" id="wkOpen">Open Inbox</button></div>`; $('#wkOpen').onclick = () => $('.tabs [data-t="ib"]').click(); } });
   $('[data-s=ov]').innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))">${[['Students', s.filter(x => x.role === 'student').length], ['Waiting for approval', pending], ['Results this week', rc ?? 0], ['Average score this week', avg], ['Active this week', s.filter(x => x.last_seen && x.last_seen > weekAgo).length]].map(x => `<div class="stat"><span class="muted">${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>
-  <div id="mfaNag"></div>
+  <div id="mfaNag"></div><div id="wkNote"></div>
   ${pending ? `<div class="msg info" style="margin-top:14px">📥 ${pending} new account(s) in your Inbox waiting for Accept or Decline. <button class="btn sm" type="button" id="toInbox">Open Inbox</button></div>` : ''}
   <h3 class="sec">Newest students</h3><div class="tbl"><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Status</th></tr></thead><tbody>${s.slice(0, 8).map(x => `<tr><td>${esc(x.display_name)}</td><td>${esc(x.email)}</td><td>${esc(fmtDate(x.created_at))}</td><td>${x.banned ? 'Paused' : x.approved ? 'Active' : 'Waiting'}</td></tr>`).join('')}</tbody></table></div>`;
   const ti = $('#toInbox'); if (ti) ti.onclick = () => $('.tabs [data-t="ib"]').click();

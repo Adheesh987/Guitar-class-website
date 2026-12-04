@@ -127,7 +127,16 @@ function header(active, p) {
     <nav class="site-nav" id="siteNav" aria-label="Main">${links.map(l => `<a href="${l[1]}" class="${l[0] === active ? 'on' : ''}">${l[2]}</a>`).join('')}
     ${p ? `<span class="userchip" title="${esc(p.email)}"><span class="avatar">${esc((p.display_name || '?').slice(0, 1).toUpperCase())}</span>${esc(p.display_name)}</span><button id="logoutBtn">Log out</button>` : ''}</nav></div>`;
   document.body.prepend(h);
-  if (p && p.role === 'admin' && sb) sb.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', false).eq('banned', false).then(({ count }) => { if (!count) return; const a = h.querySelector('a[href="admin.html"]'); if (a) { a.insertAdjacentHTML('beforeend', ` <span class="nbadge" title="${count} waiting for approval">${count}</span>`); a.href = 'admin.html#inbox'; } }, () => {});
+  if (p && p.role === 'admin' && sb) (async () => {
+    const ws = new Date(); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7)); const lw = new Date(ws); lw.setDate(lw.getDate() - 7);
+    const d = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    const [w, st, a, b, old] = await Promise.all([sb.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', false).eq('banned', false),
+      sb.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', true).eq('banned', false).eq('role', 'student'),
+      sb.from('class_scores').select('student_id', { count: 'exact', head: true }).eq('category', 'Weekly mark').eq('lesson_date', d(ws)),
+      sb.from('class_scores').select('student_id', { count: 'exact', head: true }).eq('category', 'Weekly mark').eq('lesson_date', d(lw)),
+      sb.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', true).eq('banned', false).eq('role', 'student').lt('created_at', ws.toISOString())]);
+    const n = st.count || 0; return { count: (w.count || 0) + (n && (a.count || 0) < n ? 1 : 0) + ((old.count || 0) && (b.count || 0) < old.count ? 1 : 0) };
+  })().then(({ count }) => { if (!count) return; const a = h.querySelector('a[href="admin.html"]'); if (a) { a.insertAdjacentHTML('beforeend', ` <span class="nbadge" title="${count} item(s) in your Inbox">${count}</span>`); a.href = 'admin.html#inbox'; } }, () => {});
   const mb = $('.menu-btn', h); mb.onclick = () => { const n = $('#siteNav'); n.classList.toggle('open'); mb.setAttribute('aria-expanded', n.classList.contains('open')); };
   if (p) $('#logoutBtn', h).onclick = logout;
   loadTheme().catch(() => {});
