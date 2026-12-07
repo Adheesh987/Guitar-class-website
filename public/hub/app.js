@@ -123,6 +123,9 @@ function staffSVG(notes, o = {}) {
   let x = o.ts ? 96 : 78; let beat = 0;
   notes.forEach((n, i) => {
     if (n.bar) { s += `<line x1="${x - 14}" x2="${x - 14}" y1="${top}" y2="${top + gap * 4}" stroke="currentColor" stroke-width="1.3"/>`; return; }
+    if (n.mark) s += `<text x="${x - 6}" y="${top - 14}" font-size="16" font-weight="800" font-style="italic" font-family="Georgia,serif" fill="currentColor">${esc(n.mark)}</text>`;
+    if (n.chd) s += `<text x="${x - 8}" y="${top - 30}" font-size="14" font-weight="800" fill="var(--acc)">${esc(n.chd)}</text>`;
+    if (n.rest) { const g = { 4: '\u{1D13B}', 3: '\u{1D13C}', 2: '\u{1D13C}', 1: '\u{1D13D}', .5: '\u{1D13E}', .25: '\u{1D13F}' }[n.dur || 1] || '\u{1D13D}'; const ry = (n.dur || 1) >= 4 ? top + gap * 1.05 : (n.dur || 1) >= 2 ? top + gap * 2 : top + gap * 2.9; s += `<text id="${o.id ? o.id + i : ''}" x="${x}" y="${ry}" text-anchor="middle" font-size="${(n.dur || 1) >= 2 ? 30 : 34}" class="mus" fill="${n.hl ? 'var(--acc)' : 'currentColor'}" style="font-family:'Noto Music'">${g}</text>`; if (n.dur === 3) s += `<circle cx="${x + 14}" cy="${top + gap * 1.6}" r="2.4" fill="currentColor"/>`; x += o.sp || 46; beat += n.dur || 1; return; }
     const y = yOf(n.d); const col = n.hl ? 'var(--acc)' : 'currentColor';
     // ledger lines
     for (let d = 28; d >= n.d; d -= 2) s += `<line x1="${x - 11}" x2="${x + 11}" y1="${yOf(d)}" y2="${yOf(d)}" stroke="currentColor" stroke-width="1.3"/>`;
@@ -132,6 +135,7 @@ function staffSVG(notes, o = {}) {
     s += `<ellipse id="${o.id ? o.id + i : ''}" cx="${x}" cy="${y}" rx="7" ry="5.2" transform="rotate(-20 ${x} ${y})" fill="${open ? 'none' : col}" stroke="${col}" stroke-width="2.2"/>`;
     if (dur < 4) { const sx = up ? x + 6.5 : x - 6.5, y2 = up ? y - 34 : y + 34; s += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${y2}" stroke="${col}" stroke-width="1.6"/>`; if (dur === .5 || dur === .25) s += `<path d="M${sx} ${y2} q 10 ${up ? 8 : -8} 8 ${up ? 20 : -20}" fill="none" stroke="${col}" stroke-width="2"/>`; }
     if (dur === 1.5 || dur === 3) s += `<circle cx="${x + 13}" cy="${y - ((n.d % 2 === 0) ? 3 : 0)}" r="2.4" fill="${col}"/>`;
+    if (n.stac) s += `<circle cx="${x}" cy="${up ? y + 12 : y - 12}" r="2.4" fill="${col}"/>`;
     if (n.lab) s += `<text x="${x}" y="${top + gap * 4 + 50}" text-anchor="middle" font-size="13" font-weight="800" fill="${col}">${esc(n.lab)}</text>`;
     x += o.sp || 46; beat += dur;
   });

@@ -213,7 +213,8 @@ function landing(gid) {
   ${window.VIDEOS ? VIDEOS.gradeBox(H, g[0]) : ''}
   <div class="chips topic-chips" id="tpChips" role="group" aria-label="Pick a topic"><button class="chip on" data-tp="all" type="button">All topics</button>${['basics', 'rhythm', 'reading', 'chords', 'scales', 'tech', 'theory', 'review', 'studio'].map(id => TOPICS.find(t => t[0] === id)).filter(t => L.some(l => topicOf(l) === t)).map(t => `<button class="chip" data-tp="${t[0]}" type="button">${t[1]} ${t[2]}</button>`).join('')}</div>
   <div class="pkgs">${L.map((l, i) => { const k = g[0] + '-' + (i + 1); const tp = topicOf(l); return `<a class="pkg" data-tp="${tp[0]}" href="#course-${k}" aria-label="${tp[2]}: ${esc(l.t)}">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : i + 1, l.ic || '♪', !!prog[k])}<span class="pkg-w">${tp[1]} ${tp[2]}</span><b>${l.t}</b>${prog[k] ? `<span class="pkg-s">${'★'.repeat(prog[k])}${'☆'.repeat(3 - prog[k])}</span>` : ''}</a>`; }).join('')}
-  <a class="pkg" href="#course-${g[0]}-check" aria-label="Final Test">${boxSVG(g[2], '✓', '★', !!prog[g[0] + '-check'], true)}<span class="pkg-w">⭐ Final Test</span><b>${g[1]} Final Test</b>${prog[g[0] + '-check'] ? `<span class="pkg-s">${'★'.repeat(prog[g[0] + '-check'])}${'☆'.repeat(3 - prog[g[0] + '-check'])}</span>` : ''}</a></div>
+  <a class="pkg" href="#course-${g[0]}-check" aria-label="Final Test">${boxSVG(g[2], '✓', '★', !!prog[g[0] + '-check'], true)}<span class="pkg-w">⭐ Final Test</span><b>${g[1]} Final Test</b>${prog[g[0] + '-check'] ? `<span class="pkg-s">${'★'.repeat(prog[g[0] + '-check'])}${'☆'.repeat(3 - prog[g[0] + '-check'])}</span>` : ''}</a>
+  <a class="pkg" href="#course-${g[0]}-exam" aria-label="Exam practice room">${boxSVG('#5a3622', '🎓', '♪', false, false)}<span class="pkg-w">🎓 Exam practice</span><b>Sight reading, ear tests & more</b></a></div>
   <p class="note">Progress is saved. Tip for class: tap a topic above to see only those lessons. Words with a dotted line can be tapped for a simple explanation.</p>`;
 }
 const CX = () => window.GTH_CONTENT || {};
@@ -240,7 +241,7 @@ function checkView(gid) {
   const g = gradeOf(gid); const pool = finalPool(g[0]); const tasks = (window.FINAL_PLAY || {})[g[0]] || [];
   return { html: `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} lessons</a></div>
   <div class="lhead"><div class="lbox open">${boxSVG(g[2], '✓', '★', false, true)}</div><div><h2>${g[1]} Final Test</h2><p class="lead">Two parts: <b>A.</b> 20 questions covering every lesson in ${g[1]}. <b>B.</b> Playing tasks you record for your teacher to check.</p></div></div>
-  <div class="ft-steps"><a href="#ftA" class="chip">A. 20 questions</a><a href="#ftB" class="chip">B. Playing tasks (${tasks.length})</a></div>
+  <div class="ft-steps"><a href="#ftA" class="chip">A. 20 questions</a><a href="#ftB" class="chip">B. Playing tasks (${tasks.length})</a><a href="#course-${g[0]}-exam" class="chip">🎓 Practise sight reading & ear tests</a></div>
   <h3 class="sec" id="ftA">Part A: 20 questions</h3><p class="note">60% to pass, 75% for merit, 87% for distinction, like the real exam bands.</p>
   ${quizHTML(pool, g[0] + '-check')}<div class="row"><a class="btn g" href="#course-${g[0]}-check" id="ckAgain" style="text-decoration:none">New set of questions</a></div>
   <h3 class="sec" id="ftB">Part B: Playing tasks</h3><p class="note">For each task: look at the music, press <b>Record</b>, play, then <b>Stop</b>. Listen back, and if you are happy press <b>Send to teacher</b>. Your teacher listens and gives you a mark.</p>
@@ -250,7 +251,7 @@ function checkView(gid) {
 }
 
 /* ---------- Final Test: record playing tasks and send them to the teacher ---------- */
-function bindFinal(root, gid) { const g = gradeOf(gid); const tasks = (window.FINAL_PLAY || {})[g[0]] || []; let live = null;
+function bindFinal(root, gid, tasksIn, label = 'Final Test') { const g = gradeOf(gid); const tasks = tasksIn || (window.FINAL_PLAY || {})[g[0]] || []; let live = null;
   const stopLive = () => { if (!live) return; live.done(); };
   root.querySelectorAll('.ft-task').forEach(card => { const i = +card.dataset.ti, t = tasks[i]; const recBtn = card.querySelector('[data-ftrec]'), timeEl = card.querySelector('[data-fttime]'), lvl = card.querySelector('[data-ftlvl]'), play = card.querySelector('[data-ftplay]'), state = card.querySelector('[data-ftstate]');
     recBtn.onclick = async () => { if (live && live.card === card) return stopLive(); stopLive();
@@ -269,24 +270,27 @@ function bindFinal(root, gid) { const g = gradeOf(gid); const tasks = (window.FI
         state.textContent = 'Recorded, not sent'; timeEl.textContent = `${secs} s recorded`;
         play.innerHTML = `<audio controls src="${url}" style="width:100%;margin:6px 0"></audio><div class="row"><button class="btn" type="button" data-ftsend>📤 Send to teacher</button><span class="note">Not happy? Press Record again.</span></div>`;
         play.querySelector('[data-ftsend]').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'Sending...';
-          try { await LOOPER.saveRec({ title: `Final Test · ${g[1]} · ${i + 1}. ${t.t}`.slice(0, 80), bpm: null, beats: null, bars: null, seconds: secs, bytes: blob.size, tracks: 'Final Test', blob });
+          try { await LOOPER.saveRec({ title: `${label} · ${g[1]} · ${i + 1}. ${t.t}`.slice(0, 80), bpm: null, beats: null, bars: null, seconds: secs, bytes: blob.size, tracks: label, blob });
             state.textContent = 'Sent ✔'; state.classList.add('o'); b.textContent = 'Sent ✔'; play.querySelector('.note').textContent = LOOPER.storeWhere() === 'this device' ? 'Saved on this device. Your teacher can listen in My recordings here.' : 'Your teacher can now listen and give you a mark.';
-            window.GTH && GTH.result && GTH.result('test', `final-${g[0]}-play-${i + 1}`, 1, 1, 0); }
+            window.GTH && GTH.result && GTH.result('test', `${label === 'Final Test' ? 'final' : 'exam'}-${g[0]}-play-${i + 1}`, 1, 1, 0); }
           catch (x) { b.disabled = false; b.textContent = '📤 Send to teacher'; play.querySelector('.note').textContent = 'Could not send: ' + (x.message || x); } }; } };
     }; });
 }
 
+const recHTML = (i, secs, title) => `<div class="ft-task" data-ti="${i}"><div class="row ft-rec"><button class="btn" type="button" data-ftrec>🎙 Record for teacher</button><span class="tag" data-ftstate>Not recorded</span><span class="note" data-fttime>Up to ${secs >= 60 ? Math.round(secs / 60) + ' min' : secs + ' s'}</span><div class="lp-meter" style="max-width:160px"><div data-ftlvl></div></div></div><div data-ftplay></div></div>`;
 return {
-  GR,
+  GR, recHTML, bindRec: bindFinal, block, bindBlocks, parseStaff, staffMidi,
   route(id) { // id like course, course-g1, course-g1-3, course-g1-check
-    const m = id.match(/^course(?:-(debut|g\d))?(?:-(\d+|check))?$/); return m ? { g: m[1] || (prog._last || 'debut'), n: m[2] } : null; },
+    const m = id.match(/^course(?:-(debut|g\d))?(?:-(\d+|check|exam))?$/); return m ? { g: m[1] || (prog._last || 'debut'), n: m[2] } : null; },
   render(h, id) { H = h; wid = 0; const r = this.route(id || 'course') || { g: 'debut' }; PLAIN = LOW.includes(r.g); return `<div data-names="${namesFor(r.g)}">${this._render(r)}</div>`; },
   _render(r) {
     if (!r.n) { prog._last = r.g; save(); return landing(r.g); }
+    if (r.n === 'exam') return window.EXAMPREP ? EXAMPREP.render(H, r.g) : landing(r.g);
     if (r.n === 'check') { const c = checkView(r.g); this._pool = c.pool; return c.html; }
     const L = LESSONS[r.g]; if (!L || !L[+r.n - 1]) return landing(r.g); return lessonView(r.g, +r.n); },
   init(h, id) { H = h; const r = this.route(id || 'course') || {}; const main = H.$('#main');
     const tc = main.querySelector('#tpChips'); if (tc) tc.onclick = e => { const b = e.target.closest('[data-tp]'); if (!b) return; tc.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); main.querySelectorAll('.pkgs .pkg[data-tp]').forEach(p => { p.hidden = b.dataset.tp !== 'all' && p.dataset.tp !== b.dataset.tp; }); };
+    if (r.n === 'exam') { window.EXAMPREP && EXAMPREP.init(H, r.g, main); return; }
     if (r.n && r.n !== 'check') addTips(main.querySelector('.lesson'));
     main.querySelectorAll('.tw').forEach(t => { t.addEventListener('click', () => { main.querySelectorAll('.tw.show').forEach(x => x !== t && x.classList.remove('show')); t.classList.toggle('show'); }); t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }); }); if (!r.n && window.VIDEOS) { const vg = main.querySelector('.vid-grade'); vg && VIDEOS.bindEmbeds(vg); }
     H.$$('.pkg', main).forEach(a => a.addEventListener('click', e => { const sv = a.querySelector('.pkg-svg'); if (sv) sv.classList.add('opening'); }));
