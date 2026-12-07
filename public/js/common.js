@@ -18,6 +18,12 @@ const gradeName = g => (GRADES.find(x => x[0] === g) || ['', g])[1];
 /* Only allow redirects to pages on this site (stops "open redirect" tricks). */
 function safeNext(n) { if (!n || typeof n !== 'string') return 'app.html'; if (!n.startsWith('/') || n.startsWith('//') || n.includes('\\') || /^\/+[a-z]+:/i.test(n)) return 'app.html'; return n; }
 
+// Styled confirm dialog: await confirmBox('Delete this?') -> true / false
+function confirmBox(msg, okText) { return new Promise(res => { const d = document.createElement('div'); d.className = 'cbx'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  const danger = /delete|remove|decline|cancel|reset|admin/i.test(msg); d.innerHTML = `<div class="cbx-card"><div class="cbx-ic">${danger ? '⚠️' : '❓'}</div><p></p><div class="cbx-row"><button class="btn g" type="button" data-n>Cancel</button><button class="btn ${danger ? 'danger' : ''}" type="button" data-y></button></div></div>`;
+  d.querySelector('p').textContent = msg; d.querySelector('[data-y]').textContent = okText || (danger ? 'Yes, do it' : 'OK'); document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+  const done = v => { d.classList.remove('in'); setTimeout(() => d.remove(), 160); document.removeEventListener('keydown', key); res(v); }; const key = e => { if (e.key === 'Escape') done(false); };
+  d.querySelector('[data-n]').onclick = () => done(false); d.querySelector('[data-y]').onclick = () => done(true); d.onclick = e => { if (e.target === d) done(false); }; document.addEventListener('keydown', key); d.querySelector('[data-n]').focus(); }); }
 function toast(msg, ms = 2600) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 function showMsg(el, type, text) { if (!el) return; el.className = 'msg ' + type; el.textContent = text; el.hidden = false; }
 /* Friendly messages, without revealing whether an email exists. */
@@ -116,7 +122,7 @@ async function logout() {
   location.replace('index.html');
 }
 
-const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#f26b1d"/><g transform="rotate(-35 20 20)"><ellipse cx="14" cy="24" rx="7.5" ry="6.5" fill="#2b1a12"/><ellipse cx="19.5" cy="24" rx="5.5" ry="5" fill="#2b1a12"/><circle cx="16" cy="24" r="2" fill="#f26b1d"/><rect x="23" y="22.6" width="13" height="2.8" rx="1" fill="#2b1a12"/><rect x="35" y="21.6" width="3.6" height="4.8" rx="1" fill="#2b1a12"/></g></svg>';
+const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#c9a227"/><g transform="rotate(-35 20 20)"><ellipse cx="14" cy="24" rx="7.5" ry="6.5" fill="#0f1626"/><ellipse cx="19.5" cy="24" rx="5.5" ry="5" fill="#0f1626"/><circle cx="16" cy="24" r="2" fill="#c9a227"/><rect x="23" y="22.6" width="13" height="2.8" rx="1" fill="#0f1626"/><rect x="35" y="21.6" width="3.6" height="4.8" rx="1" fill="#0f1626"/></g></svg>';
 /* Renders the top bar. active = page key, p = profile (or null when logged out). */
 function header(active, p) {
   const h = document.createElement('header'); h.className = 'site-header';

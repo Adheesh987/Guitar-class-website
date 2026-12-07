@@ -5,7 +5,7 @@ const BASE = ((document.currentScript && document.currentScript.src) || '').repl
 let H, A, master, sr = 48000;
 const S = { autosave: true, bpm: 90, beats: 4, bars: 4, countIn: 1, mode: 'auto', click: true, clickVol: .6, keepPlaying: true, monitor: false, overdub: false, extN: 4, extMode: 'repeat', lat: null };
 try { const l = parseFloat(localStorage.getItem('gth-loop-lat')); if (l >= 0 && l < .6) S.lat = l; if (localStorage.getItem('gth-loop-auto') === '0') S.autosave = false; } catch (e) {}
-const COLORS = ['#f26b1d', '#3a86ff', '#2bb673', '#9b5de5', '#e63946', '#f4c20d', '#00a8a8', '#ff6fb5'];
+const COLORS = ['#c9a227', '#3a86ff', '#2bb673', '#9b5de5', '#e63946', '#f4c20d', '#00a8a8', '#ff6fb5'];
 let tracks = [], loopLen = 0, tid = 0, play = null, rec = null, mic = null, cal = null, root = null, msgT = '';
 const beatDur = () => 60 / S.bpm, barDur = () => S.beats * beatDur();
 const loopDur = () => loopLen ? loopLen / sr : S.bars * barDur();

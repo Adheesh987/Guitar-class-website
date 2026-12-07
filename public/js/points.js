@@ -6,7 +6,7 @@ header('points', me); footer();
 const S = await settings(); const CATS = Array.isArray(S.point_categories) && S.point_categories.length ? S.point_categories : ['Attendance', 'Practice', 'Performance', 'Theory', 'Effort', 'Bonus'];
 const main = $('#main');
 const today = new Date().toISOString().slice(0, 10);
-main.innerHTML = `<h1>Class points and scores</h1><p class="lead">Both tabs count towards the leaderboard. ⭐ Points go straight on. 📝 Marks are turned into points out of 10 (8/10 = 8 points). Weekly marks and Final Test marks count the same way. Students only see their own details.</p>
+main.innerHTML = `<h1>Class points and scores</h1><p class="lead">Both tabs feed each student's XP and the leaderboard: ⭐ 1 point = 10 XP, 📝 a mark out of 10 = 10 XP per mark (8/10 = 80 XP). Weekly marks and Final Test marks count the same way. Students only see their own details.</p>
 <div class="tabs" id="ptTabs"><button class="on" data-t="pt">⭐ Points</button><button data-t="cs">📝 Class scores</button></div><section data-s="pt">
 <div class="card w"><div class="row" style="gap:14px"><label>Lesson date <input type="date" id="pDate" value="${today}" max="${today}" style="min-height:44px;border-radius:10px;border:1px solid var(--line);padding:6px 10px;background:var(--panel2);color:var(--ink)"></label>
 <label>Category <select id="pCat">${CATS.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
@@ -34,7 +34,7 @@ $('#pSaveAll').onclick = () => award($$('#pBody tr[data-id]').map(tr => ({ id: t
 $('#pG').onchange = draw; $('#pQ').oninput = draw;
 const hist = async () => { const { data } = await sb.from('points').select('id,student_id,points,category,reason,lesson_date').order('created_at', { ascending: false }).limit(60); const nm = id => (students.find(s => s.id === id) || {}).display_name || 'Former student';
   $('#pHist').innerHTML = (data || []).map(r => `<tr data-id="${r.id}"><td>${esc(fmtDate(r.lesson_date))}</td><td>${esc(nm(r.student_id))}</td><td>${esc(r.category)}</td><td class="num" style="color:${r.points > 0 ? 'var(--good)' : 'var(--bad)'};font-weight:800">${r.points > 0 ? '+' : ''}${r.points}</td><td class="wrap">${esc(r.reason)}</td><td><button class="btn sm g" data-undo>Undo</button></td></tr>`).join('') || '<tr><td colspan="6">No points awarded yet.</td></tr>'; };
-$('#pHist').onclick = async e => { const b = e.target.closest('[data-undo]'); if (!b || !confirm('Remove this award?')) return; const { error } = await sb.from('points').delete().eq('id', b.closest('tr').dataset.id); error ? toast(niceError(error)) : (toast('Removed'), refresh()); };
+$('#pHist').onclick = async e => { const b = e.target.closest('[data-undo]'); if (!b || !await confirmBox('Remove this award?')) return; const { error } = await sb.from('points').delete().eq('id', b.closest('tr').dataset.id); error ? toast(niceError(error)) : (toast('Removed'), refresh()); };
 
 /* ---------- Class scores: marks for in-class work, for many students at once ---------- */
 async function classScores() { const box = $('[data-s=cs]'); if (!students.length) await refresh();
@@ -58,7 +58,7 @@ async function classScores() { const box = $('[data-s=cs]'); if (!students.lengt
   $('#csHS').onchange = hist; hist();
   $('#csHist').onclick = async e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; const r = rowsH.find(x => String(x.id) === tr.dataset.id);
     if (e.target.closest('[data-edit]')) { const v = prompt(`New score for ${nm(r.student_id)} (out of ${+r.max_score}):`, +r.score); if (v == null) return; const n = +v; if (!(n >= 0 && n <= +r.max_score)) return toast('Score must be between 0 and ' + +r.max_score); const c = prompt('Comment:', r.comment); const { error } = await sb.from('class_scores').update({ score: +n.toFixed(1), comment: (c == null ? r.comment : c).slice(0, 300) }).eq('id', r.id); error ? toast(niceError(error)) : (toast('Updated'), hist()); }
-    if (e.target.closest('[data-del]') && confirm('Delete this score?')) { const { error } = await sb.from('class_scores').delete().eq('id', r.id); error ? toast(niceError(error)) : hist(); } };
+    if (e.target.closest('[data-del]') && await confirmBox('Delete this score?')) { const { error } = await sb.from('class_scores').delete().eq('id', r.id); error ? toast(niceError(error)) : hist(); } };
   $('#csCsv').onclick = () => { const rows = [['Date', 'Student', 'What', 'Category', 'Score', 'Out of', '%', 'Comment'], ...rowsH.map(r => [r.lesson_date, nm(r.student_id), r.title, r.category, +r.score, +r.max_score, Math.round(r.score / r.max_score * 100), r.comment])]; const s = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""').replace(/^[=+\-@]/, "'$&") + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = 'class-scores.csv'; a.click(); };
 }
 refresh();

@@ -66,7 +66,7 @@ function fretboard(opts = {}) {
   const L = (W - x0 - 20) / (1 - Math.pow(2, -F / 12));
   const midX = f => f === 0 ? x0 - 34 : (fretX(f - 1, x0, L) + fretX(f, x0, L)) / 2;
   let s = `<svg class="fb" viewBox="0 0 ${W} ${H + 22}" style="min-width:${opts.minw || 860}px" role="img" aria-label="Guitar fretboard">`;
-  s += `<defs><linearGradient id="rw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2c1c"/><stop offset="1" stop-color="#2e1a10"/></linearGradient></defs>`;
+  s += `<defs><linearGradient id="rw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#243150"/><stop offset="1" stop-color="#2e1a10"/></linearGradient></defs>`;
   s += `<rect x="${x0}" y="${top - 16}" width="${W - x0 - 18}" height="${gap * 5 + 32}" rx="6" fill="url(#rw)"/>`;
   [3, 5, 7, 9, 15, 17, 19, 21].filter(f => f <= F).forEach(f => s += `<circle cx="${midX(f)}" cy="${top + gap * 2.5}" r="8" fill="#e8d9c2" opacity=".55"/>`);
   if (F >= 12) s += `<circle cx="${midX(12)}" cy="${top + gap * 1.5}" r="8" fill="#e8d9c2" opacity=".55"/><circle cx="${midX(12)}" cy="${top + gap * 3.5}" r="8" fill="#e8d9c2" opacity=".55"/>`;
@@ -78,8 +78,8 @@ function fretboard(opts = {}) {
     const y = top + gap * i, x = midX(f), m = OPEN[i] + f; const mk = opts.mark ? opts.mark(i, f, m) : null;
     const cw = f === 0 ? 40 : (fretX(f, x0, L) - fretX(f - 1, x0, L));
     s += `<g class="note-dot" data-s="${i}" data-f="${f}" data-m="${m}"><rect x="${x - cw / 2}" y="${y - gap / 2}" width="${cw}" height="${gap}" fill="transparent"/>`;
-    if (mk) { s += `<circle cx="${x}" cy="${y}" r="13" fill="${mk.c || '#f26b1d'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="${(mk.l || '').length > 2 ? 10 : 13}" font-weight="800" fill="#fff">${mk.l || ''}</text>`; }
-    else if (opts.all) { const nat = !SH[m % 12].includes('♯'); s += `<circle cx="${x}" cy="${y}" r="11" fill="${nat ? '#fff8ec' : '#a58b72'}" opacity="${nat ? .92 : .55}"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="${nat ? 13 : 10}" font-weight="800" fill="#2a1a10">${nat ? SH[m % 12] : SH[m % 12]}</text>`; }
+    if (mk) { s += `<circle cx="${x}" cy="${y}" r="13" fill="${mk.c || '#c9a227'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="${(mk.l || '').length > 2 ? 10 : 13}" font-weight="800" fill="#fff">${mk.l || ''}</text>`; }
+    else if (opts.all) { const nat = !SH[m % 12].includes('♯'); s += `<circle cx="${x}" cy="${y}" r="11" fill="${nat ? '#fff8ec' : '#a58b72'}" opacity="${nat ? .92 : .55}"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="${nat ? 13 : 10}" font-weight="800" fill="#131b2e">${nat ? SH[m % 12] : SH[m % 12]}</text>`; }
     s += `</g>`;
   }
   return s + '</svg>';
@@ -98,12 +98,12 @@ function chordSVG(ch, big) {
   for (let r = 0; r <= rows; r++) s += `<line x1="${ox}" x2="${ox + sx * 5}" y1="${oy + r * sy}" y2="${oy + r * sy}" stroke="currentColor" stroke-width="1.2"/>`;
   if (base === 1) s += `<rect x="${ox - 1}" y="${oy - 5}" width="${sx * 5 + 2}" height="5" fill="currentColor"/>`;
   else s += `<text x="${ox + sx * 5 + 6}" y="${oy + sy * .7}" font-size="11" font-weight="800" fill="currentColor">${base}fr</text>`;
-  if (ch.b) { const r = ch.b - base; const strs = fr.map((f, i) => f >= ch.b ? i : -1).filter(i => i >= 0); const a = strs[0], b = strs[strs.length - 1]; s += `<rect x="${ox + a * sx - 7}" y="${oy + r * sy + sy / 2 - 7}" width="${(b - a) * sx + 14}" height="14" rx="7" fill="#f26b1d"/>`; }
+  if (ch.b) { const r = ch.b - base; const strs = fr.map((f, i) => f >= ch.b ? i : -1).filter(i => i >= 0); const a = strs[0], b = strs[strs.length - 1]; s += `<rect x="${ox + a * sx - 7}" y="${oy + r * sy + sy / 2 - 7}" width="${(b - a) * sx + 14}" height="14" rx="7" fill="#c9a227"/>`; }
   fr.forEach((f, i) => {
     const x = ox + i * sx;
     if (f < 0) s += `<text x="${x}" y="${oy - 10}" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">×</text>`;
     else if (f === 0) s += `<circle cx="${x}" cy="${oy - 14}" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
-    else { const r = f - base; const fn = fi[i]; if (!(ch.b && f === ch.b && fn === '1' && i !== fr.findIndex(v => v === ch.b))) { s += `<circle cx="${x}" cy="${oy + r * sy + sy / 2}" r="7.5" fill="#f26b1d"/>`; if (fn && fn !== '0' && fn !== 'x') s += `<text x="${x}" y="${oy + r * sy + sy / 2 + 4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${fn}</text>`; } else if (i === fr.findIndex(v => v === ch.b)) {} }
+    else { const r = f - base; const fn = fi[i]; if (!(ch.b && f === ch.b && fn === '1' && i !== fr.findIndex(v => v === ch.b))) { s += `<circle cx="${x}" cy="${oy + r * sy + sy / 2}" r="7.5" fill="#c9a227"/>`; if (fn && fn !== '0' && fn !== 'x') s += `<text x="${x}" y="${oy + r * sy + sy / 2 + 4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${fn}</text>`; } else if (i === fr.findIndex(v => v === ch.b)) {} }
   });
   if (ch.b) { const r = ch.b - base; const a = fr.findIndex(v => v === ch.b); s += `<text x="${ox + a * sx}" y="${oy + r * sy + sy / 2 + 4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">1</text>`; }
   return s + '</svg>';
@@ -119,7 +119,7 @@ function staffSVG(notes, o = {}) {
   let s = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w * 1.6}px" role="img" aria-label="Staff notation">`;
   for (let i = 0; i < 5; i++) s += `<line x1="6" x2="${w - 6}" y1="${top + i * gap}" y2="${top + i * gap}" stroke="currentColor" stroke-width="1.2"/>`;
   s += `<text x="8" y="${top + gap * 3.1}" font-size="${gap * 4.1}" class="mus" fill="currentColor" style="font-family:'Noto Music'">\u{1D11E}</text>`;
-  if (o.ts) s += `<text x="56" y="${top + gap * 1.8}" font-size="22" font-weight="800" font-family="Baloo 2" fill="currentColor">${o.ts[0]}</text><text x="56" y="${top + gap * 3.8}" font-size="22" font-weight="800" font-family="Baloo 2" fill="currentColor">${o.ts[1]}</text>`;
+  if (o.ts) s += `<text x="56" y="${top + gap * 1.8}" font-size="22" font-weight="800" font-family=Fraunces fill="currentColor">${o.ts[0]}</text><text x="56" y="${top + gap * 3.8}" font-size="22" font-weight="800" font-family=Fraunces fill="currentColor">${o.ts[1]}</text>`;
   let x = o.ts ? 96 : 78; let beat = 0;
   notes.forEach((n, i) => {
     if (n.bar) { s += `<line x1="${x - 14}" x2="${x - 14}" y1="${top}" y2="${top + gap * 4}" stroke="currentColor" stroke-width="1.3"/>`; return; }
@@ -245,8 +245,8 @@ function guitarSVG(type) {
     body = `<g stroke="${dark}" stroke-width="10"><circle cx="205" cy="160" r="${r1}"/><circle cx="${c2}" cy="160" r="${r2}"/><rect x="200" y="${160 - r2 + 20}" width="${c2 - 200}" height="${(r2 - 20) * 2}"/></g>
     <g fill="${big ? 'url(#sb)' : 'url(#cedar)'}"><circle cx="205" cy="160" r="${r1}"/><circle cx="${c2}" cy="160" r="${r2}"/><rect x="200" y="${160 - r2 + 20}" width="${c2 - 200}" height="${(r2 - 20) * 2}"/></g>`;
     extra = `<circle cx="${c2 - 20}" cy="160" r="44" fill="#1a0f09"/><circle cx="${c2 - 20}" cy="160" r="52" fill="none" stroke="${big ? '#f5deb3' : '#2bb673'}" stroke-width="8" stroke-dasharray="${big ? '0' : '4 3'}"/>`;
-    if (big) extra += `<path d="M${c2 - 72} 196 q 40 60 100 40 l 10 -30 q -50 0 -70 -40z" fill="#2a1a10" opacity=".85"/><rect x="150" y="128" width="26" height="66" rx="8" fill="#2a1a10"/><g fill="#f5f5f5">${[0,1,2,3,4,5].map(i => `<circle cx="157" cy="${136 + i * 10}" r="3"/>`).join('')}</g>`;
-    else extra += `<rect x="140" y="122" width="40" height="76" rx="6" fill="#3b2416"/><rect x="146" y="128" width="12" height="64" fill="#e8d9c2"/>`;
+    if (big) extra += `<path d="M${c2 - 72} 196 q 40 60 100 40 l 10 -30 q -50 0 -70 -40z" fill="#131b2e" opacity=".85"/><rect x="150" y="128" width="26" height="66" rx="8" fill="#131b2e"/><g fill="#f5f5f5">${[0,1,2,3,4,5].map(i => `<circle cx="157" cy="${136 + i * 10}" r="3"/>`).join('')}</g>`;
+    else extra += `<rect x="140" y="122" width="40" height="76" rx="6" fill="#1b2540"/><rect x="146" y="128" width="12" height="64" fill="#e8d9c2"/>`;
     marks = big ? [[c2 - 20,160,'1','Soundhole'],[c2 - 20,96,'2','Rosette'],[c2 - 30,238,'3','Pickguard'],[163,110,'4','Bridge with bridge pins'],[260,70,'5','Soundboard (top)']] : [[c2 - 20,160,'1','Soundhole'],[c2 - 20,96,'2','Rosette (mosaic)'],[160,110,'3','Tie-block bridge'],[260,70,'4','Cedar or spruce top, fan braced inside'],[640,210,'5','Wide, flat neck (no dots on the face)']];
   }
   const neckW = type === 'classical' ? 66 : type === 'acoustic' ? 58 : 54;
@@ -254,18 +254,18 @@ function guitarSVG(type) {
   <radialGradient id="sb" cx="40%" cy="50%" r="65%"><stop offset="0" stop-color="#f6b54a"/><stop offset=".55" stop-color="#d0611a"/><stop offset="1" stop-color="#3a160a"/></radialGradient>
   <radialGradient id="cedar" cx="45%" cy="50%" r="70%"><stop offset="0" stop-color="#e9b77a"/><stop offset="1" stop-color="#9c5a2a"/></radialGradient></defs>`;
   s += body + extra;
-  s += `<rect x="${nx1 - 40}" y="${neckY - neckW / 2}" width="${nx2 - nx1 + 40}" height="${neckW}" fill="#3b2416" stroke="${dark}" stroke-width="3"/>`;
+  s += `<rect x="${nx1 - 40}" y="${neckY - neckW / 2}" width="${nx2 - nx1 + 40}" height="${neckW}" fill="#1b2540" stroke="${dark}" stroke-width="3"/>`;
   for (let f = 0; f < 15; f++) { const x = nx2 - 8 - (nx2 - nx1) * (1 - Math.pow(2, -f / 12)) / (1 - Math.pow(2, -15 / 12)); s += `<line x1="${x}" x2="${x}" y1="${neckY - neckW / 2}" y2="${neckY + neckW / 2}" stroke="#cfc6b6" stroke-width="2.5"/>`; }
   if (type !== 'classical') [3,5,7,9].forEach(f => { const xa = nx2 - 8 - (nx2 - nx1) * (1 - Math.pow(2, -(f - .5) / 12)) / (1 - Math.pow(2, -15 / 12)); s += `<circle cx="${xa}" cy="${neckY}" r="5" fill="#e8d9c2"/>`; });
   // headstock
-  if (type === 'classical') s += `<path d="M${nx2} ${neckY - 36} L890 ${neckY - 40} L890 ${neckY + 40} L${nx2} ${neckY + 36}Z" fill="#3b2416" stroke="${dark}" stroke-width="3"/><rect x="${nx2 + 18}" y="${neckY - 22}" width="60" height="10" rx="5" fill="#120a06"/><rect x="${nx2 + 18}" y="${neckY + 12}" width="60" height="10" rx="5" fill="#120a06"/>${[0,1,2].map(i => `<circle cx="${nx2 + 28 + i * 20}" cy="${neckY - 48}" r="7" fill="#ddd"/><circle cx="${nx2 + 28 + i * 20}" cy="${neckY + 48}" r="7" fill="#ddd"/>`).join('')}`;
+  if (type === 'classical') s += `<path d="M${nx2} ${neckY - 36} L890 ${neckY - 40} L890 ${neckY + 40} L${nx2} ${neckY + 36}Z" fill="#1b2540" stroke="${dark}" stroke-width="3"/><rect x="${nx2 + 18}" y="${neckY - 22}" width="60" height="10" rx="5" fill="#120a06"/><rect x="${nx2 + 18}" y="${neckY + 12}" width="60" height="10" rx="5" fill="#120a06"/>${[0,1,2].map(i => `<circle cx="${nx2 + 28 + i * 20}" cy="${neckY - 48}" r="7" fill="#ddd"/><circle cx="${nx2 + 28 + i * 20}" cy="${neckY + 48}" r="7" fill="#ddd"/>`).join('')}`;
   else if (type === 'electric') s += `<path d="M${nx2} ${neckY - 26} C 830 ${neckY - 60}, 880 ${neckY - 60}, 895 ${neckY - 40} L 895 ${neckY + 6} C 860 ${neckY + 10}, 830 ${neckY + 30}, ${nx2} ${neckY + 26}Z" fill="#d9b27a" stroke="${dark}" stroke-width="3"/>${[0,1,2,3,4,5].map(i => `<circle cx="${nx2 + 18 + i * 14}" cy="${neckY - 34}" r="5.5" fill="#ccc" stroke="#555"/>`).join('')}`;
-  else s += `<path d="M${nx2} ${neckY - 30} L 885 ${neckY - 38} L 890 ${neckY + 38} L${nx2} ${neckY + 30}Z" fill="#2a1a10" stroke="${dark}" stroke-width="3"/>${[0,1,2].map(i => `<circle cx="${nx2 + 24 + i * 26}" cy="${neckY - 46}" r="7" fill="#ccc"/><circle cx="${nx2 + 24 + i * 26}" cy="${neckY + 46}" r="7" fill="#ccc"/>`).join('')}`;
+  else s += `<path d="M${nx2} ${neckY - 30} L 885 ${neckY - 38} L 890 ${neckY + 38} L${nx2} ${neckY + 30}Z" fill="#131b2e" stroke="${dark}" stroke-width="3"/>${[0,1,2].map(i => `<circle cx="${nx2 + 24 + i * 26}" cy="${neckY - 46}" r="7" fill="#ccc"/><circle cx="${nx2 + 24 + i * 26}" cy="${neckY + 46}" r="7" fill="#ccc"/>`).join('')}`;
   s += `<rect x="${nx2 - 4}" y="${neckY - neckW / 2}" width="6" height="${neckW}" fill="#efe6d6"/>`;
   const bx = type === 'electric' ? 145 : 162;
   for (let i = 0; i < 6; i++) { const y = neckY - neckW / 2 + 6 + i * (neckW - 12) / 5; s += `<line x1="${bx}" x2="${nx2 + (type === 'electric' ? 30 : 60)}" y1="${y}" y2="${y}" stroke="${type === 'classical' && i < 3 ? '#f4efe6' : '#d9d9d9'}" stroke-width="${1 + i * .35}"/>`; }
   const common = [[nx2 + 60, 60, 'A', 'Headstock and tuners'], [nx2 - 2, neckY + neckW / 2 + 26, 'B', 'Nut'], [610, neckY - neckW / 2 - 24, 'C', 'Frets and fretboard'], [470, neckY + neckW / 2 + 26, 'D', 'Neck']];
-  [...marks, ...common].forEach(([x, y, n]) => { s += `<circle cx="${x}" cy="${y}" r="17" fill="#fff" stroke="#f26b1d" stroke-width="4"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="19" font-weight="800" fill="#2a1a10">${n}</text>`; });
+  [...marks, ...common].forEach(([x, y, n]) => { s += `<circle cx="${x}" cy="${y}" r="17" fill="#fff" stroke="#c9a227" stroke-width="4"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="19" font-weight="800" fill="#131b2e">${n}</text>`; });
   s += '</svg>';
   const key = [...marks, ...common].map(([, , n, t]) => `<li><b>${n}</b> ${t}</li>`).join('');
   return { svg: s, key };
@@ -354,7 +354,7 @@ function readingInit() {
     const wm = writtenToMidi(sel); const sm = wm - 12;
     const onLine = (sel - 30) % 2 === 0; const inStaff = sel >= 30 && sel <= 38;
     $('#rdInfo').innerHTML = `<b>${l}</b> (written ${l}${o}, sounds ${l}${o - 1}). ${inStaff ? (onLine ? 'On a line.' : 'In a space.') : (sel < 30 ? 'Below the staff on ledger lines.' : 'Above the staff on ledger lines.')}`;
-    $('#rdFB').innerHTML = fretboard({ frets: 15, minw: 760, mark: (s, f, m) => m === sm ? { l, c: '#f26b1d' } : null });
+    $('#rdFB').innerHTML = fretboard({ frets: 15, minw: 760, mark: (s, f, m) => m === sm ? { l, c: '#c9a227' } : null });
     $$('#rdChips .chip').forEach(c => c.classList.toggle('on', +c.dataset.d === sel)); pluck(sm, 0, .55); };
   $('#rdChips').innerHTML = notes.map(d => `<button class="chip" data-d="${d}">${LET[d % 7]}${Math.floor(d / 7)}</button>`).join('');
   $('#rdChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { sel = +b.dataset.d; draw(); } });
@@ -423,7 +423,7 @@ function rhythmInit() {
   $('#mGo').onclick = () => { if (loop && loop.kind === 'met') { stopLoop(); return; } const g = G();
     if (!g.b) { const n = () => +$('#mBeats').value;
       const l = startLoop(() => 60 / bpm, n, (st, t) => click(t, st === 0), () => { $('#mGo').textContent = 'Start'; $$('#mDots span').forEach(d => d.style.background = ''); });
-      l.kind = 'met'; l.vis = st => $$('#mDots span').forEach((d, i) => { d.style.background = i === st ? (st === 0 ? '#f26b1d' : 'var(--acc2)') : ''; }); $('#mGo').textContent = 'Stop'; return; }
+      l.kind = 'met'; l.vis = st => $$('#mDots span').forEach((d, i) => { d.style.background = i === st ? (st === 0 ? '#c9a227' : 'var(--acc2)') : ''; }); $('#mGo').textContent = 'Stop'; return; }
     const steps = g.b * g.u; let bar = 0; const has = (k, i) => (g[k] || []).includes(i);
     const l = startLoop(() => 60 / bpm / g.u, () => steps, (st, t) => { if (st === 0) bar++; const v = +$('#mVol').value / 100; if (v <= 0 && !$('#mClk').checked) return;
       const fillZone = $('#mFill').checked && bar % 4 === 3 && st >= steps - g.u * (g.b >= 4 ? 1 : 1) && bpm <= 200;
@@ -433,7 +433,7 @@ function rhythmInit() {
       ['k', 's', 'g', 'h', 'o', 'c', 'r'].forEach(k => has(k, st) && drumHit(k, t, v)); },
       () => { $('#mGo').textContent = 'Start'; $$('#mDots span').forEach(d => d.style.background = ''); });
     // bar counter must start at 0 on the first step
-    bar = -1; l.kind = 'met'; l.vis = st => { if (st % g.u) return; const b = st / g.u; $$('#mDots span').forEach((d, i) => { d.style.background = i === b ? (b === 0 ? '#f26b1d' : 'var(--acc2)') : ''; }); }; $('#mGo').textContent = 'Stop'; };
+    bar = -1; l.kind = 'met'; l.vis = st => { if (st % g.u) return; const b = st / g.u; $$('#mDots span').forEach((d, i) => { d.style.background = i === b ? (b === 0 ? '#c9a227' : 'var(--acc2)') : ''; }); }; $('#mGo').textContent = 'Stop'; };
 }
 
 /* --- 6 Chords --- */
@@ -475,7 +475,7 @@ add('chords', 'Chords', () => { const types = [...new Set(CHORDS.map(c => c.t))]
   <div class="chordgrid" id="chGrid" style="margin-top:12px"></div>`; });
 function chordsInit() {
   let root = 'C', ti = 0;
-  const ROLEC = { 0: '#f26b1d', 3: '#3a86ff', 4: '#3a86ff', 7: '#2bb673', 6: '#2bb673', 8: '#2bb673', 10: '#9b5de5', 11: '#9b5de5', 9: '#9b5de5' };
+  const ROLEC = { 0: '#c9a227', 3: '#3a86ff', 4: '#3a86ff', 7: '#2bb673', 6: '#2bb673', 8: '#2bb673', 10: '#9b5de5', 11: '#9b5de5', 9: '#9b5de5' };
   const ROLEN = { 0: 'root', 1: '♭9', 2: '9', 3: '♭3', 4: '3', 5: '4 / 11', 6: '♭5', 7: '5', 8: '♯5', 9: '6 / 13', 10: '♭7', 11: '7' };
   const draw = () => { const ty = CTYPES[ti]; const notes = chordNotes(root, ty); const rp = rootPc(root); const pcs = ty[2].map(s => (rp + s) % 12);
     $('#cxName').textContent = root + ty[1];
@@ -485,7 +485,7 @@ function chordsInit() {
     ['r6', 'r5'].forEach(w => { const s = shapeChord(root, ty[1], w); if (s) shapes.push(s); });
     $('#cxShapes').innerHTML = shapes.length ? shapes.map((s, i) => `<div class="chordcard" data-i="${i}" tabindex="0" role="button"><b>${root}${ty[1]}</b>${chordSVG(s)}<div class="note">${s.t}<br>Tap to hear</div></div>`).join('') : '<p class="note">Use the neck map to build your own voicing from these notes.</p>';
     $('#cxShapes').onclick = e => { const c = e.target.closest('.chordcard'); if (!c) return; const s = shapes[+c.dataset.i]; strum(chordFrets(s), 0, 'D', .4); strum(chordFrets(s), 1, 'D', .3); };
-    $('#cxFB').innerHTML = fretboard({ frets: 15, minw: 760, mark: (s, f, m) => { const i = pcs.indexOf(m % 12); return i < 0 ? null : { l: notes[i], c: ROLEC[ty[2][i] % 12] || '#3a2418' }; } });
+    $('#cxFB').innerHTML = fretboard({ frets: 15, minw: 760, mark: (s, f, m) => { const i = pcs.indexOf(m % 12); return i < 0 ? null : { l: notes[i], c: ROLEC[ty[2][i] % 12] || '#1b2540' }; } });
     $$('#cxRoot .chip').forEach(c => c.classList.toggle('on', c.dataset.r === root)); $$('.cxType .chip').forEach(c => c.classList.toggle('on', +c.dataset.t === ti)); };
   $('#cxRoot').onclick = e => { const b = e.target.closest('.chip'); if (b) { root = b.dataset.r; draw(); } };
   $$('.cxType').forEach(el => el.onclick = e => { const b = e.target.closest('.chip'); if (b) { ti = +b.dataset.t; draw(); const ty = CTYPES[ti]; const base = 48 + rootPc(root); ty[2].forEach((s, i) => pluck(base + s, i * .05, .35)); } });
@@ -513,12 +513,12 @@ function scalesInit() {
   const draw = () => { const sc = SCALES.find(s => s.n === name); const rp = rootPc(root); const dg = degreesFor(sc.s);
     const names = sc.s.length === 12 ? sc.s.map(s => nn(rp + s)) : sc.s.map((s, i) => spell(root, s, dg[i][0])); const pcs = sc.s.map(s => (rp + s) % 12);
     $('#sxName').textContent = root + ' ' + name.replace(' mode', '').replace('Arpeggio: ', '') + (name.startsWith('Arpeggio') ? ' arpeggio' : '');
-    $('#sxNotes').innerHTML = names.map((n, i) => `<button class="chip" data-i="${i}" style="${i ? '' : 'background:#f26b1d;color:#fff;border-color:#f26b1d'}"><b>${n}</b>&nbsp;<small>${dg[i][1]}${dg[i][0]}</small></button>`).join('');
+    $('#sxNotes').innerHTML = names.map((n, i) => `<button class="chip" data-i="${i}" style="${i ? '' : 'background:#c9a227;color:#fff;border-color:#c9a227'}"><b>${n}</b>&nbsp;<small>${dg[i][1]}${dg[i][0]}</small></button>`).join('');
     $('#sxSteps').innerHTML = sc.s.length > 8 ? '' : '<b>Steps:</b> ' + [...sc.s, 12].slice(1).map((s, i) => { const d = s - sc.s[i]; return `<span class="tag ${d === 1 ? 'o' : ''}">${d === 1 ? 'S' : d === 2 ? 'T' : d === 3 ? 'T+S' : d + ' st'}</span>`; }).join('');
     $('#sxDesc').textContent = sc.k;
     const starts = []; for (let f = 0; f <= 12; f++) if (pcs.includes((40 + f) % 12)) starts.push(f);
     $('#sxPos').innerHTML = `<button class="chip ${pos < 0 ? 'on' : ''}" data-p="-1">Whole neck</button>` + starts.slice(0, 7).map((f, i) => `<button class="chip ${pos === f ? 'on' : ''}" data-p="${f}">${i + 1} (fret ${f})</button>`).join('');
-    $('#sxFB').innerHTML = fretboard({ frets: 15, minw: 760, mark: (s, f, m) => { if (pos >= 0 && (f < pos || f > pos + 4)) return null; const i = pcs.indexOf(m % 12); return i < 0 ? null : { l: deg ? dg[i][1] + dg[i][0] : names[i], c: i === 0 ? '#f26b1d' : '#3a2418' }; } });
+    $('#sxFB').innerHTML = fretboard({ frets: 15, minw: 760, mark: (s, f, m) => { if (pos >= 0 && (f < pos || f > pos + 4)) return null; const i = pcs.indexOf(m % 12); return i < 0 ? null : { l: deg ? dg[i][1] + dg[i][0] : names[i], c: i === 0 ? '#c9a227' : '#1b2540' }; } });
     $$('#sxRoot .chip').forEach(c => c.classList.toggle('on', c.dataset.r === root)); $$('.sxType .chip').forEach(c => c.classList.toggle('on', c.dataset.n === name)); $('#sxDeg').textContent = deg ? 'Show note names' : 'Show degrees'; };
   $('#sxRoot').onclick = e => { const b = e.target.closest('.chip'); if (b) { root = b.dataset.r; pos = -1; draw(); } };
   $$('.sxType').forEach(el => el.onclick = e => { const b = e.target.closest('.chip'); if (b) { name = b.dataset.n; pos = -1; draw(); } });
@@ -558,9 +558,9 @@ function theoryInit() {
   let sel = 0;
   const drawCof = () => { const R1 = 200, R2 = 140, R3 = 88, c = 220; let s = `<svg viewBox="0 0 440 440" width="100%" role="img" aria-label="Circle of fifths">`;
     COF.forEach((k, i) => { const a0 = (i - .5) / 12 * Math.PI * 2 - Math.PI / 2, a1 = (i + .5) / 12 * Math.PI * 2 - Math.PI / 2; const p = (r, a) => `${c + r * Math.cos(a)} ${c + r * Math.sin(a)}`;
-      const on = i === sel; s += `<g data-k="${i}" style="cursor:pointer"><path d="M${p(R1, a0)} A${R1} ${R1} 0 0 1 ${p(R1, a1)} L${p(R2, a1)} A${R2} ${R2} 0 0 0 ${p(R2, a0)}Z" fill="${on ? '#f26b1d' : 'var(--panel)'}" stroke="var(--line)" stroke-width="2"/>
+      const on = i === sel; s += `<g data-k="${i}" style="cursor:pointer"><path d="M${p(R1, a0)} A${R1} ${R1} 0 0 1 ${p(R1, a1)} L${p(R2, a1)} A${R2} ${R2} 0 0 0 ${p(R2, a0)}Z" fill="${on ? '#c9a227' : 'var(--panel)'}" stroke="var(--line)" stroke-width="2"/>
       <path d="M${p(R2, a0)} A${R2} ${R2} 0 0 1 ${p(R2, a1)} L${p(R3, a1)} A${R3} ${R3} 0 0 0 ${p(R3, a0)}Z" fill="${on ? '#ffb27a' : 'var(--panel2)'}" stroke="var(--line)" stroke-width="2"/>
-      <text x="${c + 170 * Math.cos((a0 + a1) / 2)}" y="${c + 170 * Math.sin((a0 + a1) / 2) + 8}" text-anchor="middle" font-size="24" font-weight="800" font-family="Baloo 2" fill="${on ? '#fff' : 'currentColor'}">${k[0]}</text>
+      <text x="${c + 170 * Math.cos((a0 + a1) / 2)}" y="${c + 170 * Math.sin((a0 + a1) / 2) + 8}" text-anchor="middle" font-size="24" font-weight="800" font-family=Fraunces fill="${on ? '#fff' : 'currentColor'}">${k[0]}</text>
       <text x="${c + 114 * Math.cos((a0 + a1) / 2)}" y="${c + 114 * Math.sin((a0 + a1) / 2) + 6}" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">${k[1]}</text></g>`; });
     s += `<text x="${c}" y="${c - 6}" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">Tap a key</text><text x="${c}" y="${c + 14}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">outer major, inner minor</text></svg>`;
     $('#cofSvg').innerHTML = s;
@@ -697,7 +697,7 @@ ${PROD.map((sec, si) => `<details ${si === 0 ? 'open' : ''}><summary>${sec.h}</s
 <div class="card w"><ol>${['Tune the guitar and set the DAW tempo (BPM) and click.','Create a track: audio track for guitar or mic, instrument track for MIDI.','Set the input level: play your loudest part and aim for peaks around -12 dBFS.','Arm the track, use a count-in and record. Do a few takes.','Comp the best take, fix timing if needed, and record more layers (double tracks, bass, drums).','Mix: levels, panning, EQ, compression, then reverb and delay.','Master: gentle EQ and a limiter, check loudness, then export a WAV and an MP3.'].map(x => `<li style="margin:6px 0">${x}</li>`).join('')}</ol>${kid('Tune, set the speed, check the loudness, record, pick your best try, mix it, make it shine, and save it!')}</div>`);
 function prodInit() {
   const lx = f => Math.log10(f / 20) / Math.log10(1000);
-  const drawEQ = () => { const W = 900, H = 120; const cols = ['#5a3622','#8a4b26','#b85a1d','#f26b1d','#f39b3c','#f4c20d','#9b5de5']; let s = `<svg viewBox="0 0 ${W} ${H + 40}" style="min-width:640px;width:100%">`;
+  const drawEQ = () => { const W = 900, H = 120; const cols = ['#1e2d52','#8a4b26','#b85a1d','#c9a227','#f39b3c','#f4c20d','#9b5de5']; let s = `<svg viewBox="0 0 ${W} ${H + 40}" style="min-width:640px;width:100%">`;
     EQB.forEach((b, i) => { const x1 = lx(b[1]) * W, x2 = lx(b[2]) * W; s += `<g data-eq="${i}" style="cursor:pointer"><rect x="${x1}" y="10" width="${x2 - x1 - 2}" height="${H - 20}" fill="${cols[i]}" rx="6"/><text x="${(x1 + x2) / 2}" y="${H / 2 + 5}" text-anchor="middle" font-size="${x2 - x1 > 110 ? 15 : 12}" font-weight="800" fill="#fff">${b[0]}</text></g>`; });
     [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f => s += `<text x="${Math.min(W - 20, Math.max(12, lx(f) * W))}" y="${H + 14}" text-anchor="middle" font-size="12" fill="currentColor">${f >= 1000 ? f / 1000 + 'k' : f}</text>`);
     s += `<line x1="${lx(82) * W}" x2="${lx(1319) * W}" y1="${H + 28}" y2="${H + 28}" stroke="var(--acc)" stroke-width="6" stroke-linecap="round"/><text x="${lx(82) * W}" y="${H + 38}" font-size="0">.</text></svg>`;
@@ -782,7 +782,7 @@ function quizInit() {
   let len = 10; $('#qzLen').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; len = +b.dataset.n; $$('#qzLen .chip').forEach(c => c.classList.toggle('on', c === b)); };
   const gen = {
     staff: () => { const d = 30 + Math.floor(Math.random() * 11) - 2; const L = LET[d % 7]; return { q: `<p><b>Name this note</b></p><div style="max-width:260px">${staffSVG([{ d, dur: 4 }], { w: 200 })}</div>`, o: shuffle([L, ...shuffle(LET.filter(x => x !== L)).slice(0, 3)]), a: L, ex: `It is ${L}. Lines: E G B D F. Spaces: F A C E.`, snd: writtenToMidi(d) - 12 }; },
-    fret: () => { const s = Math.floor(Math.random() * 6), f = Math.floor(Math.random() * 13); const m = OPEN[s] + f; const n = SH[m % 12]; return { q: `<p><b>What note is string ${s + 1} (${SNAME[s]}), fret ${f}?</b></p><div class="fbwrap">${fretboard({ frets: 12, minw: 700, mark: (a, b) => a === s && b === f ? { l: '?', c: '#f26b1d' } : null })}</div>`, o: shuffle([n, ...shuffle(SH.filter(x => x !== n)).slice(0, 3)]), a: n, ex: `It is ${n}. Count up from the open ${SNAME[s]} string.`, snd: m }; },
+    fret: () => { const s = Math.floor(Math.random() * 6), f = Math.floor(Math.random() * 13); const m = OPEN[s] + f; const n = SH[m % 12]; return { q: `<p><b>What note is string ${s + 1} (${SNAME[s]}), fret ${f}?</b></p><div class="fbwrap">${fretboard({ frets: 12, minw: 700, mark: (a, b) => a === s && b === f ? { l: '?', c: '#c9a227' } : null })}</div>`, o: shuffle([n, ...shuffle(SH.filter(x => x !== n)).slice(0, 3)]), a: n, ex: `It is ${n}. Count up from the open ${SNAME[s]} string.`, snd: m }; },
     symbol: () => { const s = pick(SYMBOLS); const others = shuffle(SYMBOLS.filter(x => x.n !== s.n && x.c === s.c)).slice(0, 3); const pool = others.length === 3 ? others : shuffle(SYMBOLS.filter(x => x.n !== s.n)).slice(0, 3); return { q: `<p><b>What is this symbol?</b></p><div class="symbox" style="width:120px;height:100px;font-size:46px">${s.g}</div>`, o: shuffle([s.n, ...pool.map(x => x.n)]), a: s.n, ex: s.d }; },
     term: () => { const t = pick(TERMS); const pool = shuffle(TERMS.filter(x => x[0] !== t[0] && x[2] !== t[2])).slice(0, 3); return { q: `<p><b>What does <i>${t[0]}</i> mean?</b></p>`, o: shuffle([t[2], ...pool.map(x => x[2])]), a: t[2], ex: t[3] }; },
     rhythm: () => { const r = pick(RHYTHM); return { q: `<p><b>How many crotchet beats is a ${r[0].toLowerCase()} (${r[1]})?</b></p><div class="mus" style="font-size:54px">${r[2]}</div>`, o: shuffle([...new Set([r[4], ...shuffle(RHYTHM.map(x => x[4]).filter(x => x !== r[4])).slice(0, 3)])]).map(String), a: String(r[4]), ex: `${r[0]} = ${r[4]} beat${r[4] === 1 ? '' : 's'}.` }; },
@@ -861,7 +861,7 @@ let curId = '';
 function route() {
   const id = (location.hash || '').slice(1); curId = id; const ch = CH.find(c => c.id === (id === 'practice' ? 'quiz' : id === 'rhythm-met' ? 'rhythm' : id)) || (id.startsWith('course') ? CH.find(c => c.id === 'course') : null) || CH[0];
   stopLoop(); window.LOOPER && LOOPER.stop(); const grp = groupOf(ch.id);
-  $('#main').innerHTML = `<div class="hub-grid">${sideNav(ch.id)}<div class="hub-body"><div class="crumbs"><span>${grp.ic} ${grp.name}</span>${grp.items.length > 1 ? ' › <b>' + subName(ch.id) + '</b>' : ''}</div>${subTabs(ch.id)}<div class="hub-page">${ch.render()}</div></div></div>`;
+  $('#main').innerHTML = `<div class="hub-grid">${sideNav(ch.id)}<div class="hub-body"><div class="crumbs"><span>${grp.ic} ${grp.name}</span>${grp.items.length > 1 ? ' › <b>' + subName(ch.id) + '</b>' : ''}</div>${subTabs(ch.id)}<div class="hub-page grp-${grp.id}">${ch.render()}</div></div></div>`;
   try { INITS[ch.id] && INITS[ch.id](); } catch (e) { console.error(e); }
   $$('#chapNav a').forEach(a => { const on = a.dataset.g === grp.id; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   if (id) { const nav = $('nav.chap'); if (id === 'rhythm-met') { setTimeout(() => { const m = $('#rhythm-met'); m && m.scrollIntoView({ block: 'start' }); }, 30); } else if (id.startsWith('course-')) { scrollTo({ top: nav.getBoundingClientRect().top + scrollY, behavior: 'instant' }); } else { const y = nav.getBoundingClientRect().top + scrollY; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); } }

@@ -147,7 +147,7 @@ q:[['A pedal point is...','A held or repeated note under changing harmony','A gu
 
 {t:'Polyrhythm and hemiola',ic:'3:2',goal:'Feel 3 against 2 and hemiola.',kid:'Two rhythms at once that don\'t match but still fit!',b:[
 ['p','<b>Polyrhythm</b>: two rhythms together, for example 3 against 2 (thumb plays 2, fingers play 3). Say "nice cup of tea" to feel 3:2.'],
-['img','<svg viewBox="0 0 520 110" width="100%" style="max-width:560px"><text x="6" y="30" font-size="15" font-weight="800" fill="currentColor">3:</text>'+[0,1,2].map(i=>`<circle cx="${80+i*140}" cy="25" r="16" fill="#f26b1d"/>`).join('')+'<text x="6" y="85" font-size="15" font-weight="800" fill="currentColor">2:</text>'+[0,1].map(i=>`<circle cx="${80+i*210}" cy="80" r="16" fill="#3a2418"/>`).join('')+'</svg>'],
+['img','<svg viewBox="0 0 520 110" width="100%" style="max-width:560px"><text x="6" y="30" font-size="15" font-weight="800" fill="currentColor">3:</text>'+[0,1,2].map(i=>`<circle cx="${80+i*140}" cy="25" r="16" fill="#c9a227"/>`).join('')+'<text x="6" y="85" font-size="15" font-weight="800" fill="currentColor">2:</text>'+[0,1].map(i=>`<circle cx="${80+i*210}" cy="80" r="16" fill="#1b2540"/>`).join('')+'</svg>'],
 ['p','<b>Hemiola</b>: in 3/4, two bars are felt as three groups of two (like one bar of 3/2). Common at baroque cadences and in Latin music.'],
 ['met',60]],
 q:[['3 against 2 means...','3 even notes in the time of 2 even notes','3 bars then 2 bars|A 3/2 time signature only|3 guitarists','Two layers at once.'],

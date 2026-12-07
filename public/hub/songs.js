@@ -156,18 +156,30 @@ function melBlock(song) {
 /* ---------- Songs chapter ---------- */
 let filt = { l: 0, s: '', g: '', q: '' }, sel = null;
 const STYLES = [...new Set(SONGS.map(s => s.s))];
+
+/* ---------- my songs: learning / can play / mastered (saved on the account when logged in) ---------- */
+const slugOf = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 25).replace(/-+$/, '');
+const ST = ['Not started', 'Learning', 'I can play it', 'Mastered'], STI = ['', '📖', '🎸', '🏆'];
+const statusOf = t => { try { const pr = JSON.parse(localStorage.getItem('gth-prog') || '{}'); return pr['song-' + slugOf(t)] || 0; } catch (e) { return 0; } };
+const setStatus = (t, v) => { try { const pr = JSON.parse(localStorage.getItem('gth-prog') || '{}'); const k = 'song-' + slugOf(t); if (v) pr[k] = v; else delete pr[k]; localStorage.setItem('gth-prog', JSON.stringify(pr)); } catch (e) {} if (window.GTH && GTH.song) GTH.song(slugOf(t), v).catch(() => {}); };
+const STYC = { 'Kids and traditional': ['#2bb673', '#127a4b'], 'Folk and country': ['#c9a227', '#7a5a14'], 'Blues and rock and roll': ['#3a86ff', '#1b3f8f'], 'Rock and pop classics': ['#e63946', '#7c1720'], 'Modern pop': ['#9b5de5', '#4b2390'], 'Rock and metal riffs': ['#374151', '#0b1120'], 'Classical': ['#a16207', '#422006'], 'Reggae and world': ['#0f9d8a', '#0b4f47'] };
+function thumb(s) { const [a, b] = STYC[s.s] || ['#1d2d52', '#0b1120']; const ch = (s.sec ? bars(s.sec).flat()[0] : (s.chords || '').split(' ')[0]) || '♪';
+  return `<svg class="sg-thumb" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tg${slugOf(s.t)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="320" height="120" fill="url(#tg${slugOf(s.t)})"/>
+  ${[0, 1, 2, 3, 4, 5].map(i => `<line x1="0" x2="320" y1="${22 + i * 15}" y2="${22 + i * 15}" stroke="#fff" stroke-opacity=".12" stroke-width="${1 + i * .3}"/>`).join('')}<circle cx="262" cy="60" r="70" fill="#fff" opacity=".06"/>
+  <text x="18" y="92" font-family="Fraunces,Georgia,serif" font-size="58" font-weight="600" fill="#fff" opacity=".95">${esc(ch.replace('#', '♯'))}</text><text x="302" y="104" text-anchor="end" font-size="34" fill="#fff" opacity=".35">${s.riff ? '🎸' : s.pd ? '🎼' : '♫'}</text></svg>`; }
 function render(h) { H = h;
   return `<h2>Songs</h2><p class="lead">${SONGS.length} well-known songs from easy to hard. Tap a song to see its chords and hear the chord progression with its strumming pattern.</p>
   <div class="card w"><div class="row"><input type="search" id="sgQ" placeholder="Search a song or artist" style="flex:1 1 240px"></div>
   <div class="row" style="margin-top:10px"><b style="min-width:90px">Level</b><div class="chips" id="sgL">${['All', 'Easy', 'Medium', 'Hard'].map((n, i) => `<button class="chip ${i ? '' : 'on'}" data-v="${i}">${n}</button>`).join('')}</div></div>
   <div class="row" style="margin-top:8px"><b style="min-width:90px">Style</b><div class="chips" id="sgS"><button class="chip on" data-v="">All</button>${STYLES.map(s => `<button class="chip" data-v="${esc(s)}">${s}</button>`).join('')}</div></div>
+  <div class="row" style="margin-top:8px"><b style="min-width:90px">Mine</b><div class="chips" id="sgM">${[["", "All songs"], ["1", "📖 Learning"], ["2", "🎸 Can play"], ["3", "🏆 Mastered"], ["any", "⭐ All my songs"]].map(([v, n], i) => `<button class="chip ${i ? "" : "on"}" data-v="${v}">${n}</button>`).join("")}</div></div>
   <div class="row" style="margin-top:8px"><b style="min-width:90px">Guitar</b><div class="chips" id="sgG"><button class="chip on" data-v="">All</button>${Object.entries(GTN).map(([k, v]) => `<button class="chip" data-v="${k}">${v}</button>`).join('')}</div></div></div>
   <div id="sgDetail"></div><div class="grid" id="sgList" style="margin-top:14px"></div>
   <p class="note" style="margin-top:14px">Chords are the common teaching versions. Famous riffs and fingerstyle parts are listed with what to practise; learn the exact notes from a licensed songbook or TAB. Public-domain songs include their full melody.</p>`; }
 function drawList() {
-  const L = SONGS.filter(s => (!filt.l || s.l === filt.l) && (!filt.s || s.s === filt.s) && (!filt.g || s.gt.includes(filt.g)) && (!filt.q || (s.t + ' ' + s.a).toLowerCase().includes(filt.q)));
+  const L = SONGS.filter(s => (!filt.m || (filt.m === 'any' ? statusOf(s.t) > 0 : statusOf(s.t) === +filt.m)) && (!filt.l || s.l === filt.l) && (!filt.s || s.s === filt.s) && (!filt.g || s.gt.includes(filt.g)) && (!filt.q || (s.t + ' ' + s.a).toLowerCase().includes(filt.q)));
   H.$('#sgList').innerHTML = L.map(s => { const i = SONGS.indexOf(s); const chs = s.sec ? [...new Set(bars(s.sec).flat())] : (s.chords || '').split(' ').filter(Boolean);
-    return `<button class="card" data-i="${i}" style="text-align:left;cursor:pointer;font:inherit;color:inherit;${sel === i ? 'border:3px solid var(--acc)' : ''}"><div class="row" style="justify-content:space-between"><span class="tag" style="background:${LVC[s.l]}">${LV[s.l]}</span>${s.pd ? '<span class="tag o">Melody included</span>' : s.riff ? '<span class="tag">Riff / fingerstyle</span>' : '<span class="tag">Play-along chords</span>'}</div><h4 style="margin:8px 0 2px">${s.t}</h4><div class="muted">${s.a} · ${s.y}</div><div class="note" style="margin-top:6px">${chs.map(c => c.replace('#', '♯').replace(/b(?=5|$)/, '♭')).join(' · ')}</div></button>`; }).join('') || '<p class="muted">No songs match these filters.</p>';
+    const stv = statusOf(s.t); return `<button class="card sg-card" data-i="${i}" style="text-align:left;cursor:pointer;font:inherit;color:inherit;${sel === i ? 'border:2px solid var(--gold)' : ''}">${thumb(s)}${stv ? `<span class="sg-st s${stv}">${STI[stv]} ${ST[stv]}</span>` : ''}<div class="row" style="justify-content:space-between"><span class="tag" style="background:${LVC[s.l]}">${LV[s.l]}</span>${s.pd ? '<span class="tag o">Melody included</span>' : s.riff ? '<span class="tag">Riff / fingerstyle</span>' : '<span class="tag">Play-along chords</span>'}</div><h4 style="margin:8px 0 2px">${s.t}</h4><div class="muted">${s.a} · ${s.y}</div><div class="note" style="margin-top:6px">${chs.map(c => c.replace('#', '♯').replace(/b(?=5|$)/, '♭')).join(' · ')}</div></button>`; }).join('') || '<p class="muted">No songs match these filters.</p>';
 }
 function showSong(i) {
   H.stopLoop(); sel = i; const s = SONGS[i]; drawList();
@@ -176,12 +188,14 @@ function showSong(i) {
   let bi = 0;
   H.$('#sgDetail').innerHTML = `<div class="card w" style="margin-top:16px;border:3px solid var(--acc)">
    <div class="row" style="justify-content:space-between"><div><h3 style="margin:0">${s.t}</h3><div class="muted">${s.a} · ${s.y}</div></div><button class="btn g sm" id="sgClose">Close</button></div>
+   <div class="sg-track" role="group" aria-label="My progress on this song"><b>My progress:</b>${ST.map((n, k) => `<button type="button" class="chip ${statusOf(s.t) === k ? 'on' : ''}" data-st="${k}">${k ? STI[k] + ' ' : ''}${n}</button>`).join('')}</div>
    <div class="chips" style="margin:10px 0"><span class="tag" style="background:${LVC[s.l]}">${LV[s.l]}</span><span class="tag">${s.s}</span><span class="tag">Key: ${s.k}</span>${s.c ? `<span class="tag o">Capo ${s.c}</span>` : ''}${s.gt.split('').map(g => `<span class="tag">${GTN[g]}</span>`).join('')}${s.tech.map(t => `<span class="tag o">${t}</span>`).join('')}</div>
    <div class="chordgrid" id="sgCh">${chs.map(n => { const c = H.getChord(n.replace(/^([A-G])#/, '$1♯')) || H.getChord(n); return c ? `<div class="chordcard" data-n="${esc(n)}"><b>${n.replace('#', '♯').replace(/^([A-G])b/, '$1♭')}</b>${H.chordSVG(c)}</div>` : ''; }).join('')}</div>
    ${s.sec ? `<h4 style="margin-top:14px">Chord chart</h4>${s.sec.map((sc, k) => `<div style="margin:6px 0"><b>${sc[0]}</b><div class="chips" style="margin-top:4px">${sc[1].split(/\s+/).map(t => `<span class="chip sgBar" style="cursor:default;min-width:64px;justify-content:center">${t.split('.').map(x => x.replace('#', '♯').replace(/^([A-G])b/, '$1♭')).join(' / ')}</span>`).join('')}</div></div>`).join('')}
    <div class="row" style="margin-top:12px"><button class="btn" id="sgPlay">▶ Play along</button><label>Pattern <select id="sgPat">${PATS.map(p => `<option value="${p.id}" ${p.id === pat.id ? 'selected' : ''}>${p.n} (${p.ts})</option>`).join('')}</select></label><label>BPM <input type="number" id="sgBpm" value="${s.bpm}" min="20" max="1200" style="width:90px"></label><button class="btn g sm" id="sgSlow">Practice speed (70%)</button></div>
    <div class="strum" id="sgGrid" style="margin-top:10px"></div>` : `<div class="card" style="margin-top:12px"><b>Riff or fingerstyle piece.</b> Practise: ${s.tech.join(', ')}. ${s.chords ? `Chords and power chords used: ${s.chords.replace(/#/g, '♯').replace(/b5/g, '♭5')}.` : ''} Learn the exact notes from a licensed songbook or TAB.</div>`}
    ${s.pd ? melBlock(s) : ''}</div>`;
+  H.$('#sgDetail').querySelector('.sg-track').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; setStatus(s.t, +b.dataset.st); H.$$('#sgDetail .sg-track .chip').forEach(c => c.classList.toggle('on', c === b)); drawList(); };
   H.$('#sgClose').onclick = () => { H.stopLoop(); sel = null; H.$('#sgDetail').innerHTML = ''; drawList(); };
   H.$('#sgCh').onclick = e => { const c = e.target.closest('.chordcard'); if (!c) return; const fr = fretsOf(c.dataset.n); if (fr) H.strum(fr, 0, 'D', .4); };
   if (s.pd) H.$('#sgMel').onclick = () => { H.stopLoop(); const notes = parseMel(s.pd); const bt = 60 / Math.min(s.bpm, 100); let t = 0; notes.forEach((n, i) => { if (n.bar) return; const m = H.writtenToMidi(n.d, n.acc) - 12; H.pluck(m, t, .55, n.dur * bt + .2); const tt = t; setTimeout(() => { H.$$('[id^=mn]').forEach(e => { e.style.fill = ''; e.style.stroke = ''; }); H.$$('[id^=mt]').forEach(e => e.style.fill = ''); const e1 = H.$('#mn' + i); if (e1) { e1.style.fill = e1.getAttribute('fill') === 'none' ? 'none' : 'var(--acc)'; e1.style.stroke = 'var(--acc)'; } const e2 = H.$('#mt' + i); if (e2) e2.style.fill = 'var(--acc)'; }, tt * 1000); t += n.dur * bt; }); };
@@ -198,8 +212,8 @@ function showSong(i) {
 }
 function init(h) { H = h; sel = null;
   const chipSet = (id, key, num) => H.$(id).onclick = e => { const b = e.target.closest('.chip'); if (!b) return; filt[key] = num ? +b.dataset.v : b.dataset.v; H.$$(id + ' .chip').forEach(c => c.classList.toggle('on', c === b)); drawList(); };
-  chipSet('#sgL', 'l', 1); chipSet('#sgS', 's'); chipSet('#sgG', 'g');
-  filt = { l: 0, s: '', g: '', q: '' }; H.$('#sgQ').oninput = e => { filt.q = e.target.value.toLowerCase().trim(); drawList(); };
+  chipSet('#sgL', 'l', 1); chipSet('#sgS', 's'); chipSet('#sgG', 'g'); chipSet('#sgM', 'm');
+  filt = { l: 0, s: '', g: '', q: '', m: '' }; H.$('#sgQ').oninput = e => { filt.q = e.target.value.toLowerCase().trim(); drawList(); };
   H.$('#sgList').onclick = e => { const b = e.target.closest('[data-i]'); if (b) showSong(+b.dataset.i); };
   drawList();
 }

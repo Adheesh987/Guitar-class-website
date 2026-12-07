@@ -54,7 +54,7 @@ const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURICompo
 const examQ = s => (s.bd === 'Rockschool' ? 'Rockschool ' + (s.ty === 'Acoustic' ? 'Acoustic Guitar ' : 'Guitar ') + (s.g ? 'Grade ' + s.g : 'Debut') : 'Trinity ' + (s.ty === 'Classical' ? 'Classical Guitar ' : s.ty === 'Acoustic' ? 'Acoustic Guitar ' : 'Rock and Pop Guitar ') + (s.g ? 'Grade ' + s.g : 'Initial')) + ' ' + s.t;
 const songKey = s => [s.bd, s.ty, s.g, s.t].join('|');
 const songUrl = s => { const m = window.GTH_CONTENT && GTH_CONTENT.songVideos; const u = m && m[songKey(s)]; return u && /^https:\/\//.test(u) ? u : ''; };
-const TYC = { Electric: '#3a86ff', Acoustic: '#f26b1d', Classical: '#9b5de5' };
+const TYC = { Electric: '#3a86ff', Acoustic: '#c9a227', Classical: '#9b5de5' };
 let H, st = { bd: 'All', ty: 'All', g: 'All', q: '' };
 // YouTube teachers: the exam video button searches inside the chosen channel name
 const CHANNELS = ['Any channel', 'RSL Awards (official)', 'Horizon Music', 'Atomic', 'MusicGurus'];

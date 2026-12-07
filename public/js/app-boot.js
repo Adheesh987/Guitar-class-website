@@ -31,10 +31,13 @@ window.GTH = {
     await save({ kind, ref: String(ref).slice(0, 80), score, max_score: max });
     if (stars != null && /^[a-z0-9-]{3,30}$/.test(ref)) await sb.from('progress').upsert({ user_id: p.id, key: ref, stars: Math.max(0, Math.min(3, stars)), updated_at: new Date().toISOString() });
   },
+  // songs a student is learning: 1 learning, 2 can play it, 3 mastered, 0 = remove
+  async song(slug, stars) { const key = ('song-' + slug).slice(0, 30).replace(/-+$/, ''); if (!/^[a-z0-9-]{3,30}$/.test(key)) return; if (!stars) { await sb.from('progress').delete().eq('user_id', p.id).eq('key', key); return; } await sb.from('progress').upsert({ user_id: p.id, key, stars: Math.max(1, Math.min(3, stars)), updated_at: new Date().toISOString() }); },
   async game(name, stars, score, assignment) { if (assignment) return; await save({ kind: 'game', ref: String(name).slice(0, 80), score: Math.max(0, Math.min(3, stars | 0)), max_score: 3 }); },
 };
 
 // Looper recordings: MP3 files in the private "recordings" bucket, details in the recordings table.
+if (window.GAMIFY && p.role !== 'admin') GAMIFY.startPracticeTimer(sb);
 window.GTH.recordings = { where: 'your account',
   async list() { const { data, error } = await sb.from('recordings').select('id,title,bpm,beats,bars,seconds,bytes,tracks,teacher_note,created_at,updated_at').eq('user_id', p.id).order('updated_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
   async save(r) { const path = `${p.id}/${r.id}.mp3`; const up = await sb.storage.from('recordings').upload(path, r.blob, { upsert: true, contentType: 'audio/mpeg', cacheControl: '0' }); if (up.error) throw up.error;

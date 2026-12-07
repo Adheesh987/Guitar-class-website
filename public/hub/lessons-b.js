@@ -303,7 +303,7 @@ q:[['A 9th is an octave plus a...','2nd','3rd|5th|4th','9 = 8 + 1 more step.'],
 
 {t:'Odd time and irregular divisions',ic:'7/8',goal:'Count 5/4 and 7/8 and play quintuplets and duplets.',kid:'Wonky beats: count 1-2-3, 1-2!',b:[
 ['p','<b>Irregular</b> time signatures group beats unevenly. 5/4 = 3+2 (Take Five) or 2+3. 7/8 = 2+2+3, 3+2+2 or 2+3+2 (Money uses 7/4).'],
-['img','<svg viewBox="0 0 520 80" width="100%" style="max-width:560px">'+[2,2,3].reduce((a,n,gi)=>{let x=a.x;for(let i=0;i<n;i++){a.s+=`<rect x="${x+i*56}" y="20" width="50" height="40" rx="8" fill="${i===0?'#f26b1d':'#3a2418'}"/><text x="${x+i*56+25}" y="47" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${i===0?'1':i+1}</text>`;}a.x=x+n*56+16;return a;},{x:10,s:''}).s+'</svg>'],
+['img','<svg viewBox="0 0 520 80" width="100%" style="max-width:560px">'+[2,2,3].reduce((a,n,gi)=>{let x=a.x;for(let i=0;i<n;i++){a.s+=`<rect x="${x+i*56}" y="20" width="50" height="40" rx="8" fill="${i===0?'#c9a227':'#1b2540'}"/><text x="${x+i*56+25}" y="47" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${i===0?'1':i+1}</text>`;}a.x=x+n*56+16;return a;},{x:10,s:''}).s+'</svg>'],
 ['p','7/8 as 2+2+3: "1 2 1 2 1 2 3".'],
 ['p','<b>Irregular divisions</b>: duplets (2 in the time of 3) in compound time, quintuplets (5 in the time of 4), sextuplets (6 in the time of 4).'],
 ['try','bar','hard',{ts:[[5,4],[7,8]]}]],

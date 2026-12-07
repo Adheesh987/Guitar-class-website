@@ -81,7 +81,7 @@ function chord() {
   const rp = H.rootPc(root); const tones = ty[2].map(s => (rp + s) % 12); const names = H.chordNotes(root, ty);
   const lib = H.CHORDS.find(c => uni(c.n) === name);
   const sel = [-1, -1, -1, -1, -1, -1]; // index by string 0..5 (high e .. low E)
-  const draw = () => { H.$('#cFB').innerHTML = H.fretboard({ frets: lvl === 'easy' ? 5 : 12, minw: lvl === 'easy' ? 520 : 760, mark: (s, f) => sel[s] === f ? { l: H.SH[(H.OPEN[s] + f) % 12], c: '#f26b1d' } : null }); H.$('#cSel').innerHTML = sel.map((f, s) => `<span class="tag">${H.SNAME[s]}: ${f < 0 ? '×' : f}</span>`).reverse().join(' '); };
+  const draw = () => { H.$('#cFB').innerHTML = H.fretboard({ frets: lvl === 'easy' ? 5 : 12, minw: lvl === 'easy' ? 520 : 760, mark: (s, f) => sel[s] === f ? { l: H.SH[(H.OPEN[s] + f) % 12], c: '#c9a227' } : null }); H.$('#cSel').innerHTML = sel.map((f, s) => `<span class="tag">${H.SNAME[s]}: ${f < 0 ? '×' : f}</span>`).reverse().join(' '); };
   H.$('#pxBody').innerHTML = `<p class="lead">Build <b style="font-size:28px">${name}</b> on the fretboard.</p>
   <p class="adult">${name} contains <b>${names.join(' · ')}</b> (${ty[4]}). ${lvl === 'hard' ? 'Any voicing is fine as long as every chord tone is there (the 5th may be left out of 7th chords) and nothing else.' : 'Tap one spot per string. Tap fret 0 for an open string. Strings with nothing pressed count as not played (×).'}</p>
   ${H.kid('Tap a fret to put a finger there. Tap it again to lift it off. Then press Check.')}
@@ -243,7 +243,7 @@ function impro() {
   H.$('#pxBody').innerHTML = `<p class="lead"><b>${P.name}</b>: press Start, then tap notes on the fretboard to make up a solo. ${lvl === 'hard' ? 'The scale is hidden: listen and aim for chord tones!' : `Orange dots show the ${P.sname}.`}</p>${H.kid('Green = chord note (super safe). Orange = scale note (good for moving). Red = outside note (move it one fret!).')}
   <div class="row"><button class="btn" id="iGo">Start backing</button><span class="big" id="iCh" style="font-size:40px">${P.chords[0][0]}</span><span class="tag" style="background:var(--good)" id="iS0">Chord tones 0</span><span class="tag o" id="iS1">Scale notes 0</span><span class="tag" style="background:var(--bad)" id="iS2">Outside 0</span></div>
   <div class="fbwrap" id="iFB" style="margin-top:10px"></div>`;
-  H.$('#iFB').innerHTML = H.fretboard({ frets: 12, minw: 760, mark: lvl === 'hard' ? null : (s, f, m) => scalePcs.includes(m % 12) ? { l: H.SH[m % 12], c: m % 12 === P.root ? '#b3261e' : '#f26b1d' } : null });
+  H.$('#iFB').innerHTML = H.fretboard({ frets: 12, minw: 760, mark: lvl === 'hard' ? null : (s, f, m) => scalePcs.includes(m % 12) ? { l: H.SH[m % 12], c: m % 12 === P.root ? '#b3261e' : '#c9a227' } : null });
   H.$('#iGo').onclick = () => { if (H.loopKind() === 'impro') { H.stopLoop(); return; } const bt = () => 60 / 92;
     H.startLoop(bt, () => P.chords.length * 4, (stp, t) => { const ci = Math.floor(stp / 4); const w = t - H.ac().currentTime; if (stp % 4 === 0) { H.pluck(H.OPEN[5 - [...P.chords[ci][1]].findIndex(c => c !== 'x')] + parseInt([...P.chords[ci][1]].find(c => c !== 'x'), 36) - 0, w, .4); } if (stp % 2 === 0) H.strum(H.parseFrets(P.chords[ci][1]), w + (stp % 4 === 2 ? 0 : .02), 'D', .18); H.click(t, stp % 4 === 0); }, () => { H.$('#iGo').textContent = 'Start backing'; }, 'impro', st2 => { cur = Math.floor(st2 / 4); H.$('#iCh').textContent = P.chords[cur][0]; });
     H.$('#iGo').textContent = 'Stop'; };
@@ -267,7 +267,7 @@ function neck() {
   if (mode === 'octave') { task = `The orange dot is ${n0}. Find the same note one octave higher or lower.`; check = (ss, ff, m) => Math.abs(m - m0) === 12; }
   if (mode === 'fifth') { task = `The orange dot is ${n0}. Find a note a perfect 5th higher (the power chord partner).`; check = (ss, ff, m) => m - m0 === 7; }
   H.$('#pxBody').innerHTML = `<p class="lead">${task}</p>${H.kid(mode === 'note' ? 'Count up from the open string: remember B to C and E to F have no fret in between.' : mode === 'octave' ? 'Octave shapes: two strings over and two frets up (or three frets on the B string).' : 'A perfect 5th is the power chord shape: one string over, two frets up.')}<div class="fbwrap" id="kFB"></div><button class="btn g" id="kNew" style="margin-top:10px">New task</button>`;
-  H.$('#kFB').innerHTML = H.fretboard({ frets: maxF, minw: maxF === 5 ? 520 : 760, mark: mode === 'note' ? null : (ss, ff) => ss === s && ff === f ? { l: n0, c: '#f26b1d' } : null });
+  H.$('#kFB').innerHTML = H.fretboard({ frets: maxF, minw: maxF === 5 ? 520 : 760, mark: mode === 'note' ? null : (ss, ff) => ss === s && ff === f ? { l: n0, c: '#c9a227' } : null });
   H.$('#kNew').onclick = neck; let done = false;
   H.bindBoard(H.$('#kFB'), (ss, ff, m) => { if (done) return; const gotN = H.SH[m % 12];
     if (check(ss, ff, m)) { done = true; fb(true, mode === 'note' ? `${n0} is at fret ${f} on string ${s + 1}. ${f >= 12 ? '' : `It also appears 12 frets higher.`}` : mode === 'octave' ? `${gotN} is 12 semitones ${m > m0 ? 'above' : 'below'} the dot: same letter, double ${m > m0 ? '' : 'or half '}the frequency.` : `${gotN} is 7 semitones above ${n0}: a perfect 5th. Together they make ${n0}5.`); setTimeout(neck, 2200); return; }

@@ -43,7 +43,7 @@ const SV = {
  sfz:'',
 };
 const M = s => `<span class="mus">${s}</span>`;
-const T = (s,st='') => `<span style="font-family:'Baloo 2';font-weight:800;font-size:24px;${st}">${s}</span>`;
+const T = (s,st='') => `<span style="font-family:Fraunces;font-weight:800;font-size:24px;${st}">${s}</span>`;
 const TI = s => `<span style="font-family:Georgia,serif;font-weight:700;font-style:italic;font-size:22px">${s}</span>`;
 const DYN = s => `<span class="mus" style="font-size:36px">${s}</span>`;
 const p_='\u{1D18F}',m_='\u{1D190}',f_='\u{1D191}',s_='\u{1D18D}',z_='\u{1D18E}';

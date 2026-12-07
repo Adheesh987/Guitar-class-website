@@ -689,3 +689,123 @@ begin
 end $$;
 revoke all on function public.leaderboard() from public, anon;
 grant execute on function public.leaderboard() to authenticated;
+-- v7: XP, levels, streaks, practice time, upcoming lessons, weekly / monthly / all-time leaderboards.
+-- XP rules (the same everywhere, so the dashboard and the leaderboard always agree):
+--   class points from the teacher: 10 XP per point
+--   marks (weekly marks, class scores, Final Test): mark out of 10 x 10 XP (8/10 = 80 XP)
+--   practice: every finished lesson quiz, game or test gives 5 to 15 XP, at most 150 XP a day
+--   practice time in the app: 1 XP a minute, at most 60 XP a day
+
+create table if not exists public.practice_log (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day     date not null default (now() at time zone 'Asia/Singapore')::date,
+  minutes int  not null default 0 check (minutes between 0 and 240),
+  primary key (user_id, day)
+);
+alter table public.practice_log enable row level security;
+drop policy if exists "practice_log: read own or admin" on public.practice_log;
+create policy "practice_log: read own or admin" on public.practice_log for select to authenticated using (user_id = auth.uid() or public.is_admin());
+grant select on public.practice_log to authenticated;
+
+create or replace function public.log_practice(mins int)
+returns int language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'Asia/Singapore')::date; total int;
+begin
+  if auth.uid() is null or not public.is_active() then raise exception 'Please log in'; end if;
+  if mins is null or mins < 1 or mins > 10 then raise exception 'Bad minutes'; end if;
+  insert into public.practice_log (user_id, day, minutes) values (auth.uid(), d, mins)
+  on conflict (user_id, day) do update set minutes = least(240, public.practice_log.minutes + excluded.minutes)
+  returning minutes into total;
+  return total;
+end $$;
+revoke all on function public.log_practice(int) from public, anon;
+grant execute on function public.log_practice(int) to authenticated;
+
+create table if not exists public.lesson_slots (
+  id          bigint generated always as identity primary key,
+  student_id  uuid not null references public.profiles (id) on delete cascade,
+  starts_at   timestamptz not null,
+  minutes     int not null default 60 check (minutes between 10 and 240),
+  note        text not null default '' check (char_length(note) <= 200),
+  created_at  timestamptz not null default now()
+);
+create index if not exists lesson_slots_student_idx on public.lesson_slots (student_id, starts_at);
+alter table public.lesson_slots enable row level security;
+drop policy if exists "lesson_slots: read own or admin" on public.lesson_slots;
+create policy "lesson_slots: read own or admin" on public.lesson_slots for select to authenticated using (student_id = auth.uid() or public.is_admin());
+drop policy if exists "lesson_slots: admin writes" on public.lesson_slots;
+create policy "lesson_slots: admin writes" on public.lesson_slots for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.lesson_slots to authenticated;
+
+-- XP for one student since a given time (null = all time). Internal helper, not callable by users.
+create or replace function public.xp_parts(uid uuid, since timestamptz)
+returns table (award_xp bigint, mark_xp bigint, practice_xp bigint, time_xp bigint)
+language sql stable security definer set search_path = public as $$
+  select
+    coalesce((select sum(points) * 10 from public.points where student_id = uid and (since is null or created_at >= since)), 0)::bigint,
+    coalesce((select sum(round(score / max_score * 10)) * 10 from public.class_scores where student_id = uid and (since is null or created_at >= since)), 0)::bigint,
+    coalesce((select sum(d) from (select least(150, sum(5 + round(10.0 * score / max_score))) d from public.results
+       where user_id = uid and (since is null or created_at >= since) group by (created_at at time zone 'Asia/Singapore')::date) x), 0)::bigint,
+    coalesce((select sum(least(60, minutes)) from public.practice_log where user_id = uid and (since is null or day >= (since at time zone 'Asia/Singapore')::date)), 0)::bigint
+$$;
+revoke all on function public.xp_parts(uuid, timestamptz) from public, anon, authenticated;
+
+create or replace function public.period_start(period text) returns timestamptz
+language sql stable set search_path = public as $$
+  select case period
+    when 'week'  then (date_trunc('week',  now() at time zone 'Asia/Singapore')) at time zone 'Asia/Singapore'
+    when 'month' then (date_trunc('month', now() at time zone 'Asia/Singapore')) at time zone 'Asia/Singapore'
+    else null end
+$$;
+
+-- Days in a row with any practice (lesson, game, test, practice time or recording), counting today or yesterday.
+create or replace function public.streak_of(uid uuid) returns int
+language plpgsql stable security definer set search_path = public as $$
+declare d date := (now() at time zone 'Asia/Singapore')::date; n int := 0; days date[];
+begin
+  select array_agg(distinct x) into days from (
+    select (created_at at time zone 'Asia/Singapore')::date x from public.results where user_id = uid and created_at > now() - interval '400 days'
+    union select day from public.practice_log where user_id = uid and minutes > 0
+    union select (created_at at time zone 'Asia/Singapore')::date from public.recordings where user_id = uid) s;
+  if days is null then return 0; end if;
+  if not (d = any(days)) then d := d - 1; end if;
+  while d = any(days) loop n := n + 1; d := d - 1; end loop;
+  return n;
+end $$;
+revoke all on function public.streak_of(uuid) from public, anon, authenticated;
+
+create or replace function public.student_stats(p_uid uuid default null)
+returns table (xp bigint, award_xp bigint, mark_xp bigint, practice_xp bigint, time_xp bigint, xp_week bigint, xp_month bigint, streak int, minutes_week bigint, minutes_total bigint)
+language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := coalesce(p_uid, auth.uid()); a record; w record; m record;
+begin
+  if auth.uid() is null or not public.is_active() then raise exception 'Please log in'; end if;
+  if uid <> auth.uid() and not public.is_admin() then raise exception 'Not allowed'; end if;
+  select * into a from public.xp_parts(uid, null);
+  select * into w from public.xp_parts(uid, public.period_start('week'));
+  select * into m from public.xp_parts(uid, public.period_start('month'));
+  return query select a.award_xp + a.mark_xp + a.practice_xp + a.time_xp, a.award_xp, a.mark_xp, a.practice_xp, a.time_xp,
+    w.award_xp + w.mark_xp + w.practice_xp + w.time_xp, m.award_xp + m.mark_xp + m.practice_xp + m.time_xp, public.streak_of(uid),
+    coalesce((select sum(minutes) from public.practice_log where user_id = uid and day >= (public.period_start('week') at time zone 'Asia/Singapore')::date), 0)::bigint,
+    coalesce((select sum(minutes) from public.practice_log where user_id = uid), 0)::bigint;
+end $$;
+revoke all on function public.student_stats(uuid) from public, anon;
+grant execute on function public.student_stats(uuid) to authenticated;
+
+create or replace function public.leaderboard_xp(period text default 'all')
+returns table (rank bigint, display_name text, grade text, xp bigint, award_xp bigint, mark_xp bigint, practice_xp bigint, streak int, is_me boolean)
+language plpgsql stable security definer set search_path = public as $$
+declare since timestamptz := public.period_start(period);
+begin
+  if auth.uid() is null or not public.is_active() then raise exception 'Please log in'; end if;
+  if period not in ('week', 'month', 'all') then raise exception 'Bad period'; end if;
+  if not public.is_admin() and coalesce((public.setting('leaderboard_enabled'))::boolean, true) = false then return; end if;
+  return query
+    select rank() over (order by (x.award_xp + x.mark_xp + x.practice_xp + x.time_xp) desc), p.display_name, p.grade,
+      (x.award_xp + x.mark_xp + x.practice_xp + x.time_xp)::bigint, x.award_xp, x.mark_xp, (x.practice_xp + x.time_xp)::bigint, public.streak_of(p.id), p.id = auth.uid()
+    from public.profiles p cross join lateral public.xp_parts(p.id, since) x
+    where p.role = 'student' and p.approved and not p.banned
+    order by 4 desc, p.display_name;
+end $$;
+revoke all on function public.leaderboard_xp(text) from public, anon;
+grant execute on function public.leaderboard_xp(text) to authenticated;
