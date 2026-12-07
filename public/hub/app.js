@@ -183,6 +183,37 @@ function startLoop(stepDur, nSteps, onStep, onstop) {
   return loop;
 }
 
+
+/* ========== drum machine for the metronome ========== */
+// b = beats per bar, u = steps per beat. Steps: k kick, s snare, g ghost snare, h closed hat, o open hat, c clap, r rim, t tom
+const GROOVES = [
+  { id: 'click', n: '🔔 Click only (metronome)' },
+  { id: 'rock', n: '🤘 Rock beat', b: 4, u: 4, k: [0, 8, 10], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], kid: 'The classic. Boom (kick) on 1 and 3, crack (snare) on 2 and 4.' },
+  { id: 'pop', n: '🎤 Pop beat', b: 4, u: 4, k: [0, 6, 8], s: [4, 12], c: [12], h: [0, 2, 4, 6, 8, 10, 12, 14], kid: 'Bouncy radio beat. Great for strumming songs.' },
+  { id: 'funk', n: '🕺 Funk groove', b: 4, u: 4, k: [0, 3, 6, 10], s: [4, 12], g: [7, 9, 15], h: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], kid: 'Busy and dancy. Lock in with 16th note strums.' },
+  { id: 'hiphop', n: '🧢 Hip-hop', b: 4, u: 4, k: [0, 7, 10], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], o: [14], kid: 'Laid back and heavy. Nice for chord riffs.' },
+  { id: 'disco', n: '🪩 Disco', b: 4, u: 4, k: [0, 4, 8, 12], s: [4, 12], h: [0, 4, 8, 12], o: [2, 6, 10, 14], kid: 'Kick on every beat, open hi-hat in between.' },
+  { id: 'shuffle', n: '🎷 Blues shuffle', b: 4, u: 3, k: [0, 6], s: [3, 9], h: [0, 2, 3, 5, 6, 8, 9, 11], kid: 'Long-short swing feel. Perfect for 12-bar blues.' },
+  { id: 'reggae', n: '🌴 Reggae one drop', b: 4, u: 4, k: [8], r: [8], h: [0, 2, 4, 6, 8, 10, 12, 14], kid: 'Kick and rim only on beat 3. Strum on the "&".' },
+  { id: 'bossa', n: '🌊 Bossa nova', b: 4, u: 4, k: [0, 6, 8, 14], r: [0, 6, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], kid: 'Soft Latin groove for jazzy chords.' },
+  { id: 'metal', n: '🔥 Metal double kick', b: 4, u: 4, k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], s: [4, 12], h: [0, 4, 8, 12], kid: 'Fast double kick. Try power chords and palm muting.' },
+  { id: 'waltz', n: '💃 Waltz 3/4', b: 3, u: 2, k: [0], s: [2, 4], h: [0, 1, 2, 3, 4, 5], kid: '3 beats in a bar: BOOM chick chick.' },
+  { id: 'six8', n: '🌙 6/8 slow ballad', b: 6, u: 1, k: [0], s: [3], h: [0, 1, 2, 3, 4, 5], kid: 'Count 6 in each bar. Feels like rocking a boat.' },
+];
+let DN = null; function drumNoise() { const a = ac(); if (!DN || DN.sampleRate !== a.sampleRate) { DN = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = DN.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return DN; }
+function drumHit(kind, t, vol = 1) { const a = ac(); if (!a) return; const out = a.createGain(); out.gain.value = vol; out.connect(a.destination);
+  const env = (node, peak, dec) => { const g = a.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.001, t + dec); node.connect(g).connect(out); return g; };
+  const noise = (type, f, peak, dec, q = 1) => { const n = a.createBufferSource(); n.buffer = drumNoise(); const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; n.connect(fl); env(fl, peak, dec); n.start(t); n.stop(t + dec + .02); };
+  const osc = (f0, f1, peak, dec, type = 'sine') => { const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dec * .8); env(o, peak, dec); o.start(t); o.stop(t + dec + .02); };
+  if (kind === 'k') osc(150, 45, .9, .32);
+  else if (kind === 's') { noise('highpass', 1500, .5, .17); osc(220, 160, .35, .1, 'triangle'); }
+  else if (kind === 'g') noise('highpass', 1800, .12, .07);
+  else if (kind === 'h') noise('highpass', 7500, .22, .045);
+  else if (kind === 'o') noise('highpass', 6500, .2, .28);
+  else if (kind === 'c') { [0, .012, .024].forEach(d => { const n = a.createBufferSource(); n.buffer = drumNoise(); const fl = a.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1500; n.connect(fl); const g = a.createGain(); g.gain.setValueAtTime(.4, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + .09); fl.connect(g).connect(out); n.start(t + d); n.stop(t + d + .12); }); }
+  else if (kind === 'r') { osc(1700, 1500, .25, .04, 'square'); noise('bandpass', 2500, .2, .04, 3); }
+  else if (kind === 't1' || kind === 't2' || kind === 't3') osc({ t1: 260, t2: 190, t3: 130 }[kind], { t1: 180, t2: 130, t3: 90 }[kind], .7, .25);
+}
 /* ========== common UI ========== */
 const kid = k => `<div class="kid">${k}</div>`;
 const card = (t, d, k, extra = '') => `<div class="card"><h4>${t}</h4><p class="adult">${d}</p>${k ? kid(k) : ''}${extra}</div>`;
@@ -257,7 +288,7 @@ function startInit() {
 /* --- 2 Tuning and fretboard --- */
 add('tuning', 'Tuning and fretboard', () => `<h2>Strings, tuning and the fretboard</h2>
 <p class="lead">Standard tuning from thickest to thinnest: E A D G B E. Use the tuner with your microphone, or tap a string to hear its note and tune by ear.</p>
-${window.TUNER ? TUNER.html() : ''}
+${window.TUNER ? '<p class="note">The tuner is also at the very top of every page.</p>' + TUNER.html() : ''}
 <div class="card w"><h3>Reference notes</h3><div class="row" id="refTones">${[5,4,3,2,1,0].map(i => `<button class="btn" style="background:${SCOLHEX[i]};min-width:84px" data-i="${i}">${6 - (5 - i) - 0 === 0 ? '' : ''}${SNAME[i]} <small>(string ${i + 1})</small></button>`).join('')}</div>
 <p class="note">Mnemonic low to high: <b>E</b>ddie <b>A</b>te <b>D</b>ynamite, <b>G</b>ood <b>B</b>ye <b>E</b>ddie. High to low: <b>E</b>very <b>B</b>oy <b>G</b>ets <b>D</b>inner <b>A</b>t <b>E</b>ight.</p></div>
 <div class="g2" style="margin-top:16px">
@@ -272,7 +303,7 @@ ${card('Concert pitch','Standard tuning uses A = 440 Hz. The open A string is 11
 <div class="fbwrap" id="findFB" style="margin-top:10px"></div><p id="findMsg" class="muted"></p></div>
 <h3 class="sec">Alternate tunings</h3><div class="card w"><table class="stack"><thead><tr><th>Tuning</th><th>Notes (low to high)</th><th>Used for</th><th></th></tr></thead><tbody>${TUNINGS.map((t, i) => `<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td>${t[2]}</td><td><button class="btn sm g" data-tun="${i}">Hear</button></td></tr>`).join('')}</tbody></table></div>`);
 function tuningInit() {
-  if (window.TUNER) TUNER.init(document, H);
+  if (window.TUNER) TUNER.init($('#main'), H);
   $('#refTones').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const m = OPEN[+b.dataset.i]; [0, .9, 1.8].forEach(t => pluck(m, t, .6)); });
   const tm = { 'E':4,'A':9,'D':2,'G':7,'B':11,'C':0,'F':5,'E♭':3,'A♭':8,'D♭':1,'G♭':6,'B♭':10,'F♯':6,'G♯':8 };
   $$('[data-tun]').forEach(b => b.onclick = () => { const notes = TUNINGS[+b.dataset.tun][1].split(' '); let prev = 34; notes.forEach((n, i) => { const pc = tm[n]; let m = prev + 1; while (m % 12 !== pc) m++; if (i === 0) { m = 40 + ((pc - 4 + 12) % 12); if (m > 42) m -= 12; if (n === 'B' && notes.length > 6) m = 35; } prev = m; pluck(m, i * .28, .5); }); });
@@ -351,7 +382,7 @@ function symbolsInit() {
 const STRUMS = [
 ['All downs (crotchets)','D-D-D-D-','Debut'],['Down-up quavers','DUDUDUDU','Grade 1'],['Campfire / "Old Faithful"','D-DU-UDU','Grade 1'],['Pop push','D-DU-U-U','Grade 2'],['Rock eighths','DDDDDDDD','Grade 1'],['Reggae / ska off-beat chop','-x-x-x-x','Grade 2'],['Funk 16ths feel','DxDUxUDU','Grade 4'],['Waltz 3/4','D-DUDU','Grade 1'],['6/8 ballad','D-UD-U','Grade 3']];
 add('rhythm', 'Rhythm', () => `<h2>Rhythm</h2><p class="lead">Note lengths, time signatures and a metronome. Tap Hear on any note value.</p>
-<div class="card w"><h3>Note values</h3><p class="note">US names first, UK names second. Tap "Hear" to hear one bar at 80 BPM.</p><div class="scroll" data-keep><table class="stack"><thead><tr><th>Name (US)</th><th>Name (UK)</th><th>Note</th><th>Rest</th><th>Beats in 4/4</th><th>Say it</th><th></th></tr></thead><tbody>
+<div class="card w"><h3>Note values</h3><p class="note">Debut to Grade 3 use the US names (quarter note). The UK names (crotchet) are learnt from Grade 4. Tap "Hear" to hear one bar at 80 BPM.</p><div class="scroll" data-keep><table class="stack"><thead><tr><th>Name</th><th>UK name (Grade 4+)</th><th>Note</th><th>Rest</th><th>Beats in 4/4</th><th>Say it</th><th></th></tr></thead><tbody>
 ${RHYTHM.map((r, i) => `<tr><td><b>${r[1]}</b></td><td>${r[0]}</td><td class="mus sym">${r[2]}</td><td class="mus sym">${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td><button class="btn sm g" data-rv="${i}">Hear</button></td></tr>`).join('')}</tbody></table></div>
 ${kid('One whole note = 2 half notes = 4 quarter notes = 8 eighth notes = 16 sixteenth notes. Like a pizza cut into smaller and smaller slices!')}</div>
 <div class="g2" style="margin-top:16px">
@@ -365,22 +396,40 @@ ${card('Tempo markings','Largo (40 to 60 BPM), Adagio (66 to 76), Andante (76 to
 <div style="flex:1 1 240px"><label for="mRange">Tempo (BPM)</label><input type="range" id="mRange" min="20" max="1200" value="80"><div class="row" style="margin-top:6px;gap:6px"><button class="btn sm g" data-mb="-10">-10</button><button class="btn sm g" data-mb="-1">-1</button><input type="number" id="mNum" min="20" max="1200" value="80" style="width:90px"><button class="btn sm g" data-mb="1">+1</button><button class="btn sm g" data-mb="10">+10</button></div></div>
 <div><label for="mBeats">Beats per bar</label><br><select id="mBeats">${[2,3,4,5,6,7].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
 <button class="btn" id="mGo">Start</button><button class="btn g" id="mTap">Tap tempo</button></div>
+<div class="drumbox"><div class="row" style="gap:12px;align-items:flex-end"><div style="flex:1 1 220px"><label for="mGroove"><b>🥁 Drum beat to practise with</b></label><select id="mGroove">${GROOVES.map(g => `<option value="${g.id}">${g.n}</option>`).join('')}</select></div>
+<label class="row" style="gap:6px"><input type="checkbox" id="mFill" checked> Drum fill every 4 bars</label><label class="row" style="gap:6px"><input type="checkbox" id="mClk"> Click on top</label><div><label for="mVol">Drum volume</label><input type="range" id="mVol" min="0" max="100" value="80"></div></div>
+<div class="chips" id="mSpeed" style="margin-top:8px"><span class="note" style="align-self:center">Speed:</span>${[['🐢 Slow', 60], ['🚶 Walk', 80], ['🏃 Jog', 100], ['🚴 Fast', 120], ['🚀 Super fast', 150]].map(x => `<button class="chip" data-sp="${x[1]}">${x[0]} ${x[1]}</button>`).join('')}</div>
+<p class="note" id="mKid">Pick a drum beat, then press Start. Use the tempo slider or the speed buttons to make it slower or faster.</p></div>
 <div class="row" id="mDots" style="margin-top:12px"></div></div>
 `);
 function tempoName(b) { return b < 60 ? 'Largo' : b < 66 ? 'Larghetto' : b < 76 ? 'Adagio' : b < 108 ? 'Andante' : b < 120 ? 'Moderato' : b < 156 ? 'Allegro' : b < 176 ? 'Vivace' : b < 200 ? 'Presto' : b <= 240 ? 'Prestissimo' : 'Super fast (subdivision practice)'; }
 function rhythmInit() {
   $$('[data-rv]').forEach(b => b.onclick = () => { const r = RHYTHM[+b.dataset.rv]; const bt = 60 / 80; let t = 0; for (let i = 0; i < 4; i++) click(ac().currentTime + i * bt + .05, i === 0); while (t < 4 - 1e-6) { tone(392, t + .05, r[4] * bt * .92); t += r[4]; } });
   let bpm = 80, taps = [];
-  const upd = () => { $('#mBpm').textContent = bpm; $('#mName').textContent = tempoName(bpm); $('#mRange').value = bpm; $('#mNum').value = bpm; };
+  const upd = () => { $('#mBpm').textContent = bpm; $('#mName').textContent = (bpm < 70 ? 'Slow' : bpm < 100 ? 'Walking speed' : bpm < 130 ? 'Medium fast' : bpm < 180 ? 'Fast' : 'Super fast') + ' · ' + tempoName(bpm); $('#mRange').value = bpm; $('#mNum').value = bpm; };
   const setB = v => { bpm = Math.max(20, Math.min(1200, Math.round(+v || 80))); upd(); };
   $$('[data-mb]').forEach(b => b.onclick = () => setB(bpm + +b.dataset.mb)); $('#mNum').onchange = e => setB(e.target.value);
   const dots = () => { const n = +$('#mBeats').value; $('#mDots').innerHTML = Array.from({ length: n }, (_, i) => `<span style="width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:800" data-b="${i}">${i + 1}</span>`).join(''); };
   dots(); $('#mBeats').onchange = () => { dots(); if (loop && loop.kind === 'met') { stopLoop(); $('#mGo').click(); } };
   $('#mRange').oninput = e => { bpm = +e.target.value; upd(); };
   $('#mTap').onclick = () => { const n = performance.now(); taps = taps.filter(t => n - t < 2500); taps.push(n); if (taps.length > 1) { const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); bpm = Math.max(20, Math.min(1200, Math.round(60000 / avg))); upd(); } };
-  $('#mGo').onclick = () => { if (loop && loop.kind === 'met') { stopLoop(); return; } const n = () => +$('#mBeats').value;
-    const l = startLoop(() => 60 / bpm, n, (st, t) => click(t, st === 0), () => { $('#mGo').textContent = 'Start'; $$('#mDots span').forEach(d => d.style.background = ''); });
-    l.kind = 'met'; l.vis = st => $$('#mDots span').forEach((d, i) => { d.style.background = i === st ? (st === 0 ? '#f26b1d' : 'var(--acc2)') : ''; }); $('#mGo').textContent = 'Stop'; };
+  const G = () => GROOVES.find(g => g.id === $('#mGroove').value) || GROOVES[0];
+  $('#mGroove').onchange = () => { const g = G(); if (g.b) { $('#mBeats').value = g.b; } $('#mBeats').disabled = !!g.b; $('#mKid').textContent = g.kid || 'Plain click. Beat 1 is higher so you can hear where the bar starts.'; dots(); if (loop && loop.kind === 'met') { stopLoop(); $('#mGo').click(); } };
+  $('#mSpeed').onclick = e => { const b = e.target.closest('[data-sp]'); if (b) setB(+b.dataset.sp); };
+  $('#mGo').onclick = () => { if (loop && loop.kind === 'met') { stopLoop(); return; } const g = G();
+    if (!g.b) { const n = () => +$('#mBeats').value;
+      const l = startLoop(() => 60 / bpm, n, (st, t) => click(t, st === 0), () => { $('#mGo').textContent = 'Start'; $$('#mDots span').forEach(d => d.style.background = ''); });
+      l.kind = 'met'; l.vis = st => $$('#mDots span').forEach((d, i) => { d.style.background = i === st ? (st === 0 ? '#f26b1d' : 'var(--acc2)') : ''; }); $('#mGo').textContent = 'Stop'; return; }
+    const steps = g.b * g.u; let bar = 0; const has = (k, i) => (g[k] || []).includes(i);
+    const l = startLoop(() => 60 / bpm / g.u, () => steps, (st, t) => { if (st === 0) bar++; const v = +$('#mVol').value / 100; if (v <= 0 && !$('#mClk').checked) return;
+      const fillZone = $('#mFill').checked && bar % 4 === 3 && st >= steps - g.u * (g.b >= 4 ? 1 : 1) && bpm <= 200;
+      if ($('#mClk').checked && st % g.u === 0) click(t, st === 0);
+      if (fillZone) { const j = st - (steps - g.u); const tt = ['t1', 't1', 't2', 't3', 't3', 't3'][Math.min(5, Math.floor(j * 4 / g.u))]; drumHit(tt, t, v); if (j === 0) drumHit('k', t, v); return; }
+      if (st === 0 && bar % 4 === 0 && bar > 0 && $('#mFill').checked) drumHit('o', t, v * 1.2);
+      ['k', 's', 'g', 'h', 'o', 'c', 'r'].forEach(k => has(k, st) && drumHit(k, t, v)); },
+      () => { $('#mGo').textContent = 'Start'; $$('#mDots span').forEach(d => d.style.background = ''); });
+    // bar counter must start at 0 on the first step
+    bar = -1; l.kind = 'met'; l.vis = st => { if (st % g.u) return; const b = st / g.u; $$('#mDots span').forEach((d, i) => { d.style.background = i === b ? (b === 0 ? '#f26b1d' : 'var(--acc2)') : ''; }); }; $('#mGo').textContent = 'Stop'; };
 }
 
 /* --- 6 Chords --- */
@@ -796,9 +845,9 @@ const NAME_MAP = { demisemiquaver: ['32nd note', '32nd'], semiquaver: ['sixteent
 const NAME_RE = /\b(dotted )?(demisemiquaver|semiquaver|semibreve|crotchet|minim|quaver)(s?)(\s+rests?)?\b/gi;
 const NM_SET = (window.GTH_CONTENT && GTH_CONTENT.settings) || {};
 window.GTH_NAMES = NM_SET.note_names_locked || (() => { try { return localStorage.getItem('gth-names'); } catch (e) { return null; } })() || NM_SET.note_names || 'us';
-function swapNames(txt) { const mode = window.GTH_NAMES; NAME_RE.lastIndex = 0; if (mode === 'uk' || !NAME_RE.test(txt)) return txt; NAME_RE.lastIndex = 0;
+function swapNames(txt, mode = window.GTH_NAMES) { NAME_RE.lastIndex = 0; if (mode === 'uk' || !NAME_RE.test(txt)) return txt; NAME_RE.lastIndex = 0;
   return txt.replace(NAME_RE, (m, dot, w, pl, rest, off, str) => { if (str[off - 1] === '(') return m; const e = NAME_MAP[w.toLowerCase()]; let r = (dot ? 'dotted ' : '') + (rest ? e[1] + rest.replace(/^\s+/, ' ') : e[0] + (pl ? 's' : '')); if (/^[A-Z]/.test(m)) r = r[0].toUpperCase() + r.slice(1); if (mode === 'both') r += ' (' + m.trim().toLowerCase() + ')'; return r; }).replace(/\b([Aa]) (eighth)\b/g, '$1n $2'); }
-function applyNames(root) { if (!root || window.GTH_NAMES === 'uk') return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('[data-keep],script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); const list = []; while (w.nextNode()) list.push(w.currentNode); list.forEach(n => { const v = swapNames(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }); }
+function applyNames(root) { if (!root) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('[data-keep],script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); const list = []; while (w.nextNode()) list.push(w.currentNode); list.forEach(n => { const host = n.parentElement && n.parentElement.closest('[data-names]'); const v = swapNames(n.nodeValue, host ? host.dataset.names : window.GTH_NAMES); if (v !== n.nodeValue) n.nodeValue = v; }); }
 { let pend = 0; const roots = new Set(); const mo = new MutationObserver(ms => { ms.forEach(m => roots.add(m.target)); if (pend) return; pend = requestAnimationFrame(() => { pend = 0; const list = [...roots]; roots.clear(); list.filter(r => r.isConnected && !list.some(o => o !== r && o.contains(r))).forEach(applyNames); }); }); mo.observe(document.body, { childList: true, subtree: true }); applyNames($('#main')); }
 { const box = document.querySelector('.toolbtns'); if (box && !NM_SET.note_names_locked) { const LAB = { us: '♩ Quarter note', uk: '♩ Crotchet', both: '♩ Both names' }; const b = document.createElement('button'); b.className = 'namebtn'; b.title = 'Switch note names: US (quarter note), UK (crotchet) or both'; b.textContent = LAB[window.GTH_NAMES] || LAB.us; b.onclick = () => { const order = ['us', 'uk', 'both']; window.GTH_NAMES = order[(order.indexOf(window.GTH_NAMES) + 1) % 3]; try { localStorage.setItem('gth-names', window.GTH_NAMES); } catch (e) {} b.textContent = LAB[window.GTH_NAMES]; route(); }; box.appendChild(b); } }
 
@@ -807,7 +856,7 @@ $('#chapNav').innerHTML = GROUPS.map(g => `<a href="#${g.items[0][0]}" data-g="$
 let curId = '';
 function route() {
   const id = (location.hash || '').slice(1); curId = id; const ch = CH.find(c => c.id === (id === 'practice' ? 'quiz' : id === 'rhythm-met' ? 'rhythm' : id)) || (id.startsWith('course') ? CH.find(c => c.id === 'course') : null) || CH[0];
-  stopLoop(); window.TUNER && TUNER.stop(); window.LOOPER && LOOPER.stop(); const grp = groupOf(ch.id);
+  stopLoop(); window.LOOPER && LOOPER.stop(); const grp = groupOf(ch.id);
   $('#main').innerHTML = `<div class="hub-grid">${sideNav(ch.id)}<div class="hub-body"><div class="crumbs"><span>${grp.ic} ${grp.name}</span>${grp.items.length > 1 ? ' › <b>' + subName(ch.id) + '</b>' : ''}</div>${subTabs(ch.id)}<div class="hub-page">${ch.render()}</div></div></div>`;
   try { INITS[ch.id] && INITS[ch.id](); } catch (e) { console.error(e); }
   $$('#chapNav a').forEach(a => { const on = a.dataset.g === grp.id; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
@@ -816,7 +865,6 @@ function route() {
 addEventListener('hashchange', route);
 
 /* ========== hero ========== */
-$('#heroFB').innerHTML = fretboard({ frets: 15, all: true, numCol: '#c7b29b', minw: 900 }); bindBoard($('#heroFB'));
-{ const box = document.querySelector('.toolbtns'); if (box) { document.body.classList.add('hero-folded'); const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'fbbtn'; const lab = () => fb.textContent = document.body.classList.contains('hero-folded') ? '🎸 Show fretboard' : '🎸 Hide fretboard'; lab(); fb.onclick = () => { document.body.classList.toggle('hero-folded'); lab(); }; box.appendChild(fb); } }
+if (window.TUNER && $('#heroTuner')) { $('#heroTuner').innerHTML = TUNER.html({ compact: true }); TUNER.init($('#heroTuner'), H); }
 route();
 }

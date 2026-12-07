@@ -23,7 +23,8 @@ const B = [
  ['Rockschool', 'Electric', 'Guitar 2018', 8, '', 'Die To Live|Steve Vai;Spanish Joint|D\'Angelo;Kid Charlemagne|Steely Dan;Native Sons|Snarky Puppy;Cry Me A River (Live)|Justin Timberlake;Country Boy|Albert Lee;Meet Darth Ear|RO;Mind The Gaps|RO;Lead Sheet|RO;Freightshaker|RO;Nosso Samba|RO;Dark Matter|RO'],
  ['Rockschool', 'Acoustic', 'Acoustic 2019', 1, 'https://www.rslawards.com/products/acoustic-guitar-grade-1/', 'Come As You Are|Nirvana'],
  ['Rockschool', 'Acoustic', 'Acoustic 2019', 2, 'https://www.rslawards.com/learn-acoustic-guitar', 'Shallow|Lady Gaga & Bradley Cooper'],
- ['Rockschool', 'Acoustic', 'Acoustic 2019', 5, 'https://www.rslawards.com/learn-acoustic-guitar', 'Blackbird|The Beatles'],
+ ['Rockschool', 'Acoustic', 'Acoustic 2019', 3, 'https://www.rslawards.com/products/acoustic-guitar-grade-3/', 'Landslide|Dixie Chicks;Wild Wood|Paul Weller;High Horse|Kacey Musgraves'],
+ ['Rockschool', 'Acoustic', 'Acoustic 2019', 5, 'https://www.rslawards.com/learn-acoustic-guitar', 'Blackbird|The Beatles;Fire and Rain|James Taylor'],
  ['Trinity', 'Electric', 'Rock & Pop 2018', 1, 'https://trinityrock.trinitycollege.com/instruments/guitar/grade1', 'Mr Tambourine Man|Bob Dylan;Jerk It Out|Caesars;Love Is The Drug|Roxy Music;I Can\'t Explain|The Who;Oh Yeah|The Subways;Ready To Start|Arcade Fire;September Gurls|Big Star;Sixteen Saltines|Jack White'],
  ['Trinity', 'Electric', 'Rock & Pop 2018', 2, 'https://trinityrock.trinitycollege.com/instruments/guitar/grade2', 'Brass in Pocket|The Pretenders;Knock On Wood|Eddie Floyd;Summer Of \'69|Bryan Adams;Sweet Jane|The Velvet Underground;Twist And Shout|The Beatles;Ziggy Stardust|David Bowie'],
  ['Trinity', 'Electric', 'Rock & Pop 2018', 3, 'https://trinityrock.trinitycollege.com/instruments/guitar/grade3', 'Black Night|Deep Purple;Don\'t Wanna Fight|Alabama Shakes'],
@@ -55,11 +56,16 @@ const songKey = s => [s.bd, s.ty, s.g, s.t].join('|');
 const songUrl = s => { const m = window.GTH_CONTENT && GTH_CONTENT.songVideos; const u = m && m[songKey(s)]; return u && /^https:\/\//.test(u) ? u : ''; };
 const TYC = { Electric: '#3a86ff', Acoustic: '#f26b1d', Classical: '#9b5de5' };
 let H, st = { bd: 'All', ty: 'All', g: 'All', q: '' };
+// YouTube teachers: the exam video button searches inside the chosen channel name
+const CHANNELS = ['Any channel', 'RSL Awards (official)', 'Horizon Music', 'Atomic', 'MusicGurus'];
+let chan = (() => { try { return localStorage.getItem('gth-yt-chan') || 'Any channel'; } catch (e) { return 'Any channel'; } })();
+const chanQ = () => chan === 'Any channel' ? '' : ' ' + chan.replace(' (official)', '');
 function render(h) { H = h; const chips = (k, arr) => `<div class="chips" data-f="${k}">${arr.map(v => `<button class="chip ${st[k] === v ? 'on' : ''}" data-v="${v}">${v === 'All' ? 'All' : k === 'g' ? GL(+v).replace('Debut / Initial', 'Debut') : v}</button>`).join('')}</div>`;
   return `<h2>Exam songs: Rockschool and Trinity</h2>
 <p class="lead">Every graded song by board, guitar type and grade. Tap <b>Exam video</b> to watch exam-style play-throughs, or <b>Original</b> to hear the artist's version.</p>
 <div class="kid">Pick your grade and your guitar. Then watch a video and learn the song for your exam!</div>
 <div class="card w es-filters"><div><b>Board</b>${chips('bd', ['All', 'Rockschool', 'Trinity'])}</div><div><b>Guitar</b>${chips('ty', ['All', 'Electric', 'Acoustic', 'Classical'])}</div><div><b>Grade</b>${chips('g', ['All', '0', '1', '2', '3', '4', '5', '6', '7', '8'])}</div>
+<div style="margin-top:8px"><b>Video teacher</b> <span class="note">Exam video buttons search this YouTube channel first.</span><div class="chips" id="esCh">${CHANNELS.concat(CHANNELS.includes(chan) ? [] : [chan]).map(c => `<button class="chip ${c === chan ? 'on' : ''}" data-c="${H.esc(c)}">${H.esc(c)}</button>`).join('')}<button class="chip" data-c="+">+ Other channel</button></div></div>
 <label style="display:block;margin-top:8px">Search <input id="esQ" type="search" placeholder="Song or artist" value="${H.esc(st.q)}" style="width:min(320px,100%)"></label></div>
 <div id="esList"></div>
 <p class="note">Rockschool lets students use either the 2024 or the 2018 guitar book. Rockschool Originals are written by Rockschool, so they only have exam videos. Video links open a YouTube search, so they always show the latest uploads. Check each board's official list (linked in every grade) before booking an exam, as lists get updated.</p>`; }
@@ -68,9 +74,12 @@ function draw() { const q = st.q.toLowerCase(); const list = SONGS.filter(s => (
   const keys = Object.keys(groups).sort((a, b) => { const A = a.split('|'), Bk = b.split('|'); return +A[0] - +Bk[0] || A[1].localeCompare(Bk[1]) || ['Electric', 'Acoustic', 'Classical'].indexOf(A[2]) - ['Electric', 'Acoustic', 'Classical'].indexOf(Bk[2]) || Bk[3].localeCompare(A[3]); });
   H.$('#esList').innerHTML = keys.length ? `<p class="muted">${list.length} songs</p>` + keys.map(k => { const [g, bd, ty, bk] = k.split('|'); const url = groups[k][0].url;
     return `<div class="card w es-group"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${GL(+g)} <span class="tag" style="background:${TYC[ty]};color:#fff">${ty}</span> <span class="tag o">${bd} ${H.esc(bk)}</span></h3>${url ? `<a class="btn sm g" href="${url}" target="_blank" rel="noopener">Official list</a>` : ''}</div>
-    <div class="es-grid">${groups[k].map(s => `<div class="es-song"><div><b>${H.esc(s.t)}</b><div class="muted">${H.esc(s.a)}</div></div><div class="row" style="gap:6px"><a class="btn sm" href="${H.esc(songUrl(s) || yt(examQ(s)))}" target="_blank" rel="noopener">▶ ${songUrl(s) ? 'Watch video' : 'Exam video'}</a>${s.ro ? '' : `<a class="btn sm g" href="${yt((s.a ? s.a + ' ' : '') + s.t + (s.ty === 'Classical' ? ' classical guitar' : ''))}" target="_blank" rel="noopener">${s.ty === 'Classical' ? 'Performance' : 'Original'}</a>`}</div></div>`).join('')}</div>
+    <div class="es-grid">${groups[k].map(s => `<div class="es-song"><div><b>${H.esc(s.t)}</b><div class="muted">${H.esc(s.a)}</div></div><div class="row" style="gap:6px"><a class="btn sm" href="${H.esc(songUrl(s) || yt(examQ(s) + chanQ()))}" target="_blank" rel="noopener">▶ ${songUrl(s) ? 'Watch video' : 'Exam video'}</a>${s.ro ? '' : `<a class="btn sm g" href="${yt((s.a ? s.a + ' ' : '') + s.t + (s.ty === 'Classical' ? ' classical guitar' : ''))}" target="_blank" rel="noopener">${s.ty === 'Classical' ? 'Performance' : 'Original'}</a>`}</div></div>`).join('')}</div>
     ${groups[k].length < 6 && url && bd === 'Trinity' && ty === 'Electric' ? '<p class="note">More songs for this grade are on the official list.</p>' : ''}${bd === 'Rockschool' && ty === 'Acoustic' ? '<p class="note">Sample song. See the official page for the full grade list.</p>' : ''}</div>`; }).join('') : '<div class="card w">No songs match. Try another filter.</div>'; }
 function init(h) { H = h; H.$$('.es-filters [data-f]').forEach(c => c.onclick = e => { const b = e.target.closest('button'); if (!b) return; st[c.dataset.f] = b.dataset.v; c.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
-  H.$('#esQ').oninput = e => { st.q = e.target.value; draw(); }; draw(); }
+  H.$('#esQ').oninput = e => { st.q = e.target.value; draw(); };
+  H.$('#esCh').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; let c = b.dataset.c; if (c === '+') { const box = H.$('#esCh'); if (box.querySelector('input')) return; box.insertAdjacentHTML('beforeend', '<input id="esChIn" maxlength="40" placeholder="Channel name, then Enter" style="width:220px">'); const i = H.$('#esChIn'); i.focus(); i.onkeydown = ev => { if (ev.key === 'Enter' && i.value.trim()) { chan = i.value.trim(); try { localStorage.setItem('gth-yt-chan', chan); } catch (x) {} H.$('#main').innerHTML = render(H); init(H); } }; return; }
+    chan = c; try { localStorage.setItem('gth-yt-chan', chan); } catch (x) {} H.$$('#esCh [data-c]').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  draw(); }
 return { render, init, SONGS, songKey };
 })();

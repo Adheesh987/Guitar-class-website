@@ -75,7 +75,7 @@ async function requireUser(opts = {}) {
   if (!p) { await sb.auth.signOut(); location.replace('login.html'); return new Promise(() => {}); }
   if (p.banned) { blockPage('Your account has been paused. Please speak to ' + (C.TEACHER_NAME || 'your teacher') + '.'); return new Promise(() => {}); }
   { let S = {}; try { S = await settings(); } catch (e) {}
-    if (S.require_twostep !== false) { const { data: al } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (!al || al.currentLevel !== 'aal2') { twoStepGate(p); return new Promise(() => {}); } } }
+    if (S.require_twostep === true || S.require_twostep === 'true') { const { data: al } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (!al || al.currentLevel !== 'aal2') { twoStepGate(p); return new Promise(() => {}); } } }
   if (!p.approved) { blockPage('Thanks for signing up! ' + (C.TEACHER_NAME || 'Your teacher') + ' will see your request and needs to press Accept. You can use everything as soon as that happens, so check back soon or ask in your next lesson.'); return new Promise(() => {}); }
   if (opts.admin && p.role !== 'admin') { location.replace('app.html'); return new Promise(() => {}); }
   sb.rpc('touch_last_seen').then(() => {}, () => {});
@@ -120,7 +120,7 @@ const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20
 /* Renders the top bar. active = page key, p = profile (or null when logged out). */
 function header(active, p) {
   const h = document.createElement('header'); h.className = 'site-header';
-  const links = p ? [['app', 'app.html', 'Learn'], ['leaderboard', 'leaderboard.html', 'Leaderboard'], ['account', 'account.html', 'My account']].concat(p.role === 'admin' ? [['points', 'points.html', 'Points and scores'], ['admin', 'admin.html', 'Admin']] : [])
+  const links = p ? [['app', 'app.html', 'Learn'], ['leaderboard', 'leaderboard.html', 'Leaderboard'], ['account', 'account.html', 'My account']].concat(p.role === 'admin' ? [['points', 'points.html', 'Give points & marks'], ['admin', 'admin.html', 'Admin']] : [])
     : [['home', 'index.html', 'Home'], ['login', 'login.html', 'Log in'], ['signup', 'signup.html', 'Sign up']];
   h.innerHTML = `<div class="in"><a class="brand" href="${p ? 'app.html' : 'index.html'}">${LOGO}<span>${esc(C.SITE_NAME || 'Guitar Academy')}<small>Learn · Play · Create</small></span></a>
     <button class="btn sm g menu-btn" aria-expanded="false" aria-controls="siteNav">Menu</button>

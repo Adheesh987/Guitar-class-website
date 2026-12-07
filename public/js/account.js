@@ -21,7 +21,7 @@ const [{ data: pts }, { data: res }, { data: prg }, lb, { data: cls }] = await P
 const total = (pts || []).reduce((a, r) => a + r.points, 0);
 const me = (lb.data || []).find(r => r.is_me);
 const avg = res && res.length ? Math.round(res.reduce((a, r) => a + r.score / r.max_score, 0) / res.length * 100) : 0;
-$('#stats').innerHTML = [['Total points', total], ['Leaderboard place', me ? '#' + me.rank + ' of ' + lb.data.length : 'Hidden'], ['Average score', res && res.length ? avg + '%' : 'No tests yet'], ['Packages done', (prg || []).filter(r => !r.key.endsWith('check')).length], ['Grade', gradeName(p.grade)]].map(s => `<div class="stat"><span class="muted">${s[0]}</span><b>${esc(s[1])}</b></div>`).join('');
+$('#stats').innerHTML = [['Leaderboard points', me && me.total_points != null ? me.total_points : total], ['Leaderboard place', me ? '#' + me.rank + ' of ' + lb.data.length : 'Hidden'], ['Quiz and game average', res && res.length ? avg + '%' : 'No tests yet'], ['Packages done', (prg || []).filter(r => !r.key.endsWith('check')).length], ['Grade', gradeName(p.grade)]].map(s => `<div class="stat"><span class="muted">${s[0]}</span><b>${esc(s[1])}</b></div>`).join('');
 
 $('[data-s=points]').innerHTML = pts && pts.length ? `<div class="tbl"><table><thead><tr><th>Date</th><th>Category</th><th class="num">Points</th><th>Comment</th></tr></thead><tbody>${pts.map(r => `<tr><td>${esc(fmtDate(r.lesson_date))}</td><td>${esc(r.category)}</td><td class="num" style="color:${r.points > 0 ? 'var(--good)' : 'var(--bad)'};font-weight:800">${r.points > 0 ? '+' : ''}${r.points}</td><td class="wrap">${esc(r.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No points yet. Your teacher awards points in class.</p>';
 

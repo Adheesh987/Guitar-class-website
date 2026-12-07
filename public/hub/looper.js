@@ -274,5 +274,5 @@ function init(h) { H = h; root = document.querySelector('.lp'); if (!root) retur
   window.addEventListener('resize', () => render2(), { once: true });
   render2(); if (msgT) say(msgT); if (play) raf(); saveState();
   if (pendingOpen) { const r = pendingOpen; pendingOpen = null; openRec(r); } }
-return { render, init, recRender, recInit, wav, mp3, decodeRec, MP3_DELAY, stop: () => { if (play || rec) stop(); micOff(); if (sess.dirty && S.autosave) { clearTimeout(sess.timer); autosave(); } }, _state: () => ({ S, tracks, loopLen, play: !!play, rec: !!rec, sess }), _test: { drums, setLoopBars, finishRec, record, start, stopRec, get rec() { return rec; } } };
+return { render, init, recRender, recInit, wav, mp3, decodeRec, MP3_DELAY, MP3_RATE, saveRec: r => STORE().save({ id: uuid(), ...r }), storeWhere: () => STORE().where, stop: () => { if (play || rec) stop(); micOff(); if (sess.dirty && S.autosave) { clearTimeout(sess.timer); autosave(); } }, _state: () => ({ S, tracks, loopLen, play: !!play, rec: !!rec, sess }), _test: { drums, setLoopBars, finishRec, record, start, stopRec, get rec() { return rec; } } };
 })();

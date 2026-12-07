@@ -106,7 +106,7 @@ function block(b) {
     case 'pose': return `<figure class="card w" style="margin:10px 0;text-align:center">${poseSVG(a)}</figure>`;
     case 'gtr': { const g = H.guitarSVG(a); return `<figure class="card w" style="margin:10px 0"><div class="scroll">${g.svg}</div><ol style="columns:2 200px;padding-left:0;list-style:none;margin:10px 0 0">${g.key}</ol></figure>`; }
     case 'rh': { const R = Object.fromEntries(H.RHYTHM.map(r => [r[0], r])); const items = a.split(',').map(x => x.replace('_', ' ')); return `<figure class="card w" style="margin:10px 0"><div class="row" style="gap:18px">${items.map(n => { const r = R[n]; const gk = { Semibreve: 'w', 'Dotted minim': 'dh', Minim: 'h', 'Dotted crotchet': 'dq', Crotchet: 'q', Quaver: 'e', Semiquaver: 's' }[r[0]]; return r ? `<div style="text-align:center"><div style="min-width:60px">${gk && window.GAMES ? GAMES.icon(gk) : `<span class="mus" style="font-size:46px;line-height:1.2">${r[2]}</span>`}</div><div class="note"><b>${r[0]}</b><br>${r[4]} beat${r[4] === 1 ? '' : 's'}</div></div>` : ''; }).join('')}</div><button class="btn sm g" data-play-rh="${esc(a)}">▶ Hear the rhythm</button></figure>`; }
-    case 'sym': return `<div class="grid" style="margin:10px 0">${a.split('|').map(n => { const s = H.SYMBOLS.find(x => x.n.toLowerCase().startsWith(n.toLowerCase())); return s ? `<div class="card"><div class="symcard"><div class="symbox">${s.g}</div><div><h4>${s.n}</h4><p class="adult">${s.d}</p>${H.kid(s.k)}</div></div></div>` : ''; }).join('')}</div>`;
+    case 'sym': return `<div class="grid" style="margin:10px 0">${a.split('|').map(n => { const s = H.SYMBOLS.find(x => x.n.toLowerCase().startsWith(n.toLowerCase())); return s ? `<div class="card"><div class="symcard"><div class="symbox">${s.g}</div><div><h4>${PLAIN && s.pn ? s.pn : s.n}</h4><p class="adult">${PLAIN && s.pd ? s.pd : s.d}</p>${H.kid(s.k)}</div></div></div>` : ''; }).join('')}</div>`;
     case 'flow': return `<div class="flow" style="margin:10px 0">${a.split('>').map(x => `<span class="box">${x}</span>`).join('<span class="ar">→</span>')}</div>`;
     case 'wave': return `<figure class="card w" style="margin:10px 0">${waveSVG(a)}</figure>`;
     case 'ladder': return `<figure class="card w scroll" style="margin:10px 0">${ladderSVG()}</figure>`;
@@ -130,9 +130,9 @@ function bindBlocks(root) {
   H.$$('[data-play-staff]', root).forEach(b => b.onclick = () => { let t = 0; parseStaff(b.dataset.playStaff).filter(n => !n.bar).forEach(n => { H.pluck(staffMidi(n), t, .5, n.dur * .6 + .1); t += n.dur * .6; }); });
   H.$$('[data-play-tab]', root).forEach(b => b.onclick = () => { let t = 0; parseTab(b.dataset.playTab).filter(Boolean).forEach(e => { e.forEach(([s, f]) => H.pluck(H.OPEN[s - 1] + f, t, .45)); t += .5; }); });
   H.$$('[data-play-rh]', root).forEach(b => b.onclick = () => { const R = Object.fromEntries(H.RHYTHM.map(r => [r[0], r])); const bt = 60 / 80; let t = .05; const a = H.ac(); for (let i = 0; i < 4; i++) H.click(a.currentTime + .05 + i * bt, i === 0); t = 4 * bt + .05; b.dataset.playRh.split(',').map(x => x.replace('_', ' ')).forEach(n => { H.tone(392, t, R[n][4] * bt * .9); t += R[n][4] * bt; }); });
-  H.$$('[data-scale]', root).forEach(el => { const [r, n, fr] = el.dataset.scale.split('|'); const root = r.replace('#', '♯').replace(/^([A-G])b/, '$1♭'); const sc = H.SCALES.find(x => x.n === n); if (!sc) return; const rp = H.rootPc(root); const degs = H.degreesFor(sc.s); const names = sc.s.length === 12 ? sc.s.map(s => H.nn(rp + s)) : sc.s.map((s, i) => H.spell(root, s, degs[i][0])); const pcs = sc.s.map(s => (rp + s) % 12);
+  H.$$('[data-scale]', root).forEach(el => { const [r, n, fr] = el.dataset.scale.split('|'); const root = r.replace('#', '♯').replace(/^([A-G])b/, '$1♭'); const sc = H.SCALES.find(x => x.n === n) || H.SCALES.find(x => x.n.startsWith(n)); if (!sc) return; const rp = H.rootPc(root); const degs = H.degreesFor(sc.s); const names = sc.s.length === 12 ? sc.s.map(s => H.nn(rp + s)) : sc.s.map((s, i) => H.spell(root, s, degs[i][0])); const pcs = sc.s.map(s => (rp + s) % 12);
     el.innerHTML = H.fretboard({ frets: +fr, minw: +fr <= 5 ? 520 : 760, mark: (s, f, m) => { const i = pcs.indexOf(m % 12); return i < 0 ? null : { l: names[i], c: i === 0 ? '#f26b1d' : '#3a2418' }; } }); H.bindBoard(el); });
-  H.$$('[data-play-scale]', root).forEach(b => b.onclick = () => { const [r, n] = b.dataset.playScale.split('|'); const sc = H.SCALES.find(x => x.n === n); const root = r.replace('#', '♯').replace(/^([A-G])b/, '$1♭'); let base = 40 + ((H.rootPc(root) - 4 + 12) % 12); if (base < 45) base += 12; const up = [...sc.s.map(s => base + s), base + 12]; [...up, ...up.slice(0, -1).reverse()].forEach((m, i) => H.pluck(m, i * .26, .5, .5)); });
+  H.$$('[data-play-scale]', root).forEach(b => b.onclick = () => { const [r, n] = b.dataset.playScale.split('|'); const sc = H.SCALES.find(x => x.n === n) || H.SCALES.find(x => x.n.startsWith(n)); const root = r.replace('#', '♯').replace(/^([A-G])b/, '$1♭'); let base = 40 + ((H.rootPc(root) - 4 + 12) % 12); if (base < 45) base += 12; const up = [...sc.s.map(s => base + s), base + 12]; [...up, ...up.slice(0, -1).reverse()].forEach((m, i) => H.pluck(m, i * .26, .5, .5)); });
   H.$$('[data-strum]', root).forEach(b => b.onclick = () => { if (H.loopKind() === 'ls' + b.dataset.strum) { H.stopLoop(); return; } const pat = b.dataset.pat; const ch = H.CHORDS.find(c => c.n === b.dataset.ch); const fr = H.chordFrets(ch); const grid = H.$('#' + b.dataset.strum);
     H.startLoop(() => 60 / (+H.$('#' + b.dataset.strum + 'b').value || 80) / (pat.length === 6 && b.dataset.six ? 3 : 2), () => pat.length, (st, t) => { const c = pat[st]; const w = t - H.ac().currentTime; if (st === 0) H.click(t, true); if (c === 'D') H.strum(fr, w, 'D', .34); else if (c === 'U') H.strum(fr.map((f, i) => i < 2 ? -1 : f), w, 'U', .24); else if (c === 'x') [0, 1, 2].forEach(i => H.tone(200 + i * 50, w + i * .006, .03, .08, 'square')); }, () => { b.textContent = '▶ Play'; H.$$('div', grid).forEach(d => d.classList.remove('hit')); }, 'ls' + b.dataset.strum, st => [...grid.children].forEach((d, i) => d.classList.toggle('hit', i === st)));
     b.textContent = '■ Stop'; });
@@ -155,17 +155,66 @@ function bindQuiz(root, qs, onDone) {
 const stars = (s, t) => s / t >= .9 ? 3 : s / t >= .6 ? 2 : s ? 1 : 0;
 
 /* ---------- views ---------- */
+
+/* ---------- topics (instead of weeks) ---------- */
+const TOPICS = [
+  ['studio', '🎛', 'Studio', /^Studio/],
+  ['review', '⭐', 'Review', /review|Grade Check/i],
+  ['basics', '🎸', 'Guitar basics', /meet your guitar|hold it|hands and fingers|strings and tuning|capo|stagecraft|performance|tone production|tone colours/i],
+  ['rhythm', '🥁', 'Rhythm', /pulse|beat|quaver|semiquaver|rests|compound|triplet|syncopation|swing|shuffle|odd time|polyrhythm|hemiola|metric|rubato/i],
+  ['reading', '📖', 'Reading music', /staff|TAB|ledger|clef|sight reading|road map|first notes|music words|loud, soft|feeling/i],
+  ['chords', '🎼', 'Chords & strumming', /chord|strum|power|barre|palm mut|fingerpick|travis|CAGED|voicing|inversion|triad|rasgueado/i],
+  ['scales', '🎵', 'Scales & soloing', /scale|pentatonic|mode|arpeggio|improvis|blues|bebop|whole tone|riff/i],
+  ['tech', '✋', 'Techniques', /hammer|pull-off|picking|bend|vibrato|slide|harmonic|legato|tapping|pinch|rake|sweep|tremolo|ghost|whammy|campanella|ornament|extended/i],
+  ['theory', '🧠', 'Theory', /.*/]];
+const topicOf = l => TOPICS.find(t => t[3].test(l.t)) || TOPICS[TOPICS.length - 1];
+
+/* ---------- tap-to-explain words ---------- */
+const TIPS = (() => { const m = new Map(); const add = (w, d) => { if (w && d && !m.has(w.toLowerCase())) m.set(w.toLowerCase(), [w, d]); };
+  [['semitone', 'The smallest step in music: one fret on the guitar.'], ['tone', 'Two semitones: a jump of two frets.'], ['octave', 'The same note, higher or lower: 12 frets up sounds like the same note.'],
+   ['chord', 'Three or more notes played together.'], ['scale', 'A ladder of notes going up or down in order.'], ['root', 'The home note a chord or scale is named after.'],
+   ['interval', 'The distance between two notes.'], ['key signature', 'The sharps or flats at the start of the music that tell you the key.'], ['sharp', 'Raises a note by one fret (one semitone).'],
+   ['flat', 'Lowers a note by one fret (one semitone).'], ['natural', 'Cancels a sharp or flat.'], ['bar', 'A small box of beats in the music, split by bar lines.'],
+   ['beat', 'The steady pulse you tap your foot to.'], ['time signature', 'Two numbers at the start: top = beats in a bar, bottom = what kind of note gets one beat.'], ['tempo', 'How fast the music goes.'],
+   ['riff', 'A short catchy pattern that repeats.'], ['power chord', 'A strong 2-note chord (root and 5th) used in rock.'], ['barre', 'One finger presses several strings at once, like a moving capo.'],
+   ['fret', 'The metal strips on the neck. Press just behind one to make a note.'], ['strum', 'Brush the pick or fingers across the strings.'], ['TAB', 'Six lines for the six strings, with numbers telling you which fret to press.'],
+   ['staff', 'Five lines where notes are written. Higher on the staff = higher sound.'], ['ledger line', 'A tiny extra line for notes above or below the staff.'], ['rest', 'A sign that means stay silent for a while.'],
+   ['tie', 'A curved line joining two same notes: play once, hold for both.'], ['triplet', 'Three notes squeezed into the time of two.'], ['syncopation', 'Playing on the off-beat, between the main beats.'],
+   ['swing', 'Playing pairs of notes long-short, like a bouncy walk.'], ['shuffle', 'A swung, bouncy blues rhythm.'], ['pentatonic', 'A five-note scale that sounds good for solos.'],
+   ['major', 'A bright, happy sound.'], ['minor', 'A darker, sadder sound.'], ['relative minor', 'The minor key that shares the same notes as a major key.'],
+   ['harmonic', 'A bell-like note made by touching the string lightly over a fret wire.'], ['vibrato', 'Wobbling a note a little to make it sing.'], ['bend', 'Pushing a string sideways to make the note higher.'],
+   ['hammer-on', 'Making a note by hammering a finger down, without picking.'], ['pull-off', 'Making a note by flicking a finger off the string.'], ['palm muting', 'Resting the side of your picking hand on the strings for a chunky, muted sound.'],
+   ['capo', 'A clip that presses all the strings at one fret so songs go higher.'], ['cadence', 'Two chords that end a musical sentence, like a full stop or comma.'], ['tonic', 'The home note or home chord of a key.'],
+   ['dominant', 'The 5th chord of a key. It wants to go home to the tonic.'], ['inversion', 'A chord with a different note at the bottom.'], ['triad', 'A 3-note chord: root, 3rd and 5th.'],
+   ['dynamics', 'How loud or soft to play.'], ['accent', 'Play this note stronger.'], ['melody', 'The tune you could sing.'], ['rhythm', 'The pattern of long and short sounds.'],
+   ['pitch', 'How high or low a sound is.'], ['amplifier', 'The box that makes an electric guitar loud.'], ['pickup', 'The magnets under the strings that turn vibration into a signal.'],
+   ['nut', 'The small strip at the top of the neck where the strings sit.'], ['bridge', 'Where the strings are held on the body.'], ['soundhole', 'The round hole in an acoustic guitar body.'],
+   ['open string', 'A string played without pressing any fret.'], ['metronome', 'A clicking machine that keeps a steady beat.'], ['chromatic', 'Moving one fret at a time.'],
+   ['anacrusis', 'A pickup: a note or two before the first full bar.'], ['broken chord', 'Playing the notes of a chord one at a time.'], ['transpose', 'Move music higher or lower into a new key.']].forEach(([w, d]) => add(w, d));
+  try { (typeof GLOSS !== 'undefined' ? GLOSS : []).forEach(g => add(g[0], g[3])); } catch (e) {}
+  return m; })();
+function addTips(root) { if (!root) return; const words = [...TIPS.keys()].sort((a, b) => b.length - a.length); if (!words.length) return;
+  const re = new RegExp('\\b(' + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(s|es)?\\b', 'i'); const used = new Set();
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('h2,h3,h4,button,a,.tw,.kid,table,svg,label,.quiz,.game,select,option,code') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach(n => { let t = n.nodeValue; const frag = document.createDocumentFragment(); let changed = false; let m;
+    while ((m = re.exec(t))) { const key = m[1].toLowerCase(); if (used.has(key)) { frag.appendChild(document.createTextNode(t.slice(0, m.index + m[0].length))); t = t.slice(m.index + m[0].length); continue; }
+      used.add(key); changed = true; frag.appendChild(document.createTextNode(t.slice(0, m.index))); const sp = document.createElement('span'); sp.className = 'tw'; sp.tabIndex = 0; sp.setAttribute('role', 'button'); sp.dataset.tip = TIPS.get(key)[1]; sp.textContent = m[0]; frag.appendChild(sp); t = t.slice(m.index + m[0].length); }
+    if (!changed) return; frag.appendChild(document.createTextNode(t)); n.parentNode.replaceChild(frag, n); }); }
+
+let PLAIN = false; const LOW = ['debut', 'g1', 'g2', 'g3']; const namesFor = gid => LOW.includes(gid) ? 'us' : 'both';
 function gradeOf(id) { return GR.find(g => g[0] === id) || GR[0]; }
 function landing(gid) {
   const g = gradeOf(gid); const L = LESSONS[g[0]] || [];
   const done = L.filter((_, i) => prog[g[0] + '-' + (i + 1)]).length;
-  return `<h2>Lesson packages</h2><p class="lead">Each grade has 12 weekly lessons plus a purple Studio session that teaches sound and production. Tap a package to open it, then finish with the gold Grade Check.</p>
+  return `<h2>Lesson packages</h2><p class="lead">Pick a topic, then tap a lesson. Each one has a simple lesson, games and a quiz. Finish the grade with the gold Final Test.</p>
   <div class="chips" id="cgChips">${GR.map(x => `<a class="chip ${x[0] === g[0] ? 'on' : ''}" href="#course-${x[0]}" style="text-decoration:none;color:inherit;${x[0] === g[0] ? `background:${x[2]};border-color:${x[2]};color:#fff` : ''}">${x[1]}</a>`).join('')}</div>
   <div class="card w" style="margin:14px 0;border-left:8px solid ${g[2]}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${g[1]}</h3><span class="tag o">${done} of ${L.length} packages done</span></div>${H.kid(H.GRADES.find(x => x.id === g[0]).kid)}<div style="height:12px;border-radius:6px;background:var(--panel);overflow:hidden"><div style="height:100%;width:${L.length ? done / L.length * 100 : 0}%;background:${g[2]}"></div></div></div>
   ${window.VIDEOS ? VIDEOS.gradeBox(H, g[0]) : ''}
-  <div class="pkgs">${L.map((l, i) => { const k = g[0] + '-' + (i + 1); return `<a class="pkg" href="#course-${k}" aria-label="Week ${i + 1}: ${esc(l.t)}">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : i + 1, l.ic || '♪', !!prog[k])}<span class="pkg-w">${l.studio ? 'Studio session' : 'Week ' + (i + 1)}</span><b>${l.t}</b>${prog[k] ? `<span class="pkg-s">${'★'.repeat(prog[k])}${'☆'.repeat(3 - prog[k])}</span>` : ''}</a>`; }).join('')}
-  <a class="pkg" href="#course-${g[0]}-check" aria-label="Grade Check">${boxSVG(g[2], '✓', '★', !!prog[g[0] + '-check'], true)}<span class="pkg-w">Final</span><b>${g[1]} Grade Check</b>${prog[g[0] + '-check'] ? `<span class="pkg-s">${'★'.repeat(prog[g[0] + '-check'])}${'☆'.repeat(3 - prog[g[0] + '-check'])}</span>` : ''}</a></div>
-  <p class="note">Progress is saved on this device. Tip for class: open one package per lesson and work through it top to bottom.</p>`;
+  <div class="chips topic-chips" id="tpChips" role="group" aria-label="Pick a topic"><button class="chip on" data-tp="all" type="button">All topics</button>${['basics', 'rhythm', 'reading', 'chords', 'scales', 'tech', 'theory', 'review', 'studio'].map(id => TOPICS.find(t => t[0] === id)).filter(t => L.some(l => topicOf(l) === t)).map(t => `<button class="chip" data-tp="${t[0]}" type="button">${t[1]} ${t[2]}</button>`).join('')}</div>
+  <div class="pkgs">${L.map((l, i) => { const k = g[0] + '-' + (i + 1); const tp = topicOf(l); return `<a class="pkg" data-tp="${tp[0]}" href="#course-${k}" aria-label="${tp[2]}: ${esc(l.t)}">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : i + 1, l.ic || '♪', !!prog[k])}<span class="pkg-w">${tp[1]} ${tp[2]}</span><b>${l.t}</b>${prog[k] ? `<span class="pkg-s">${'★'.repeat(prog[k])}${'☆'.repeat(3 - prog[k])}</span>` : ''}</a>`; }).join('')}
+  <a class="pkg" href="#course-${g[0]}-check" aria-label="Final Test">${boxSVG(g[2], '✓', '★', !!prog[g[0] + '-check'], true)}<span class="pkg-w">⭐ Final Test</span><b>${g[1]} Final Test</b>${prog[g[0] + '-check'] ? `<span class="pkg-s">${'★'.repeat(prog[g[0] + '-check'])}${'☆'.repeat(3 - prog[g[0] + '-check'])}</span>` : ''}</a></div>
+  <p class="note">Progress is saved. Tip for class: tap a topic above to see only those lessons. Words with a dotted line can be tapped for a simple explanation.</p>`;
 }
 const CX = () => window.GTH_CONTENT || {};
 const nl2br = t => esc(t).replace(/\n/g, '<br>');
@@ -175,30 +224,74 @@ function teacherBits(gid, n) { const note = (CX().notes || {})[gid + '-' + n]; c
   return (note ? `<div class="card w tnote"><h3>\uD83D\uDCCC Teacher's note</h3><p>${nl2br(note)}</p></div>` : '') + (vids.length ? `<div class="card w"><h3>\uD83C\uDFAC Videos for this lesson</h3>${vids.map(v => `<p><a href="${esc(v.url)}" target="_blank" rel="noopener">\u25B6 ${esc(v.title)}</a>${v.note ? ' <span class="muted">' + esc(v.note) + '</span>' : ''}</p>`).join('')}</div>` : ''); }
 function lessonView(gid, n) {
   const g = gradeOf(gid); const L = LESSONS[g[0]]; const l = L[n - 1]; const key = g[0] + '-' + n;
-  return `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} packages</a><span class="tag" style="background:${g[2]}">${g[1]} · ${l.studio ? 'Studio session' : 'Week ' + n + ' of 12'}</span></div>
-  <div class="lhead"><div class="lbox open">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : n, l.ic || '♪', !!prog[key])}</div><div><h2 style="margin-top:8px">${l.t}</h2><p class="lead"><b>This week:</b> ${l.goal}</p>${l.kid ? H.kid(l.kid) : ''}</div></div>
+  return `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} packages</a><span class="tag" style="background:${g[2]}">${g[1]} · ${topicOf(l)[1]} ${topicOf(l)[2]}</span></div>
+  <div class="lhead"><div class="lbox open">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : n, l.ic || '♪', !!prog[key])}</div><div><h2 style="margin-top:8px">${l.t}</h2><p class="lead"><b>You will learn to:</b> ${l.goal}</p>${l.kid ? H.kid(l.kid) : ''}</div></div>
   <div class="lesson">${l.b.map(block).join('')}</div>
-  ${teacherBits(g[0], n)}${window.GAMES ? `<h3 class="sec">\uD83C\uDFAE Game time</h3><p class="note">Two games for this lesson: one for the topic and a bonus game with this week's questions.</p><div class="gm-pair">${GAMES.pkg(g[0], n, { q: pkgQs(g[0], n, l) }, [])}</div>` : ''}<h3 class="sec">Package quiz</h3>${quizHTML(l._qs = pkgQs(g[0], n, l).concat(window.GAMES ? GAMES.bonus(g[0], l, H, 4) : []), key)}
-  <div class="row" style="margin-top:16px">${n > 1 ? `<a class="btn g" href="#course-${g[0]}-${n - 1}" style="text-decoration:none">← Week ${n - 1}</a>` : ''}${n < L.length ? `<a class="btn" href="#course-${g[0]}-${n + 1}" style="text-decoration:none">${L[n].studio ? 'Studio session' : 'Week ' + (n + 1)}: ${esc(L[n].t)} →</a>` : `<a class="btn" href="#course-${g[0]}-check" style="text-decoration:none">Take the Grade Check →</a>`}</div>`;
+  ${teacherBits(g[0], n)}${window.GAMES ? `<h3 class="sec">\uD83C\uDFAE Game time</h3><p class="note">Two games for this lesson: one for the topic and a bonus game with this lesson's questions.</p><div class="gm-pair">${GAMES.pkg(g[0], n, { q: pkgQs(g[0], n, l) }, [])}</div>` : ''}<h3 class="sec">Package quiz</h3>${quizHTML(l._qs = pkgQs(g[0], n, l).concat(window.GAMES ? GAMES.bonus(g[0], l, H, 4) : []), key)}
+  <div class="row" style="margin-top:16px">${n > 1 ? `<a class="btn g" href="#course-${g[0]}-${n - 1}" style="text-decoration:none">← ${esc(L[n - 2].t)}</a>` : ''}${n < L.length ? `<a class="btn" href="#course-${g[0]}-${n + 1}" style="text-decoration:none">Next: ${esc(L[n].t)} →</a>` : `<a class="btn" href="#course-${g[0]}-check" style="text-decoration:none">Take the Final Test →</a>`}</div>`;
 }
+function finalPool(gid) { const g = gradeOf(gid); const L = LESSONS[g[0]] || [];
+  // at least one question from every lesson, so the test covers the whole grade
+  const per = L.map((l, i) => H.shuffle(pkgQs(g[0], i + 1, l))).filter(a => a.length); const pick = per.map(a => a[0]);
+  const rest = H.shuffle(per.flatMap(a => a.slice(1)).concat(bankQs(g[0], 0, true)).concat((CX().questions || []).filter(q => q.grade === g[0] && !q.pkg).map(q => q.item)));
+  let pool = pick.concat(rest).slice(0, 20); if (pool.length < 20 && window.GAMES) pool = pool.concat(GAMES.bonus(g[0], null, H, 20 - pool.length));
+  return H.shuffle(pool).slice(0, 20); }
 function checkView(gid) {
-  const g = gradeOf(gid); const L = LESSONS[g[0]] || []; const pool = H.shuffle(L.flatMap((l, i) => pkgQs(g[0], i + 1, l)).concat(bankQs(g[0], 0, true)).concat((CX().questions || []).filter(q => q.grade === g[0] && !q.pkg).map(q => q.item))).slice(0, 15).concat(window.GAMES ? GAMES.bonus(g[0], null, H, 5) : []);
-  return { html: `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} packages</a></div>
-  <div class="lhead"><div class="lbox open">${boxSVG(g[2], '✓', '★', false, true)}</div><div><h2>${g[1]} Grade Check</h2><p class="lead">20 questions mixed from all of this grade's packages. Score 60% to pass, 75% for merit, 87% for distinction, like the real exam bands.</p></div></div>
-  ${quizHTML(pool, g[0] + '-check')}<div class="row"><a class="btn" href="#course-${g[0]}-check" id="ckAgain" style="text-decoration:none">New Grade Check</a></div>`, pool };
+  const g = gradeOf(gid); const pool = finalPool(g[0]); const tasks = (window.FINAL_PLAY || {})[g[0]] || [];
+  return { html: `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} lessons</a></div>
+  <div class="lhead"><div class="lbox open">${boxSVG(g[2], '✓', '★', false, true)}</div><div><h2>${g[1]} Final Test</h2><p class="lead">Two parts: <b>A.</b> 20 questions covering every lesson in ${g[1]}. <b>B.</b> Playing tasks you record for your teacher to check.</p></div></div>
+  <div class="ft-steps"><a href="#ftA" class="chip">A. 20 questions</a><a href="#ftB" class="chip">B. Playing tasks (${tasks.length})</a></div>
+  <h3 class="sec" id="ftA">Part A: 20 questions</h3><p class="note">60% to pass, 75% for merit, 87% for distinction, like the real exam bands.</p>
+  ${quizHTML(pool, g[0] + '-check')}<div class="row"><a class="btn g" href="#course-${g[0]}-check" id="ckAgain" style="text-decoration:none">New set of questions</a></div>
+  <h3 class="sec" id="ftB">Part B: Playing tasks</h3><p class="note">For each task: look at the music, press <b>Record</b>, play, then <b>Stop</b>. Listen back, and if you are happy press <b>Send to teacher</b>. Your teacher listens and gives you a mark.</p>
+  <div class="ft-tasks">${tasks.map((t, i) => `<div class="card w ft-task" data-ti="${i}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${i + 1}. ${esc(t.t)}</h3><span class="tag" data-ftstate>Not recorded</span></div><p>${esc(t.d)}</p>${(t.b || []).map(block).join('')}
+    <div class="row ft-rec"><button class="btn" type="button" data-ftrec>🎙 Record</button><span class="note" data-fttime>Up to ${Math.round(t.s / 60 * 10) / 10 >= 1 ? Math.round(t.s / 60) + ' min' : t.s + ' s'}</span><div class="lp-meter" style="max-width:160px"><div data-ftlvl></div></div></div>
+    <div data-ftplay></div></div>`).join('')}</div>`, pool };
+}
+
+/* ---------- Final Test: record playing tasks and send them to the teacher ---------- */
+function bindFinal(root, gid) { const g = gradeOf(gid); const tasks = (window.FINAL_PLAY || {})[g[0]] || []; let live = null;
+  const stopLive = () => { if (!live) return; live.done(); };
+  root.querySelectorAll('.ft-task').forEach(card => { const i = +card.dataset.ti, t = tasks[i]; const recBtn = card.querySelector('[data-ftrec]'), timeEl = card.querySelector('[data-fttime]'), lvl = card.querySelector('[data-ftlvl]'), play = card.querySelector('[data-ftplay]'), state = card.querySelector('[data-ftstate]');
+    recBtn.onclick = async () => { if (live && live.card === card) return stopLive(); stopLive();
+      if (!window.LOOPER || !navigator.mediaDevices) { play.innerHTML = '<p class="note">Recording is not available on this device. Play it for your teacher in class instead.</p>'; return; }
+      let stream, ctx; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); ctx = new (window.AudioContext || window.webkitAudioContext)(); try { await ctx.resume(); } catch (e) {} }
+      catch (e) { play.innerHTML = '<p class="note"><b>Microphone not available.</b> Allow the microphone for this site (lock icon by the address) and try again.</p>'; return; }
+      const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain(); mute.gain.value = 0; src.connect(proc); proc.connect(mute).connect(ctx.destination);
+      const chunks = []; const t0 = performance.now(); proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d)); let pk = 0; for (let k = 0; k < d.length; k += 16) pk = Math.max(pk, Math.abs(d[k])); lvl.style.width = Math.min(100, pk * 140) + '%'; };
+      recBtn.textContent = '■ Stop'; recBtn.classList.add('rec-on'); state.textContent = 'Recording...'; play.innerHTML = '';
+      const tick = setInterval(() => { const sec = (performance.now() - t0) / 1000; timeEl.textContent = `Recording ${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')} of ${Math.floor(t.s / 60)}:${String(t.s % 60).padStart(2, '0')}`; if (sec >= t.s) live && live.done(); }, 250);
+      live = { card, done: async () => { const L = live; live = null; clearInterval(tick); proc.disconnect(); src.disconnect(); stream.getTracks().forEach(x => x.stop()); recBtn.textContent = '🎙 Record again'; recBtn.classList.remove('rec-on'); lvl.style.width = '0'; const sr = ctx.sampleRate; try { ctx.close(); } catch (e) {}
+        const n = chunks.reduce((a, c) => a + c.length, 0); if (n < sr * 1) { state.textContent = 'Too short'; timeEl.textContent = 'Recording was too short. Try again.'; return; }
+        const all = new Float32Array(n); let o = 0; chunks.forEach(c => { all.set(c, o); o += c.length; });
+        state.textContent = 'Preparing...'; const R = LOOPER.MP3_RATE; const off = new OfflineAudioContext(1, Math.ceil(n * R / sr), R); const buf = off.createBuffer(1, n, sr); buf.copyToChannel(all, 0); const bs = off.createBufferSource(); bs.buffer = buf; bs.connect(off.destination); bs.start(); const out = (await off.startRendering()).getChannelData(0);
+        const blob = await LOOPER.mp3(out, out); const secs = +(n / sr).toFixed(1); const url = URL.createObjectURL(blob);
+        state.textContent = 'Recorded, not sent'; timeEl.textContent = `${secs} s recorded`;
+        play.innerHTML = `<audio controls src="${url}" style="width:100%;margin:6px 0"></audio><div class="row"><button class="btn" type="button" data-ftsend>📤 Send to teacher</button><span class="note">Not happy? Press Record again.</span></div>`;
+        play.querySelector('[data-ftsend]').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'Sending...';
+          try { await LOOPER.saveRec({ title: `Final Test · ${g[1]} · ${i + 1}. ${t.t}`.slice(0, 80), bpm: null, beats: null, bars: null, seconds: secs, bytes: blob.size, tracks: 'Final Test', blob });
+            state.textContent = 'Sent ✔'; state.classList.add('o'); b.textContent = 'Sent ✔'; play.querySelector('.note').textContent = LOOPER.storeWhere() === 'this device' ? 'Saved on this device. Your teacher can listen in My recordings here.' : 'Your teacher can now listen and give you a mark.';
+            window.GTH && GTH.result && GTH.result('test', `final-${g[0]}-play-${i + 1}`, 1, 1, 0); }
+          catch (x) { b.disabled = false; b.textContent = '📤 Send to teacher'; play.querySelector('.note').textContent = 'Could not send: ' + (x.message || x); } }; } };
+    }; });
 }
 
 return {
   GR,
   route(id) { // id like course, course-g1, course-g1-3, course-g1-check
     const m = id.match(/^course(?:-(debut|g\d))?(?:-(\d+|check))?$/); return m ? { g: m[1] || (prog._last || 'debut'), n: m[2] } : null; },
-  render(h, id) { H = h; wid = 0; const r = this.route(id || 'course') || { g: 'debut' };
+  render(h, id) { H = h; wid = 0; const r = this.route(id || 'course') || { g: 'debut' }; PLAIN = LOW.includes(r.g); return `<div data-names="${namesFor(r.g)}">${this._render(r)}</div>`; },
+  _render(r) {
     if (!r.n) { prog._last = r.g; save(); return landing(r.g); }
     if (r.n === 'check') { const c = checkView(r.g); this._pool = c.pool; return c.html; }
     const L = LESSONS[r.g]; if (!L || !L[+r.n - 1]) return landing(r.g); return lessonView(r.g, +r.n); },
-  init(h, id) { H = h; const r = this.route(id || 'course') || {}; const main = H.$('#main'); if (!r.n && window.VIDEOS) { const vg = main.querySelector('.vid-grade'); vg && VIDEOS.bindEmbeds(vg); }
+  init(h, id) { H = h; const r = this.route(id || 'course') || {}; const main = H.$('#main');
+    const tc = main.querySelector('#tpChips'); if (tc) tc.onclick = e => { const b = e.target.closest('[data-tp]'); if (!b) return; tc.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); main.querySelectorAll('.pkgs .pkg[data-tp]').forEach(p => { p.hidden = b.dataset.tp !== 'all' && p.dataset.tp !== b.dataset.tp; }); };
+    if (r.n && r.n !== 'check') addTips(main.querySelector('.lesson'));
+    main.querySelectorAll('.tw').forEach(t => { t.addEventListener('click', () => { main.querySelectorAll('.tw.show').forEach(x => x !== t && x.classList.remove('show')); t.classList.toggle('show'); }); t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }); }); if (!r.n && window.VIDEOS) { const vg = main.querySelector('.vid-grade'); vg && VIDEOS.bindEmbeds(vg); }
     H.$$('.pkg', main).forEach(a => a.addEventListener('click', e => { const sv = a.querySelector('.pkg-svg'); if (sv) sv.classList.add('opening'); }));
     if (!r.n) return;
+    if (r.n === 'check') bindFinal(main, r.g);
     if (r.n === 'check') { bindQuiz(main, this._pool, (s, t) => { const st = stars(s, t); const pct = Math.round(s / t * 100); prog[r.g + '-check'] = Math.max(prog[r.g + '-check'] || 0, st); save(); window.GTH && GTH.result('grade_check', r.g + '-check', s, t, prog[r.g + '-check']);
       H.$('#qsum').innerHTML = `<h3>Marks: ${s} / ${t} (${pct}%) \u00B7 ${H.band(pct)[0]}</h3><p>${pct >= 87 ? 'Distinction level! Brilliant.' : pct >= 75 ? 'Merit level. Great work.' : pct >= 60 ? 'Pass. Review the packages you found tricky.' : 'Not a pass yet. Revisit the packages and try again.'}</p>`; }); return; }
     const l = LESSONS[r.g][+r.n - 1]; bindBlocks(main); if (window.GAMES) GAMES.init(main, H);

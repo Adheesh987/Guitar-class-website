@@ -6,7 +6,7 @@ header('points', me); footer();
 const S = await settings(); const CATS = Array.isArray(S.point_categories) && S.point_categories.length ? S.point_categories : ['Attendance', 'Practice', 'Performance', 'Theory', 'Effort', 'Bonus'];
 const main = $('#main');
 const today = new Date().toISOString().slice(0, 10);
-main.innerHTML = `<h1>Class points and scores</h1><p class="lead">Give points for the leaderboard, or enter marks for in-class work. Students only see their own.</p>
+main.innerHTML = `<h1>Class points and scores</h1><p class="lead">Both tabs count towards the leaderboard. ⭐ Points go straight on. 📝 Marks are turned into points out of 10 (8/10 = 8 points). Weekly marks and Final Test marks count the same way. Students only see their own details.</p>
 <div class="tabs" id="ptTabs"><button class="on" data-t="pt">⭐ Points</button><button data-t="cs">📝 Class scores</button></div><section data-s="pt">
 <div class="card w"><div class="row" style="gap:14px"><label>Lesson date <input type="date" id="pDate" value="${today}" max="${today}" style="min-height:44px;border-radius:10px;border:1px solid var(--line);padding:6px 10px;background:var(--panel2);color:var(--ink)"></label>
 <label>Category <select id="pCat">${CATS.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>

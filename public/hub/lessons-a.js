@@ -158,15 +158,15 @@ q:[['Strumming should mostly come from...','The wrist','The shoulder|The elbow o
 
 {t:'Loud, soft and repeats',ic:'\u{1D191}',goal:'Read dynamics p and f and use repeat signs.',kid:'Music can whisper or shout. Signs tell you which!',b:[
 ['sym','p: piano|f: forte'],
-['p','<b>Dynamics</b> tell you how loud to play. They are Italian words: <i>piano</i> (p) = quiet, <i>forte</i> (f) = loud.'],
+['p','Little letters under the music tell you how loud to play. <b>p</b> means play <b>soft</b> (quiet). <b>f</b> means play <b>loud</b>.'],
 ['p','To play quietly, strum or pick gently and close to the strings. To play loudly, use more energy, but stay relaxed.'],
 ['sym','Repeat signs|Final bar line|Double bar line'],
 ['h','Try it'],
 ['st','E5 F5 G5/2 | G5 F5 E5/2','lab','4/4'],
 ['p','Play the line above twice: first time <b>p</b>, second time <b>f</b>.'],
 ['try','gmq','easy',{}]],
-q:[['What does f mean?','Loud (forte)','Fast|Finish|Quiet','f = forte = loud.'],
-['What does p mean?','Quiet (piano)','Pause|Play|Pick','p = piano = quiet (soft).'],
+q:[['What does f mean?','Loud','Fast|Finish|Quiet','f = play loud.'],
+['What does p mean?','Soft (quiet)','Pause|Play|Pick','p = play soft and quiet.'],
 ['What do repeat dots before a double bar mean?','Go back and play the section again','Stop|Play faster|Skip to the end','Repeat signs tell you to play the section twice.'],
 ['What does this sign mean?','The end of the piece','A repeat|A new section|A rest','A thin line and a thick line is the final bar line.',['sym','Final bar line']]]},
 
@@ -179,7 +179,7 @@ q:[['What does f mean?','Loud (forte)','Fast|Finish|Quiet','f = forte = loud.'],
 ['try','ear','easy',{types:['melody','hilo']}],
 ['h','Debut checklist'],
 ['list',['Name the parts of the guitar and the three guitar types','Sit with good posture and number your fingers','Name and tune the open strings','Read TAB and 6 notes on the staff','Count crotchets, minims and semibreves','Play Em, E, A, D, Am, E5 and A5','Use p, f and repeat signs']],
-['link','course-debut-check','Take the Debut Grade Check']],
+['link','course-debut-check','Take the Debut Final Test']],
 q:[['What is a riff?','A short repeated musical idea','A type of guitar|A tuning peg|A long silence','Riffs are the catchy repeated hooks of rock songs.'],
 ['In an RSL ear test, melodic recall asks you to...','Play back a short melody you hear','Name the composer|Tune the guitar|Read a long piece','You hear it twice and play it back.'],
 ['Which of these is a Debut chord?','Am','F|Bm|Cmaj7','Am is an open chord. F and Bm are barre chords for later.']]},
@@ -279,7 +279,7 @@ q:[['How many notes are in a pentatonic scale?','5','7|6|12','"Penta" means five
 ['What are the notes of A minor pentatonic?','A C D E G','A B C D E|A C E G B|A D E G B','Formula 1 ♭3 4 5 ♭7 from A.'],
 ['A good note to end a solo phrase on is...','The root (A)','Any outside note|The ♭5|Silence only','The root sounds like home.']]},
 
-{t:'Hammer-ons and pull-offs',ic:'H',goal:'Play hammer-ons and pull-offs smoothly (legato).',kid:'Make notes without picking: hammer down or flick off!',b:[
+{t:'Hammer-ons and pull-offs',ic:'H',goal:'Play hammer-ons and pull-offs smoothly, without picking every note.',kid:'Make notes without picking: hammer down or flick off!',b:[
 ['sym','Hammer-on|Pull-off|Slur'],
 ['p','A <b>hammer-on</b>: pick a note, then bring another finger down firmly on a higher fret so the new note sounds without picking. A <b>pull-off</b>: with both fingers down, pick, then pull the higher finger off slightly sideways so the lower note sounds.'],
 ['tab','3:5 3:7 | 2:5 2:8 | 2:8 2:5 | 3:7 3:5','Hammer-ons in bars 1 and 2, pull-offs in bars 3 and 4'],
@@ -328,17 +328,18 @@ q:[['Where is written middle C?','On one ledger line below the staff','In the to
 ['The open low E string is written...','On the 3rd ledger line below the staff','On the bottom line|In the top space|On the middle line','Guitar music is written an octave higher, so low E needs 3 ledger lines.'],
 ['Name this note','C','E|A|D','One ledger line below the staff = middle C.',['st','C4/4','nolab']]]},
 
-{t:'Expression, terms and Grade 1 review',ic:'\u{1D191}',goal:'Use dynamics, articulation and basic Italian terms in your playing.',kid:'Signs that tell you HOW to play: soft, loud, short, smooth!',b:[
+{t:'Playing with feeling and Grade 1 review',ic:'\u{1D191}',goal:'Play soft, medium and loud, short and smooth notes, and change speed.',kid:'Signs that tell you HOW to play: soft, loud, short, smooth!',b:[
 ['sym','mp: mezzo piano|mf: mezzo forte|Crescendo hairpin|Decrescendo|Staccato|Accent|Let ring'],
-['tbl',[['Term','Meaning','Kid words'],['Allegro','Fast and lively','Fast and happy'],['Andante','At a walking pace','Walking speed'],['Moderato','Moderate speed','Medium'],['Adagio','Slow','Slow and relaxed'],['rit. / rall.','Gradually slower','Slow down'],['a tempo','Back to the original speed','Back to normal']]],
+['p','<b>mp</b> = medium soft. <b>mf</b> = medium loud. A sign that opens like a mouth <b>&lt;</b> means get louder little by little. One that closes <b>&gt;</b> means get softer. A dot on a note means play it <b>short</b>.'],
+['tbl',[['Speed words on your music','What to do'],['Fast','Play quick and lively'],['Walking speed','Play at the speed you walk'],['Medium','Not fast, not slow'],['Slow','Play slow and relaxed'],['Slow down','Get slower little by little'],['Back to normal speed','Return to the first speed']]],
 ['st','E5 F5 G5 A5 | G5/2 E5/2 | C5 D5 E5 F5 | E5/4','lab','4/4'],
-['p','Play the tune above <b>mp</b> the first time, <b>mf</b> the second time, with a crescendo in bar 3.'],
+['p','Play the tune above <b>mp</b> (medium soft) the first time and <b>mf</b> (medium loud) the second time. In bar 3, get louder little by little.'],
 ['try','gmq','easy',{}],
-['link','course-g1-check','Take the Grade 1 Grade Check']],
-q:[['What does mf mean?','Moderately loud','Very loud|Moderately quiet|Fast','mezzo forte = medium loud.'],
-['What does staccato mean?','Short and detached','Smooth|Loud|Hold it long','A dot above or below the note = short.'],
-['Andante means...','At a walking pace','Very fast|Very slow|Get louder','Andante comes from "to walk".'],
-['What does this hairpin mean?','Get gradually louder','Get gradually quieter|Repeat|Pause','An opening hairpin is a crescendo.',['sym','Crescendo hairpin']]]},
+['link','course-g1-check','Take the Grade 1 Final Test']],
+q:[['What does mf mean?','Medium loud','Very loud|Medium soft|Fast','mf = medium loud.'],
+['A dot above or below a note means...','Play it short','Play it smooth|Play it loud|Hold it long','The dot makes the note short and bouncy.'],
+['"Walking speed" means...','Play at the speed you walk','Very fast|Very slow|Get louder','Think of a calm walk: not running, not crawling.'],
+['What does this sign mean?','Get louder little by little','Get softer little by little|Repeat|Pause','It opens like a mouth getting bigger, so the sound gets bigger.',['sym','Crescendo hairpin']]]},
 ];
 
 LESSONS.g2 = [
@@ -422,15 +423,15 @@ q:[['A "full" bend raises the pitch by...','A tone (2 frets)','A semitone|An oct
 ['To check a bend is in tune you should...','Play the target note first and compare','Bend as far as possible|Use the whammy bar|Play louder','Your ear needs the target pitch.'],
 ['Vibrato makes a note...','Wobble slightly in pitch','Shorter|Silent|An octave higher','Vibrato adds expression like a singer.']]},
 
-{t:'Slides and slide guitar',ic:'/',goal:'Play legato and shift slides, and try bottleneck slide.',kid:'Keep pressing and glide your finger like a playground slide!',b:[
-['sym','Slide|Glissando'],
-['p','<b>Legato slide</b>: pick the first note, slide to the second without picking. <b>Shift slide</b>: pick both. Keep pressure all the way or the note dies.'],
+{t:'Slides and slide guitar',ic:'/',goal:'Play smooth slides and picked slides, and try bottleneck slide.',kid:'Keep pressing and glide your finger like a playground slide!',b:[
+['sym','Slide'],
+['p','<b>Smooth slide</b>: pick the first note, then slide to the second without picking. <b>Picked slide</b>: pick both notes. Keep pressure all the way or the note dies.'],
 ['tab','3:5 3:7 | 2:5 2:7 2:8 | 3:9 3:7 3:5','Slide between the notes in each group'],
 ['h','Bottleneck slide guitar'],
 ['p','A glass or metal tube on the 3rd or 4th finger glides over the strings without pressing them down. Hold it directly <b>over</b> the fret wire, not behind it. Often used with open tunings (Open G, Open D, Open E).'],
 ['tbl',[['Tuning','Notes'],['Open G','D G D G B D'],['Open D','D A D F♯ A D'],['Open E','E B E G♯ B E']]],
 ['tip','Damp the strings behind the slide with the trailing fingers to stop unwanted noise.']],
-q:[['In a legato slide you pick...','Only the first note','Both notes|Neither note|Only the second note','Legato = smooth, one pick.'],
+q:[['In a smooth slide you pick...','Only the first note','Both notes|Neither note|Only the second note','Smooth slide = one pick, then glide.'],
 ['With a bottleneck slide, where should it sit?','Directly over the fret wire','Behind the fret|Between frets|On the headstock','The slide replaces the fret, so it must be right above it.'],
 ['Which tuning is D G D G B D?','Open G','Drop D|DADGAD|Standard','Strum it open for a G chord.']]},
 
@@ -463,20 +464,20 @@ q:[['Swing quavers are played...','Long-short','Short-long|Exactly even|As tripl
 ['p','Thumb (p) plays the bass note (root) of the chord on strings 6, 5 or 4. Fingers <b>i m a</b> play strings 3, 2 and 1.'],
 ['tab','5:3 3:0 2:1 1:0 2:1 3:0 | 6:3 3:0 2:0 1:3 2:0 3:0','Pattern p i m a m i over C then G'],
 ['tab','5:0 3:2 2:1 3:2 1:0 3:2 2:1 3:2','Pattern p i m i a i m i over Am'],
-['p','Classical players use free strokes (tirando) for arpeggios. Steel-string players may use a thumb pick.'],
+['p','Playing the notes of a chord one at a time is called a <b>broken chord</b>. Classical players pluck these with a free stroke (the finger misses the next string). Steel-string players may use a thumb pick.'],
 ['tip','Plant the fingers on their strings before each pattern to build accuracy.']],
 q:[['Which finger plays the bass notes?','p (thumb)','i (index)|a (ring)|m (middle)','The thumb takes strings 4, 5 and 6.'],
 ['In a basic pattern, "a" plays string...','1','3|5|6','i = 3, m = 2, a = 1.'],
-['A broken chord played one note at a time is called...','An arpeggio','A cadence|A riff|A bend','Arpeggio comes from "arpa" (harp).']]},
+['Playing a chord one note at a time is called...','A broken chord','A loud chord|A riff|A bend','Like a harp: one string after another.']]},
 
-{t:'Capo, road maps and Grade 2 review',ic:'D.C.',goal:'Use a capo and follow D.C., Fine and bar repeats.',kid:'A capo is a clip that makes a new nut so songs go higher!',b:[
-['sym','Capo|D.C. (Da Capo)|D.C. al Fine|Fine|Bar repeat'],
+{t:'Capo, road maps and Grade 2 review',ic:'↩',goal:'Use a capo and follow "go back to the start" and bar repeat signs.',kid:'A capo is a clip that makes a new nut so songs go higher!',b:[
+['sym','Capo|D.C. al Fine|Bar repeat'],
 ['p','A <b>capo</b> clamps all strings at one fret. Each fret raises the key by a semitone, so a G shape with capo 2 sounds as A.'],
 ['tbl',[['Capo fret','G shape sounds as','C shape sounds as'],['1','G♯ / A♭','C♯ / D♭'],['2','A','D'],['3','B♭','E♭'],['5','C','F']]],
-['p','<b>D.C. al Fine</b>: go back to the beginning and finish at the word Fine.'],
+['p','Some music has a sign that means <b>go back to the start</b>, then stop at the word that marks the end. It saves writing the same bars twice.'],
 ['try','gmq','med',{}],
-['link','course-g2-check','Take the Grade 2 Grade Check']],
+['link','course-g2-check','Take the Grade 2 Final Test']],
 q:[['A G shape with capo 2 sounds as...','A','G|B|F','Each fret = one semitone: G to A is 2 semitones.'],
-['D.C. al Fine means...','Go back to the beginning and end at Fine','Go to the sign|Repeat the last bar|Get slower','Da Capo = from the head (start).'],
+['A "go back to the start" sign tells you to...','Play from the beginning again, then stop at the end mark','Go to the last bar|Repeat one bar|Get slower','It is a road map: back to the start, then stop where it says.'],
 ['What does this mean?','Repeat the previous bar','Stop|Play an octave higher|Mute','The bar repeat (simile) sign.',['sym','Bar repeat']]]},
 ];

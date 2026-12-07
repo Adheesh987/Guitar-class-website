@@ -664,3 +664,28 @@ revoke all on function public.protect_profile() from public, anon, authenticated
 --   update public.profiles set role = 'admin'
 --   where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');
 -- =====================================================================
+-- v6: one score for the leaderboard. Teacher points count 1:1, every mark (weekly mark, class score, final test)
+-- adds its percentage as points out of 10 (8/10 = 8 points, 45/50 = 9 points).
+drop function if exists public.leaderboard();
+create function public.leaderboard()
+returns table (rank bigint, display_name text, grade text, total_points bigint, is_me boolean, award_points bigint, mark_points bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not public.is_active() then
+    raise exception 'Please log in';
+  end if;
+  if not public.is_admin() and coalesce((public.setting('leaderboard_enabled'))::boolean, true) = false then
+    return;
+  end if;
+  return query
+    with a as (select student_id, sum(points)::bigint s from public.points group by student_id),
+         m as (select student_id, sum(round(score / max_score * 10))::bigint s from public.class_scores group by student_id)
+    select rank() over (order by coalesce(a.s, 0) + coalesce(m.s, 0) desc) as rank,
+           p.display_name, p.grade, (coalesce(a.s, 0) + coalesce(m.s, 0))::bigint as total_points, p.id = auth.uid(),
+           coalesce(a.s, 0)::bigint, coalesce(m.s, 0)::bigint
+    from public.profiles p left join a on a.student_id = p.id left join m on m.student_id = p.id
+    where p.role = 'student' and p.approved and not p.banned
+    order by total_points desc, p.display_name;
+end $$;
+revoke all on function public.leaderboard() from public, anon;
+grant execute on function public.leaderboard() to authenticated;
