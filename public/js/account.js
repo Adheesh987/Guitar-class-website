@@ -56,7 +56,7 @@ const redo = pTitles.map((t, i) => [i + 1, t]).filter(([n]) => starOf[gNow + '-'
 const certs = AGA.GRADES.map(([g, n]) => { const best = (res || []).filter(r => r.kind === 'grade_check' && r.ref === g + '-check').reduce((m, r) => Math.max(m, r.score / r.max_score), 0); return best >= .6 ? { g, n, pct: Math.round(best * 100) } : null; }).filter(Boolean);
 const ln = (lnotes || [])[0];
 main.innerHTML = `<section class="dash-hero card">
-  <div class="dh-id"><div class="dh-av">${esc(initials)}</div><div><p class="muted" style="margin:0">Welcome back</p><h1 style="margin:0">${esc(p.display_name)}</h1>
+  <div class="dh-id"><div class="dh-av${window.ART ? ' av-art' : ''}">${window.ART ? ART.avatar(p.display_name, 'Your picture') : esc(initials)}</div><div><p class="muted" style="margin:0">Welcome back</p><h1 style="margin:0">${esc(p.display_name)}</h1>
    <div class="dh-tags"><span class="tag">${esc(gradeName(gNow))}</span>${p.guitar ? `<span class="tag g">${esc(p.guitar[0].toUpperCase() + p.guitar.slice(1))} guitar</span>` : ''}<span class="tag o">Level ${L.level} · ${esc(L.title)}</span></div></div></div>
   <div class="dh-lvl">${G.ring(L.pct, 'L' + L.level, L.left + ' XP to go', 120)}<div><b class="big">${X.total.toLocaleString()} XP</b><span class="muted">${XW.total} XP this week${meW ? ` · #${meW.rank} on the weekly board` : ''}</span><div class="row" style="gap:8px"><a class="btn sm" href="app.html">Continue learning →</a><a class="btn sm g dh-ghost" href="homework.html">📤 Send homework</a></div></div></div>
  </section>

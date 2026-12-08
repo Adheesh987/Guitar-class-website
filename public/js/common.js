@@ -131,7 +131,7 @@ function header(active, p) {
   h.innerHTML = `<div class="in"><a class="brand" href="${p ? 'app.html' : 'index.html'}">${LOGO}<span>${esc(C.SITE_NAME || 'Guitar Academy')}<small>Learn · Play · Create</small></span></a>
     <button class="btn sm g menu-btn" aria-expanded="false" aria-controls="siteNav">Menu</button>
     <nav class="site-nav" id="siteNav" aria-label="Main">${links.map(l => `<a href="${l[1]}" class="${l[0] === active ? 'on' : ''}">${l[2]}</a>`).join('')}
-    ${p ? `<span class="userchip" title="${esc(p.email)}"><span class="avatar">${esc((p.display_name || '?').slice(0, 1).toUpperCase())}</span>${esc(p.display_name)}</span><button id="logoutBtn">Log out</button>` : ''}</nav></div>`;
+    ${p ? `<span class="userchip" title="${esc(p.email)}"><span class="avatar${window.ART ? ' av-art' : ''}">${window.ART ? ART.avatar(p.display_name) : esc((p.display_name || '?').slice(0, 1).toUpperCase())}</span>${esc(p.display_name)}</span><button id="logoutBtn">Log out</button>` : ''}</nav></div>`;
   document.body.prepend(h);
   if (p && p.role === 'admin' && sb) (async () => {
     const ws = new Date(); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7)); const lw = new Date(ws); lw.setDate(lw.getDate() - 7);
