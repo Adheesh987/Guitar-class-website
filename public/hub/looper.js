@@ -271,7 +271,9 @@ function init(h) { H = h; root = document.querySelector('.lp'); if (!root) retur
   T.addEventListener('input', e => { const a = e.target.dataset.a; if (!a) return; const t = tr(e); if (a === 'vol') { t.vol = +e.target.value; gains(); dirty(); } if (a === 'pan') { t.pan = +e.target.value; gains(); dirty(); } if (a === 'name') t.name = e.target.value.slice(0, 30); });
   T.addEventListener('change', e => { if (e.target.dataset.a === 'file' && e.target.files[0]) loadFile(tr(e), e.target.files[0]); });
   const kd = e => { if (!root || !root.isConnected) return document.removeEventListener('keydown', kd); if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return; if (e.code === 'Space') { e.preventDefault(); $('#lpPlay').click(); } if (e.key === 'r' || e.key === 'R') { e.preventDefault(); record(); } }; document.addEventListener('keydown', kd);
-  window.addEventListener('resize', () => render2(), { once: true });
+  /* Redraw only the waveforms when the screen size changes (rotating a tablet), without rebuilding the controls. */
+  let lastW = innerWidth, rzT = 0; const onRz = () => { if (!root || !root.isConnected) return removeEventListener('resize', onRz); if (Math.abs(innerWidth - lastW) < 2) return; lastW = innerWidth; clearTimeout(rzT); rzT = setTimeout(() => $$('.lp-track').forEach(el => { const t = tracks.find(x => x.id === +el.dataset.id); const cv = el.querySelector('canvas'); if (t && cv) wave(cv, t); }), 150); };
+  addEventListener('resize', onRz);
   render2(); if (msgT) say(msgT); if (play) raf(); saveState();
   if (pendingOpen) { const r = pendingOpen; pendingOpen = null; openRec(r); } }
 return { render, init, recRender, recInit, wav, mp3, decodeRec, MP3_DELAY, MP3_RATE, saveRec: r => STORE().save({ id: uuid(), ...r }), storeWhere: () => STORE().where, stop: () => { if (play || rec) stop(); micOff(); if (sess.dirty && S.autosave) { clearTimeout(sess.timer); autosave(); } }, _state: () => ({ S, tracks, loopLen, play: !!play, rec: !!rec, sess }), _test: { drums, setLoopBars, finishRec, record, start, stopRec, get rec() { return rec; } } };

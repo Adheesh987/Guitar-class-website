@@ -864,3 +864,44 @@ create policy "hw files: own insert" on storage.objects for insert to authentica
 drop policy if exists "hw files: own or admin delete" on storage.objects;
 create policy "hw files: own or admin delete" on storage.objects for delete to authenticated
   using (bucket_id = 'homework' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));
+
+-- ===== v9 =====
+-- v9: lesson planner / lesson log. Additive only: two new tables, no existing data touched.
+-- Rollback: drop table public.teacher_notes; drop table public.lesson_notes;
+create table if not exists public.lesson_notes (
+  id          bigint generated always as identity primary key,
+  student_id  uuid not null references public.profiles (id) on delete cascade,
+  lesson_date date not null default current_date,
+  attendance  text not null default 'present' check (attendance in ('present','late','absent','cancelled')),
+  topics      text not null default '' check (char_length(topics) <= 600),
+  exercises   text not null default '' check (char_length(exercises) <= 600),
+  did_well    text not null default '' check (char_length(did_well) <= 600),
+  improve     text not null default '' check (char_length(improve) <= 600),
+  homework    text not null default '' check (char_length(homework) <= 600),
+  next_goals  text not null default '' check (char_length(next_goals) <= 600),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists lesson_notes_student_idx on public.lesson_notes (student_id, lesson_date desc);
+alter table public.lesson_notes enable row level security;
+drop policy if exists "lesson_notes: read own or admin" on public.lesson_notes;
+create policy "lesson_notes: read own or admin" on public.lesson_notes for select to authenticated using (student_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "lesson_notes: admin writes" on public.lesson_notes;
+create policy "lesson_notes: admin writes" on public.lesson_notes for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+revoke all on public.lesson_notes from anon;
+grant select, insert, update, delete on public.lesson_notes to authenticated;
+
+-- Teacher-only notes (learning difficulties, private observations). Students can never read these.
+create table if not exists public.teacher_notes (
+  id             bigint generated always as identity primary key,
+  student_id     uuid not null references public.profiles (id) on delete cascade,
+  lesson_note_id bigint references public.lesson_notes (id) on delete cascade,
+  note           text not null check (char_length(note) between 1 and 2000),
+  created_at     timestamptz not null default now()
+);
+create index if not exists teacher_notes_student_idx on public.teacher_notes (student_id, created_at desc);
+alter table public.teacher_notes enable row level security;
+drop policy if exists "teacher_notes: admin only" on public.teacher_notes;
+create policy "teacher_notes: admin only" on public.teacher_notes for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+revoke all on public.teacher_notes from anon;
+grant select, insert, update, delete on public.teacher_notes to authenticated;

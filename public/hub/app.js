@@ -18,7 +18,9 @@ try { const v = localStorage.getItem('gth-names'); if (v === '0') showNames = fa
 
 /* ========== audio ========== */
 let AC = null; const bufCache = {};
-function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; }
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state !== 'running' && AC.state !== 'closed') { try { AC.resume(); } catch (e) {} } return AC; }
+/* Tablets pause audio when the app is hidden or the screen rotates; wake it again when we come back. */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && AC && AC.state !== 'running') { try { AC.resume(); } catch (e) {} } });
 function ksBuffer(midi) {
   if (bufCache[midi]) return bufCache[midi];
   const a = ac(); const sr = a.sampleRate; const f = 440 * Math.pow(2, (midi - 69) / 12);
@@ -183,7 +185,7 @@ let loop = null;
 function stopLoop() { if (loop) { clearInterval(loop.id); loop.onstop && loop.onstop(); loop = null; } }
 function startLoop(stepDur, nSteps, onStep, onstop) {
   stopLoop(); const a = ac(); if (!a) return; let next = a.currentTime + 0.08, step = 0;
-  loop = { onstop, id: setInterval(() => { while (next < a.currentTime + 0.12) { const t = next, st = step; onStep(st, t); const delay = Math.max(0, (t - a.currentTime) * 1000); setTimeout(() => loop && loop.vis && loop.vis(st), delay); next += stepDur(); step = (step + 1) % nSteps(); } }, 25) };
+  loop = { onstop, id: setInterval(() => { if (next < a.currentTime - 0.06) next = a.currentTime + 0.03; /* the device stalled: skip missed beats instead of firing them all at once */ while (next < a.currentTime + 0.12) { const t = next, st = step; onStep(st, t); const delay = Math.max(0, (t - a.currentTime) * 1000); setTimeout(() => loop && loop.vis && loop.vis(st), delay); next += stepDur(); step = (step + 1) % nSteps(); } }, 25) };
   return loop;
 }
 
@@ -398,11 +400,11 @@ ${kid('One whole note = 2 half notes = 4 quarter notes = 8 eighth notes = 16 six
 ${card('Time signatures','Simple time (beat splits in 2): 2/4, 3/4, 4/4, 2/2. Compound time (beat splits in 3, dotted beat): 6/8 (2 beats), 9/8 (3), 12/8 (4). Irregular: 5/4, 7/8, 5/8.','Top number = how many beats. Simple time marches "1-and", compound gallops "1-and-a".')}
 ${card('Counting','Crotchets: "1 2 3 4". Quavers: "1 & 2 & 3 & 4 &". Semiquavers: "1 e & a 2 e & a". Triplets: "1 trip let 2 trip let". 6/8: "1 2 3 4 5 6" (beats on 1 and 4).','Always count out loud. Your mouth keeps your hands on time!')}
 ${card('Strumming rule of thumb','Keep the hand moving down-up like a pendulum all the time: down on the numbers, up on the "&". To leave a gap, just miss the strings on that swing.','Your hand never stops waving. Just miss the strings for gaps.')}
-${card('Tempo markings','Largo (40 to 60 BPM), Adagio (66 to 76), Andante (76 to 108), Moderato (108 to 120), Allegro (120 to 156), Vivace (156 to 176), Presto (168 to 200), Prestissimo (200 and up). Ranges vary by source. The metronome goes up to 600 BPM for fast subdivision and shred practice.','Italian speed words: slow Largo, walking Andante, fast Allegro, super fast Presto.')}
+${card('Tempo markings','Largo (40 to 60 BPM), Adagio (66 to 76), Andante (76 to 108), Moderato (108 to 120), Allegro (120 to 156), Vivace (156 to 176), Presto (168 to 200), Prestissimo (200 and up). Ranges vary by source. The slider goes to 300 BPM. Type a number up to 1200 BPM in the box for fast subdivision and shred practice.','Italian speed words: slow Largo, walking Andante, fast Allegro, super fast Presto.')}
 </div>
 <h3 class="sec" id="rhythm-met">Metronome</h3>
-<div class="card w"><div class="row" style="gap:16px"><div><div class="big" id="mBpm">80</div><div class="muted" id="mName">Andante</div></div>
-<div style="flex:1 1 240px"><label for="mRange">Tempo (BPM)</label><input type="range" id="mRange" min="20" max="1200" value="80"><div class="row" style="margin-top:6px;gap:6px"><button class="btn sm g" data-mb="-10">-10</button><button class="btn sm g" data-mb="-1">-1</button><input type="number" id="mNum" min="20" max="1200" value="80" style="width:90px"><button class="btn sm g" data-mb="1">+1</button><button class="btn sm g" data-mb="10">+10</button></div></div>
+<div class="card w"><div class="row" style="gap:16px;align-items:flex-start"><div style="flex:0 0 150px;min-width:0"><div class="big" id="mBpm" style="min-width:4.2ch">80</div><div class="muted" id="mName" style="min-height:2.6em;line-height:1.3">Andante</div></div>
+<div style="flex:1 1 240px"><label for="mRange">Tempo (BPM)</label><input type="range" id="mRange" min="20" max="300" value="80" style="width:100%"><div class="row" style="margin-top:6px;gap:6px"><button class="btn sm g" data-mb="-10">-10</button><button class="btn sm g" data-mb="-1">-1</button><input type="number" id="mNum" min="20" max="1200" value="80" style="width:90px"><button class="btn sm g" data-mb="1">+1</button><button class="btn sm g" data-mb="10">+10</button></div></div>
 <div><label for="mBeats">Beats per bar</label><br><select id="mBeats">${[2,3,4,5,6,7].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
 <button class="btn" id="mGo">Start</button><button class="btn g" id="mTap">Tap tempo</button></div>
 <div class="drumbox"><div class="row" style="gap:12px;align-items:flex-end"><div style="flex:1 1 220px"><label for="mGroove"><b>🥁 Drum beat to practise with</b></label><select id="mGroove">${GROOVES.map(g => `<option value="${g.id}">${g.n}</option>`).join('')}</select></div>
@@ -415,7 +417,7 @@ function tempoName(b) { return b < 60 ? 'Largo' : b < 66 ? 'Larghetto' : b < 76 
 function rhythmInit() {
   $$('[data-rv]').forEach(b => b.onclick = () => { const r = RHYTHM[+b.dataset.rv]; const bt = 60 / 80; let t = 0; for (let i = 0; i < 4; i++) click(ac().currentTime + i * bt + .05, i === 0); while (t < 4 - 1e-6) { tone(392, t + .05, r[4] * bt * .92); t += r[4]; } });
   let bpm = 80, taps = [];
-  const upd = () => { $('#mBpm').textContent = bpm; $('#mName').textContent = (bpm < 70 ? 'Slow' : bpm < 100 ? 'Walking speed' : bpm < 130 ? 'Medium fast' : bpm < 180 ? 'Fast' : 'Super fast') + ' · ' + tempoName(bpm); $('#mRange').value = bpm; $('#mNum').value = bpm; };
+  const upd = () => { $('#mBpm').textContent = bpm; $('#mName').textContent = (bpm < 70 ? 'Slow' : bpm < 100 ? 'Walking speed' : bpm < 130 ? 'Medium fast' : bpm < 180 ? 'Fast' : 'Super fast') + ' · ' + (bpm > 240 ? 'Drills' : tempoName(bpm)); $('#mRange').value = Math.min(300, bpm); $('#mNum').value = bpm; };
   const setB = v => { bpm = Math.max(20, Math.min(1200, Math.round(+v || 80))); upd(); };
   $$('[data-mb]').forEach(b => b.onclick = () => setB(bpm + +b.dataset.mb)); $('#mNum').onchange = e => setB(e.target.value);
   const dots = () => { const n = +$('#mBeats').value; $('#mDots').innerHTML = Array.from({ length: n }, (_, i) => `<span style="width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:800" data-b="${i}">${i + 1}</span>`).join(''); };
@@ -813,7 +815,7 @@ function quizInit() {
     $('#qzNext').style.display = ''; $('#qzNext').textContent = i < list.length - 1 ? 'Next question' : 'See my result'; };
   $('#qzNext').onclick = () => { i++; if (i < list.length) return show();
     const pct = Math.round(got / max * 100); const [bn, bc] = band(pct); window.GTH && GTH.result('test', 'Test (' + list.length + ' questions)', got, max); $('#qzBox').style.display = 'none'; const r = $('#qzRes'); r.style.display = '';
-    r.innerHTML = `<h3>Your result</h3><div class="big">${got} / ${max}</div><p style="font-size:24px"><b>${pct}%</b> · <b style="color:${bc}">${bn}</b></p><p class="note">Bands: Distinction 87%+, Merit 75%+, Pass 60%+.</p><button class="btn" id="qzAgain">Take another test</button>`;
+    r.innerHTML = `<h3>Your result</h3><div class="big">${got} / ${max}</div><p style="font-size:24px"><b>${pct}%</b> · <b style="color:${bc}">${bn}</b></p><p class="note">Bands used here (same as Trinity): Distinction 87%+, Merit 75%+, Pass 60%+. Rockschool uses Merit 74%+ and Distinction 90%+.</p><button class="btn" id="qzAgain">Take another test</button>`;
     $('#qzAgain').onclick = () => $('#qzStart').click(); };
 }
 

@@ -285,3 +285,68 @@ a.btn{text-decoration:none!important;display:inline-flex;align-items:center;gap:
 @media (max-width:860px){.hw-grid{grid-template-columns:1fr}}
 .hw-markrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:8px}.hw-markrow label{display:flex;gap:6px;align-items:center;font-weight:700}.hw-markrow input{width:80px;min-height:38px}.hw-markrow textarea{flex:1 1 200px;min-height:38px}
 .dash-hero .btn.dh-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
+
+/* ---------- Tablet and phone stability ----------
+   Stop iPad/iPhone Safari from enlarging text when the device is rotated,
+   stop double-tap zoom on fast button taps (metronome +/-, pads, games),
+   and stop the long-press text menu on controls. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.btn,.chip,a,input,select,label,[data-i],[role=button],.strum>div,.cb-fab{touch-action:manipulation}
+button,.btn,.chip,.strum>div,.cb-fab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input[type=range]{touch-action:pan-y}
+/* Hover colours only where a real mouse exists, so tapped buttons do not stay "stuck" highlighted on tablets. */
+@media (hover:none){.btn:hover,.chip:hover,.pkg:hover,.gm-tile:hover,.lift:hover{transform:none;box-shadow:inherit}}
+/* Numbers that change while playing (BPM, timers, counters) keep the same width so the layout does not jump. */
+.big,#bpmV,#bkBpmV,.lp-big,[id$=Bpm],[id$=BpmV],.timer,.tnum{font-variant-numeric:tabular-nums}
+/* iPad/iPhone zoom the whole page when you tap a box with text smaller than 16px, and do not zoom back. Keep form fields at 16px on touch screens. */
+@media (pointer:coarse){input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}}
+/* Use the real visible height on tablets (the address bar and keyboard change it). */
+@supports (height:100dvh){.cb-panel{height:min(560px,calc(100dvh - 120px))}.modal{max-height:86dvh}}
+
+/* ---------- Guitar Learning Assistant (chat) ---------- */
+.cb-panel{width:min(420px,calc(100vw - 24px));height:min(640px,calc(100vh - 120px))}
+@supports (height:100dvh){.cb-panel{height:min(640px,calc(100dvh - 120px))}}
+@media (max-width:560px){.cb-panel{right:8px;left:8px;width:auto;bottom:84px}}
+.cb-hbtns{display:flex;gap:2px}
+.cb-head span:first-child{font-family:Fraunces,Georgia,serif;letter-spacing:.2px}
+.cb-m{font-size:15px}
+.cb-rich{white-space:normal;max-width:94%}
+.cb-rich p{margin:0 0 8px}.cb-rich p:last-child{margin-bottom:0}
+.cb-rich ol,.cb-rich ul{margin:4px 0 6px;padding-left:20px}.cb-rich li{margin:3px 0}
+.cb-card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}
+.cb-card>b:first-child{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--gold,#b8892b);margin-bottom:4px}
+.cb-notes{font-size:20px;font-weight:800;letter-spacing:.5px}
+.cb-pre{font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0b1120;color:#e9edf5;border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre;margin:6px 0 0}
+.cb-mini{font-size:13px;color:var(--muted)}
+.cb-sum{border-left:3px solid var(--gold,#c9a227);padding-left:8px}
+.cb-qn{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.cb-opts{display:grid;gap:6px;margin-top:6px}
+.cb-opts button{text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.cb-opts button:disabled{cursor:default;opacity:.85}
+.cb-opts button.ok{border-color:#2bb673;background:rgba(43,182,115,.14)}
+.cb-opts button.no{border-color:#e63946;background:rgba(230,57,70,.12)}
+.cb-open{display:inline-flex;margin-top:8px;text-decoration:none}
+.cb-more{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cb-more button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 10px;font:700 13px Inter,sans-serif;cursor:pointer;color:var(--ink)}
+.cb-typing{display:flex;gap:4px;align-items:center;min-height:20px}
+.cb-typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:cbDot 1s infinite ease-in-out}
+.cb-typing span:nth-child(2){animation-delay:.15s}.cb-typing span:nth-child(3){animation-delay:.3s}
+@keyframes cbDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.cb-typing span{animation:none}}
+
+/* ---------- Learning path and lesson notes ---------- */
+.lpath{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.lpath a{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--panel)}
+.lpath .lp-n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--panel2);border:1px solid var(--line);font-size:14px}
+.lpath .lp-t{font-weight:600;min-width:0}
+.lpath .lp-s{font-size:13px;color:var(--gold,#b8892b);white-space:nowrap}
+.lpath .done .lp-n{background:#2bb673;color:#fff;border-color:#2bb673}
+.lpath .redo .lp-n{background:#f4a259;color:#fff;border-color:#f4a259}
+.lpath .next a{border-color:var(--gold,#c9a227);box-shadow:0 0 0 2px rgba(201,162,39,.25)}
+.lpath .next .lp-n{background:var(--gold,#c9a227);color:#111}
+.lpath .next .lp-s{font-weight:800}
+.lpath .todo a{opacity:.82}
+.lnote p{margin:0 0 8px;line-height:1.45}
+.lg-hist .card{margin-bottom:10px}.lg-hist dl{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;margin:6px 0 0}.lg-hist dt{font-weight:700;color:var(--muted)}.lg-hist dd{margin:0;white-space:pre-wrap}
+.lg-priv{background:rgba(201,162,39,.12);border-left:3px solid var(--gold,#c9a227);padding:6px 10px;border-radius:8px;margin-top:8px}
+@media (max-width:560px){.lg-hist dl{grid-template-columns:1fr}}

@@ -48,6 +48,7 @@ function start(cfg, ui) { stop(); const a = H.ac(); if (!a) return; const S = cf
   const vol = k => cfg.on[k] ? cfg.vol[k] : 0;
   timer = setInterval(() => { if (!st) return; const bpm = cfg.bpm(); const sd = 60 / bpm / S.u; buses();
     bus.piano.gain.value = vol('piano'); bus.guitar.gain.value = vol('guitar') * 1.6; bus.bass.gain.value = vol('bass');
+    if (next < a.currentTime - .06) next = a.currentTime + .03; /* skip beats missed while the device was busy */
     while (next < a.currentTime + .15) { const t = next, w = Math.max(0, t - a.currentTime);
       if (step < 0) { const s = steps + step; if (s % S.u === 0) H.click(t, s === 0); const n = (steps + step) / S.u; ui.at(t, { count: (steps + step) / S.u + 1 }); }
       else { const total = chords.length * steps; const pos = step % total, bar = Math.floor(pos / steps), s = pos % steps, c = chords[bar], nc = chords[(bar + 1) % chords.length];

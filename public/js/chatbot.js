@@ -96,38 +96,67 @@ async function mount(p) {
 
   const fab = document.createElement('button'); fab.className = 'cb-fab'; fab.textContent = 'Ask'; fab.setAttribute('aria-label', 'Open the chat helper'); fab.setAttribute('aria-expanded', 'false');
   const panel = document.createElement('section'); panel.className = 'cb-panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Chat helper');
-  panel.innerHTML = '<div class="cb-head"><span>Guitar helper</span><button aria-label="Close chat">×</button></div><div class="cb-log" aria-live="polite"></div><div class="cb-chips"></div><form class="cb-form"><input maxlength="300" placeholder="Ask a guitar question..." aria-label="Your question"><button class="btn sm">Send</button></form>';
+  panel.innerHTML = '<div class="cb-head"><span>🎸 Guitar Learning Assistant</span><span class="cb-hbtns"><button type="button" class="cb-reset" aria-label="Start a new chat" title="New chat">↺</button><button type="button" class="cb-x" aria-label="Close chat">×</button></span></div><div class="cb-log" aria-live="polite"></div><div class="cb-chips"></div><form class="cb-form"><input maxlength="300" placeholder="Ask, or say: test me, explain, practice plan..." aria-label="Your question" enterkeyhint="send"><button class="btn sm">Send</button></form>';
   document.body.append(fab, panel);
   const log = panel.querySelector('.cb-log'), chips = panel.querySelector('.cb-chips'), input = panel.querySelector('input');
-  const toggle = open => { panel.hidden = !open; fab.setAttribute('aria-expanded', open); if (open) input.focus(); };
-  fab.onclick = () => toggle(panel.hidden); panel.querySelector('.cb-head button').onclick = () => toggle(false);
+  const toggle = open => { panel.hidden = !open; fab.setAttribute('aria-expanded', open); if (open && matchMedia('(pointer:fine)').matches) input.focus(); };
+  fab.onclick = () => toggle(panel.hidden); panel.querySelector('.cb-x').onclick = () => toggle(false);
+  const T = (AGA.C && AGA.C.TEACHER_NAME) || 'your teacher';
+  const history = []; const state = { grade: p.grade || 'debut', last: null, pending: null };
+  const linkFor = go => go ? (/^[a-z0-9-]+$/.test(go) ? 'app.html#' + go : /^[a-z]+\.html(#[a-z0-9-]+)?$/.test(go) ? go : '') : '';
+  const addLink = (m, go) => { const href = linkFor(go); if (!href) return; const a = document.createElement('a'); a.href = href; a.className = 'btn sm cb-open'; a.textContent = 'Open it'; m.appendChild(a); };
+  const push = (m, who, text) => { log.appendChild(m); log.scrollTop = log.scrollHeight; history.push({ role: who === 'me' ? 'user' : 'model', text: String(text).slice(0, 400) }); if (history.length > 12) history.shift(); return m; };
   const say = (text, who, extra) => { const m = document.createElement('div'); m.className = 'cb-m ' + (who === 'me' ? 'cb-me' : 'cb-bot'); m.textContent = text;
-    const href = extra && extra.go ? (/^[a-z0-9-]+$/.test(extra.go) ? 'app.html#' + extra.go : /^[a-z]+\.html(#[a-z0-9-]+)?$/.test(extra.go) ? extra.go : '') : '';
-    if (href) { const a = document.createElement('a'); a.href = href; a.className = 'btn sm'; a.style.cssText = 'display:inline-flex;margin-top:8px;text-decoration:none'; a.textContent = 'Open it'; m.appendChild(document.createElement('br')); m.appendChild(a); }
+    if (extra && extra.go) addLink(m, extra.go);
     if (extra && extra.src) { const s = document.createElement('div'); s.className = 'cb-src'; s.textContent = extra.src; m.appendChild(s); }
-    log.appendChild(m); log.scrollTop = log.scrollHeight; return m; };
+    return push(m, who, text); };
+  /* Tool answers are built from escaped text only (see chat-tools.js). */
+  const sayHTML = (html, go) => { const m = document.createElement('div'); m.className = 'cb-m cb-bot cb-rich'; m.innerHTML = html; if (go) addLink(m, go); return push(m, 'bot', m.textContent); };
+  let typingEl = null; const typing = on => { if (on && !typingEl) { typingEl = document.createElement('div'); typingEl.className = 'cb-m cb-bot cb-typing'; typingEl.innerHTML = '<span></span><span></span><span></span>'; typingEl.setAttribute('aria-label', 'Thinking'); log.appendChild(typingEl); log.scrollTop = log.scrollHeight; } else if (!on && typingEl) { typingEl.remove(); typingEl = null; } };
   const setChips = list => { chips.innerHTML = ''; list.slice(0, 4).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => ask(q); chips.appendChild(b); }); };
+  const one = async pr => { try { const r = await pr; return r.data; } catch (e) { return null; } };
+  /* "What should I work on?" uses only this student's own results; nothing is made up. */
+  async function weak() {
+    const res = await one(sb.from('results').select('kind,ref,score,max_score,created_at').eq('user_id', p.id).order('created_at', { ascending: false }).limit(60)) || [];
+    const prog = await one(sb.from('progress').select('key,stars').eq('user_id', p.id)) || [];
+    const low = {}; res.filter(r => r.max_score > 0).forEach(r => { const k = r.ref; (low[k] = low[k] || []).push(r.score / r.max_score); });
+    const weakRefs = Object.entries(low).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).filter(x => x[1] < .7).sort((a, b) => a[1] - b[1]).slice(0, 4);
+    const titles = window.AGA_PKG || {}; const lowStars = prog.filter(r => /^(debut|g\d)-\d+$/.test(r.key) && r.stars <= 1).map(r => { const [g, n] = r.key.split('-'); return [r.key, (titles[g] || [])[n - 1] || r.key]; }).slice(0, 4);
+    if (!res.length && !prog.length) return { html: '<p>I do not have any of your results yet, so I cannot tell what to work on. Try a lesson package quiz or say "test my knowledge", then ask me again.</p>', go: 'app.html#course' };
+    if (!weakRefs.length && !lowStars.length) return { html: '<p>Your recent scores all look strong (70% or more). 🌟 Try the next lesson package, or a harder quiz: say "test me on grade ' + ((state.grade === 'debut' ? 0 : +state.grade.slice(1)) + 1) + '".</p>', go: 'app.html#course' };
+    const e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    let h = '<p><b>Here is what your own results say:</b></p><ul>';
+    weakRefs.forEach(([k, v]) => { h += `<li>${e(k)}: average ${Math.round(v * 100)}%</li>`; }); lowStars.forEach(([k, t]) => { h += `<li>Lesson package "${e(t)}": 1 star or less. Try its quiz again.</li>`; });
+    return { html: h + '</ul><p>Pick one, re-read the lesson, then retry the quiz. I can also quiz you on it: say "test me on ..." with the topic.</p>', go: lowStars.length ? 'app.html#course-' + lowStars[0][0] : 'app.html#course', chips: ['Test my knowledge', 'Create a 20 minute practice routine', 'Explain a guitar technique'] };
+  }
+  const saveResult = async (title, s, t) => { try { await sb.from('results').insert({ kind: 'practice', ref: ('Chat quiz: ' + title).slice(0, 80), score: s, max_score: t }); } catch (e) {} };
+  const ctx = { state, say, sayHTML, setChips, typing, weak, saveResult, p };
   let busy = false;
   async function ask(q) {
     q = String(q).trim().slice(0, 300); if (!q || busy) return; say(q, 'me'); input.value = '';
-    const pk = intent(q); if (pk) { busy = true; const wait = say('Checking...', 'bot'); let r = null; try { r = await personal(pk, p); } catch (e) {} wait.remove(); busy = false; if (r) { say(r.a, 'bot', { go: r.go }); return; } }
-    const ch = chordAsk(q); if (ch && !best(q)[0].it._q.has(norm(ch.toLowerCase()))) { say('To see ' + ch + ': open Chords, tap the root note and the chord type at the top (or type ' + ch + ' in the Chord library search). You get the shape, finger numbers and the sound. Easy first chords are Em, Am, C, G, D, A and E.', 'bot', { go: 'app.html#chords' }); return; }
+    if (state.pending) { state.pending(q); return; }
+    const pk = intent(q); if (pk) { busy = true; typing(true); let r = null; try { r = await personal(pk, p); } catch (e) {} typing(false); busy = false; if (r) { say(r.a, 'bot', { go: r.go }); return; } }
+    if (window.AGA_TOOLS) { busy = true; let done = false; try { done = await AGA_TOOLS.handle(q, ctx); } catch (e) { console.error(e); } busy = false; typing(false); if (done) return; }
+    const ch = chordAsk(q); if (ch && window.AGA_TOOLS) { const m = /^([A-G](?:#|b|♯|♭)?)(.*)$/.exec(ch); const r = AGA_TOOLS.explainChord(m[1], m[2] === 'min' ? 'm' : m[2] === 'maj' ? '' : m[2], state.grade); if (r) { sayHTML(r.html, r.go); setChips(r.chips); return; } }
     const r = best(q); const top = r[0];
-    if (top && top.s >= 1.1) { say(top.it.a, 'bot', { go: top.it.go, src: top.it.src === 'teacher' ? 'Answer from ' + (AGA.C.TEACHER_NAME || 'your teacher') : '' }); setChips(r.slice(1, 4).filter(x => x.s > .5).map(x => x.it.q)); return; }
+    if (top && top.s >= 1.1) { say(top.it.a, 'bot', { go: top.it.go, src: top.it.src === 'teacher' ? 'Answer from ' + T : '' }); setChips(r.slice(1, 4).filter(x => x.s > .5).map(x => x.it.q)); return; }
     if (aiOn) {
-      busy = true; const wait = say('Thinking...', 'bot');
-      try { const { data, error } = await sb.functions.invoke('chat', { body: { question: q } }); wait.remove();
-        if (error || !data || !data.answer) throw error || new Error('no answer');
-        say(data.answer, 'bot', { src: 'AI helper: double-check with ' + (AGA.C.TEACHER_NAME || 'your teacher') + ' if unsure' }); }
-      catch (e) { wait.remove(); say('The AI helper is resting right now. Try one of these, or ask ' + (AGA.C.TEACHER_NAME || 'your teacher') + ' in class.', 'bot'); setChips(r.slice(0, 4).map(x => x.it.q)); }
-      busy = false; return;
+      busy = true; typing(true);
+      let data = null, err = null;
+      for (let tries = 0; tries < 2 && !data; tries++) { try { const res = await sb.functions.invoke('chat', { body: { question: q, history: history.slice(-7, -1) } }); if (res.error) throw res.error; if (res.data && typeof res.data.answer === 'string' && res.data.answer.trim()) data = res.data; else throw new Error('empty'); } catch (e) { err = e; if (String(e && (e.message || e)).match(/429|limit|off|log in|not active/i)) break; } }
+      typing(false); busy = false;
+      if (data) { say(data.answer.slice(0, 2000), 'bot', { src: 'AI helper: double-check with ' + T + ' if unsure' }); return; }
+      say('The AI helper is not available right now. Here are some answers I do know, or ask ' + T + ' in class.', 'bot'); setChips(r.slice(0, 4).map(x => x.it.q)); return;
     }
-    say('I am not sure about that one. Did you mean one of these? You can also ask ' + (AGA.C.TEACHER_NAME || 'your teacher') + ' in class.', 'bot'); setChips(r.slice(0, 4).map(x => x.it.q));
+    say('I am not sure about that one. Did you mean one of these? You can also say "explain ..." for a technique, scale or chord, or ask ' + T + ' in class.', 'bot'); setChips(r.slice(0, 4).map(x => x.it.q));
   }
   panel.querySelector('form').onsubmit = e => { e.preventDefault(); ask(input.value); };
-  say('Hi ' + p.display_name + '! I can help with guitar questions, theory and how this website works. What would you like to know?', 'bot');
-  const STARTERS = ['What have I not done yet?', 'How many points do I have?', 'What level am I?', 'How do I tune my guitar?', 'What chords should I learn first?', 'How do XP and levels work?', 'How do I send or upload my homework?', 'My fingers hurt. Is that normal?', 'How do I read TAB?', 'What is a key signature?', 'How long should I practise?', 'What is in a Rockschool exam?', 'Are there backing tracks?', 'How do I do a bend?', 'What does a time signature mean?'];
-  setChips(STARTERS.slice(0, 1).concat(STARTERS.slice(1).sort(() => Math.random() - .5)));
+  const STARTERS = ['Teach me a new chord', 'Explain music theory', 'Test my knowledge', 'Create a practice routine', 'Help me prepare for my exam', 'Explain a guitar technique', 'What have I not done yet?', 'What should I work on?'];
+  const hello = () => { log.innerHTML = ''; history.length = 0; state.last = null; state.pending = null; state.grade = p.grade || 'debut';
+    say('Hi ' + p.display_name + '! I am your guitar learning assistant. I can explain techniques, scales and chords, quiz you, make practice plans and help with this website. What would you like to do?', 'bot');
+    setChips(STARTERS.slice(0, 4)); const more = document.createElement('div'); more.className = 'cb-more'; STARTERS.slice(4).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => ask(q); more.appendChild(b); }); log.lastChild.appendChild(more); };
+  panel.querySelector('.cb-reset').onclick = () => { if (!busy) hello(); };
+  hello();
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) toggle(false); });
 }
 return { mount, best, chordAsk, intent, load: l => { bank = l.map(f => prep({ q: f[0], k: f[1], a: f[2], go: f[3] || '' })); } };

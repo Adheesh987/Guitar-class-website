@@ -6,11 +6,11 @@ header('admin', me); footer();
 const main = $('#main');
 const XT = window.AGA_ADMIN_TABS || []; const tb = id => { const t = XT.find(x => x.id === id); return t ? `<button data-t="${t.id}">${t.label}</button>` : ''; };
 const NAV = [['Dashboard', '<button data-t="ib">📥 Inbox <span class="nbadge" id="ibCount" hidden></span></button><button class="on" data-t="ov">📊 Overview</button>'],
-  ['Students', '<button data-t="st">👥 Students</button>' + tb('hw') + tb('sc') + '<a href="points.html" class="adm-link">⭐ Points & marks ↗</a><button data-t="rs">📈 Results</button>' + tb('rc')],
+  ['Students', '<button data-t="st">👥 Students</button>' + tb('lg') + tb('hw') + tb('sc') + '<a href="points.html" class="adm-link">⭐ Points & marks ↗</a><button data-t="rs">📈 Results</button>' + tb('rc')],
   ['Motivation', tb('rw')],
   ['Teaching content', tb('ls') + tb('tk') + tb('qz') + tb('qb') + tb('vd')],
   ['Website', tb('lf') + '<button data-t="se">⚙️ Settings</button>' + tb('iv') + '<button data-t="fq">💬 Chatbot answers</button>']];
-const known = ['hw', 'sc', 'rw', 'ls', 'tk', 'qz', 'qb', 'vd', 'lf', 'iv', 'rc']; const extra = XT.filter(t => !known.includes(t.id)).map(t => tb(t.id)).join('');
+const known = ['lg', 'hw', 'sc', 'rw', 'ls', 'tk', 'qz', 'qb', 'vd', 'lf', 'iv', 'rc']; const extra = XT.filter(t => !known.includes(t.id)).map(t => tb(t.id)).join('');
 main.innerHTML = `<div class="adm-top"><div><h1>Admin</h1><p class="lead">Manage students, marks, content and how the website behaves.</p></div><a class="btn g" href="app.html">Open the learning app ↗</a></div>
 <div class="adm"><nav class="tabs adm-nav" aria-label="Admin sections">${NAV.map(([h, html]) => html ? `<div class="adm-g"><span class="adm-h">${h}</span>${html}</div>` : '').join('')}${extra ? `<div class="adm-g"><span class="adm-h">More</span>${extra}</div>` : ''}</nav>
 <div class="adm-body"><section data-s="ib" hidden></section><section data-s="ov"></section><section data-s="st" hidden></section>${XT.map(t => `<section data-s="${t.id}" hidden></section>`).join('')}<section data-s="rs" hidden></section><section data-s="se" hidden></section><section data-s="fq" hidden></section></div></div>`;
