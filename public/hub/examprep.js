@@ -52,7 +52,7 @@ function makePiece() {
   const sp = SPEC[LV]; const ts = LV >= 4 && Math.random() < .3 ? 3 : 4; const kid = rnd(KEYSBY[LV]); const K = KEYS[kid]; const cells = cellsFor(ts);
   const bars = []; for (let b = 0; b < sp.bars; b++) { if (b === sp.bars - 1) bars.push(ts === 3 ? [3] : rnd([[4], [2, 2]])); else bars.push(rnd(cells)); }
   const nNotes = bars.flat().filter(x => typeof x === 'number').length; const mel = walk(K.pool, K.tonic, nNotes, true);
-  const dyn = LV >= 3 ? rnd(['mf', 'f', 'mp']) : LV >= 2 ? rnd(['mf', 'f']) : null; let mi = 0;
+  const dyn = LV >= 4 ? rnd(['mf', 'f', 'mp']) : null; let mi = 0; // dynamics letters start at Grade 4
   const ev = bars.map((bar, b) => bar.map((c, j) => { const rest = typeof c === 'string'; const dur = rest ? +c.slice(1) : c; const e = { rest, dur };
     if (!rest) { e.n = mel[mi++]; if (LV >= 4 && dur === 1 && Math.random() < .15) e.stac = 1; }
     if (b === 0 && j === 0 && dyn) e.mark = dyn; if (LV >= 4 && b === Math.floor(sp.bars / 2) && j === 0) e.mark = dyn === 'f' ? 'p' : 'f';

@@ -13,7 +13,7 @@ debut: {t:'Studio: what is sound?',ic:'REC',studio:1,goal:'Understand sound wave
 ['tip','Recording students from Debut builds the habit of listening back, which is the core of every later studio skill.']],
 q:[['Volume is shown by the wave\'s...','Size (height)','Colour|Speed|Name','Bigger waves = louder sound.'],
 ['A high note vibrates...','Faster','Slower|Not at all|Backwards','More vibrations per second = higher pitch.'],
-['A fader on a mixing desk changes...','Volume','Pitch|Key|Tempo','Faders slide volume up and down.']]},
+['A fader on a mixing desk changes...','Volume','Pitch|Key|Speed','Faders slide volume up and down.']]},
 
 g1: {t:'Studio: amps and tone',ic:'AMP',studio:1,goal:'Know what an amp does and how gain and EQ change the sound.',kid:'The amp is the electric guitar\'s voice box!',b:[
 ['flow','Guitar>Cable>Amp>Speaker'],
@@ -47,7 +47,7 @@ g3: {t:'Studio: EQ, bass, mids and treble',ic:'EQ',studio:1,goal:'Use EQ to boos
 ['p','Press play. Set a big boost (+12 dB), then slowly move the frequency from left to right. Listen to each part of the guitar jump out. Then try a cut.'],
 ['studio','eq'],
 ['tip','A good habit: cut what sounds bad before boosting what sounds good.']],
-q:[['EQ changes...','How loud different frequencies are','The tempo|The key|The strings','Boost or cut frequency ranges.'],
+q:[['EQ changes...','How loud different frequencies are','The speed|The key|The strings','Boost or cut frequency ranges.'],
 ['The low E string is about...','82 Hz','8,200 Hz|20 Hz|1,000 Hz','E2 is about 82 Hz.'],
 ['A good EQ habit is to...','Cut before you boost','Boost everything|Never use EQ|Only boost treble','Cutting problems often sounds more natural.']]},
 

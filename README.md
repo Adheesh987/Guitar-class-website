@@ -194,3 +194,11 @@ Edit on GitHub (pencil icon) > Commit, and Cloudflare redeploys.
 
 ## Testing on your own computer
 From the `public` folder run `python3 -m http.server 8000`, open http://localhost:8000, and add `http://localhost:8000/*` to the Supabase Redirect URLs while testing.
+
+## Homework uploads (videos and audio)
+Students send homework from **Homework** in the menu; you watch and mark it in **Admin → 📤 Homework** (marks also go into Class scores and XP).
+- Files go to the private Storage bucket `homework`, inside each student's own folder. Allowed: MP4, MOV, WEBM, M4V, 3GP, MKV, MP3, WAV, M4A, AAC, OGG, FLAC.
+- **Free Supabase plan:** 50 MB per file and 1 GB storage in total. Bigger videos: the page offers to make a smaller copy in the browser (Chrome, Edge, Firefox, Android) or to share a Google Drive / unlisted YouTube / OneDrive link instead.
+- **To allow files up to several GB:** upgrade the Supabase project to Pro, then in Storage → Settings raise the global file size limit and run
+  `update storage.buckets set file_size_limit = 5368709120 where id = 'homework';` (5 GB), and change `LIMIT` at the top of `public/js/homework.js`.
+- Delete marked homework now and then (Admin → Homework → Delete) to keep space free.

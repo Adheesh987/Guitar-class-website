@@ -220,7 +220,7 @@ function init(h) { H = h; sel = null;
 
 /* ---------- Strumming chapter ---------- */
 const sym = c => ({ D: '↓', U: '↑', x: '×', c: '•', B: 'B', b: 'b', '-': ' ' })[c] || c;
-const COUNT = (p) => p.div === 4 ? ['1','e','&','a','2','e','&','a','3','e','&','a','4','e','&','a'] : p.ts === '6/8' ? ['1','2','3','4','5','6'] : p.ts === '3/4' ? ['1','&','2','&','3','&'] : ['1','&','2','&','3','&','4','&'];
+const COUNT = (p) => p.div === 4 ? ['1','e','&','a','2','e','&','a','3','e','&','a','4','e','&','a'] : p.ts === '12/8' ? ['1','2','3','4','5','6','7','8','9','10','11','12'] : p.ts === '6/8' ? ['1','2','3','4','5','6'] : p.ts === '3/4' ? ['1','&','2','&','3','&'] : p.div === 1 ? ['1','2','3','4'] : ['1','&','2','&','3','&','4','&'];
 const QCH = ['G', 'C', 'D', 'Em', 'Am', 'E', 'A', 'F', 'Dm', 'E5', 'A5'];
 function renderStrum(h) { H = h;
   return `<h2>Strumming</h2><p class="lead">Tap a pattern to hear it. Then build your own.</p>
@@ -228,7 +228,7 @@ function renderStrum(h) { H = h;
   <div class="chips" id="stLv" style="margin:12px 0"><button class="chip on" data-v="0">All levels</button><button class="chip" data-v="1">Easy</button><button class="chip" data-v="2">Medium</button><button class="chip" data-v="3">Hard</button></div>
   <div class="grid" id="stList"></div>
   <h3 class="sec">Pattern builder</h3>
-  <div class="card w"><div class="row"><b>Grid:</b><div class="chips" id="pbG"><button class="chip on" data-g="8">4/4 eighths</button><button class="chip" data-g="16">4/4 sixteenths</button><button class="chip" data-g="6a">3/4</button><button class="chip" data-g="6b">6/8</button></div></div>
+  <div class="card w"><div class="row"><b>Grid:</b><div class="chips" id="pbG"><button class="chip" data-g="4">4/4 quarter notes (4 boxes)</button><button class="chip on" data-g="8">4/4 eighths</button><button class="chip" data-g="16">4/4 sixteenths</button><button class="chip" data-g="6a">3/4</button><button class="chip" data-g="6b">6/8</button><button class="chip" data-g="12">12/8 (12 boxes)</button></div></div>
   <p class="note">Tap a box to change it: gap → down → up → muted chop → bass note.</p>
   <div class="strum" id="pbGrid" style="margin:8px 0"></div>
   <div class="row"><b>Chords (one per bar):</b>${[0, 1, 2, 3].map(i => `<select class="pbC">${QCH.map(c => `<option ${['G', 'D', 'Em', 'C'][i] === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`).join('')}</div>
@@ -247,11 +247,11 @@ function initStrum(h) { H = h; let ch = 'G', lv = 0;
   H.$('#stList').onclick = e => { const b = e.target.closest('[data-play]'); if (!b) return; const p = PATS.find(x => x.id === b.dataset.play); run(p, [fretsOf(ch)], 'st-' + p.id, H.$(`[data-sp="${p.id}"]`), b, '▶ Play'); };
   // builder
   let grid = 'D-DU-UDU'.split(''), gtype = '8';
-  const pbPat = () => ({ id: 'custom', p: grid.join(''), div: gtype === '16' ? 4 : gtype === '6b' ? 3 : 2, ts: gtype === '6a' ? '3/4' : gtype === '6b' ? '6/8' : '4/4', swing: H.$('#pbSw').checked });
+  const pbPat = () => ({ id: 'custom', p: grid.join(''), div: gtype === '16' ? 4 : gtype === '6b' || gtype === '12' ? 3 : gtype === '4' ? 1 : 2, ts: gtype === '6a' ? '3/4' : gtype === '6b' ? '6/8' : gtype === '12' ? '12/8' : '4/4', swing: H.$('#pbSw').checked });
   const draw = () => { const p = pbPat(); const cnt = COUNT(p); H.$('#pbGrid').style.gridTemplateColumns = `repeat(${grid.length},minmax(0,1fr))`; H.$('#pbGrid').innerHTML = grid.map((c, i) => `<div data-i="${i}" style="cursor:pointer;min-height:64px"><div class="ar" style="font-size:${grid.length > 8 ? 16 : 26}px">${sym(c)}</div><div class="muted" style="font-size:12px">${cnt[i] || ''}</div></div>`).join(''); };
   draw();
   H.$('#pbGrid').onclick = e => { const d = e.target.closest('[data-i]'); if (!d) return; const cyc = ['-', 'D', 'U', 'x', 'B']; const i = +d.dataset.i; grid[i] = cyc[(cyc.indexOf(grid[i]) + 1) % cyc.length]; draw(); playSlot(grid[i], fretsOf(H.$$('.pbC')[0].value), 0, i, false); };
-  H.$('#pbG').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; gtype = b.dataset.g; H.$$('#pbG .chip').forEach(c => c.classList.toggle('on', c === b)); grid = Array(gtype === '16' ? 16 : gtype === '8' ? 8 : 6).fill('-'); grid[0] = 'D'; H.stopLoop(); draw(); };
+  H.$('#pbG').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; gtype = b.dataset.g; H.$$('#pbG .chip').forEach(c => c.classList.toggle('on', c === b)); grid = Array({ 16: 16, 8: 8, 4: 4, 12: 12 }[gtype] || 6).fill('-'); grid[0] = 'D'; if (gtype === '4') grid = 'DDDD'.split(''); if (gtype === '12') grid = 'D-UD-UD-UD-U'.split(''); H.stopLoop(); draw(); };
   H.$('#pbClear').onclick = () => { grid = grid.map(() => '-'); draw(); };
   H.$('#pbEx').onclick = () => { gtype = '8'; H.$$('#pbG .chip').forEach((c, i) => c.classList.toggle('on', i === 0)); grid = 'D-DU-UDU'.split(''); draw(); };
   H.$('#pbPlay').onclick = () => run(pbPat(), H.$$('.pbC').map(s => fretsOf(s.value)), 'pb', H.$('#pbGrid'), H.$('#pbPlay'), '▶ Play my pattern');

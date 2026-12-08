@@ -126,7 +126,7 @@ const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20
 /* Renders the top bar. active = page key, p = profile (or null when logged out). */
 function header(active, p) {
   const h = document.createElement('header'); h.className = 'site-header';
-  const links = p ? [['app', 'app.html', 'Learn'], ['leaderboard', 'leaderboard.html', 'Leaderboard'], ['account', 'account.html', 'My account']].concat(p.role === 'admin' ? [['points', 'points.html', 'Give points & marks'], ['admin', 'admin.html', 'Admin']] : [])
+  const links = p ? [['app', 'app.html', 'Learn'], ['leaderboard', 'leaderboard.html', 'Leaderboard'], ['homework', 'homework.html', 'Homework'], ['account', 'account.html', 'My account']].concat(p.role === 'admin' ? [['points', 'points.html', 'Give points & marks'], ['admin', 'admin.html', 'Admin']] : [])
     : [['home', 'index.html', 'Home'], ['login', 'login.html', 'Log in'], ['signup', 'signup.html', 'Sign up']];
   h.innerHTML = `<div class="in"><a class="brand" href="${p ? 'app.html' : 'index.html'}">${LOGO}<span>${esc(C.SITE_NAME || 'Guitar Academy')}<small>Learn · Play · Create</small></span></a>
     <button class="btn sm g menu-btn" aria-expanded="false" aria-controls="siteNav">Menu</button>

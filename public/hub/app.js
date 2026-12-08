@@ -368,15 +368,20 @@ function readingInit() {
 /* --- 4 Symbols --- */
 add('symbols', 'Symbols', () => { const cats = [...new Set(SYMBOLS.map(s => s.c))];
   return `<h2>Every symbol, explained</h2><p class="lead">${SYMBOLS.length} symbols from beginner to Grade 8, with a grown-up definition and kid words for each. Search or pick a group.</p>
-  <div class="row"><input type="search" id="symQ" placeholder="Search symbols, e.g. bend, coda, staccato" style="flex:1 1 260px"><select id="symG"><option value="">All grades</option>${['Debut','Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','Grade 7'].map(g => `<option>${g}</option>`).join('')}</select></div>
+  <div class="row"><input type="search" id="symQ" placeholder="Search symbols, e.g. bend, coda, staccato" style="flex:1 1 260px"><label class="row" style="gap:6px">Show signs up to<select id="symG"><option value="">Grade 8 (all)</option>${['Debut','Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','Grade 7'].map(g => `<option>${g}</option>`).join('')}</select></label></div>
+  <p class="note" id="symNote" hidden>Debut to Grade 3 show plain words only. Italian terms and the loudness letters (p, mf, f...) start in Grade 4.</p>
   <div class="chips" id="symCats" style="margin:10px 0"><button class="chip on" data-c="">All</button>${cats.map(c => `<button class="chip" data-c="${esc(c)}">${c}</button>`).join('')}</div>
   <div id="symList"></div>`; });
 function symbolsInit() {
   let cat = '';
-  const draw = () => { const q = $('#symQ').value.toLowerCase().trim(), g = $('#symG').value;
-    const list = SYMBOLS.filter(s => (!cat || s.c === cat) && (!g || s.gr === g) && (!q || (s.n + ' ' + s.d + ' ' + s.k).toLowerCase().includes(q)));
+  const GO = ['Debut', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8'];
+  const ITAL = /dynamic|piano|forte|mezzo|crescendo|decrescendo|diminuendo|tenuto|fermata|D\.C\.|D\.S\.|fine|simile|arpegg|gliss|vibrato|tremolo|rit|rall|accel|tempo|sforz|sfz|morendo|sul |pizz|armónico|rasgue|apoyando|tirando|staccato|legato/i;
+  const mine = window.GTH && GTH.grade ? GO.indexOf({ debut: 'Debut', g1: 'Grade 1', g2: 'Grade 2', g3: 'Grade 3', g4: 'Grade 4', g5: 'Grade 5', g6: 'Grade 6', g7: 'Grade 7', g8: 'Grade 8' }[GTH.grade]) : -1; if (mine >= 0 && mine < 8) $('#symG').value = GO[mine];
+  const draw = () => { const q = $('#symQ').value.toLowerCase().trim(), g = $('#symG').value; const lim = g ? GO.indexOf(g) : 9; const low = lim >= 0 && lim < 4; $('#symNote').hidden = !low;
+    const nm = s => low && s.pn ? s.pn : s.n, ds = s => low && s.pd ? s.pd : s.d;
+    const list = SYMBOLS.filter(s => (!cat || s.c === cat) && GO.indexOf(s.gr) <= lim && !(low && ITAL.test(s.n + ' ' + s.c)) && (!q || (s.n + ' ' + s.d + ' ' + s.k + ' ' + (s.pn || '')).toLowerCase().includes(q)));
     const groups = [...new Set(list.map(s => s.c))];
-    $('#symList').innerHTML = list.length ? groups.map(c => `<h3 class="sec">${c}</h3><div class="grid">${list.filter(s => s.c === c).map(s => `<div class="card"><div class="symcard"><div class="symbox">${s.g}</div><div><h4>${s.n}</h4><span class="tag">${s.gr}</span><p class="adult">${s.d}</p>${kid(s.k)}</div></div></div>`).join('')}</div>`).join('') : '<p class="muted">No symbols match. Try another word.</p>'; };
+    $('#symList').innerHTML = list.length ? groups.map(c => `<h3 class="sec">${c}</h3><div class="grid">${list.filter(s => s.c === c).map(s => `<div class="card"><div class="symcard"><div class="symbox">${s.g}</div><div><h4>${nm(s)}</h4><span class="tag">${s.gr}</span><p class="adult">${ds(s)}</p>${kid(s.k)}</div></div></div>`).join('')}</div>`).join('') : '<p class="muted">No symbols match. Try another word.</p>'; };
   $('#symQ').oninput = draw; $('#symG').onchange = draw;
   $('#symCats').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; cat = b.dataset.c; $$('#symCats .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); });
   draw();
@@ -733,7 +738,10 @@ add('glossary', 'A to Z glossary', () => `<h2>A to Z glossary</h2><p class="lead
 <div class="row"><input type="search" id="glQ" placeholder="Search any word, e.g. allegro, humbucker, cadence" style="flex:1 1 280px"><span class="tag o" id="glN"></span></div>
 <div class="chips" id="glAZ" style="margin:10px 0"></div><div id="glList" class="grid"></div>`);
 function glossInit() {
-  const all = allTerms(); let letter = '';
+  const low = window.GTH && GTH.grade && ['debut', 'g1', 'g2', 'g3'].includes(GTH.grade);
+  const ITAL = /italian|dynamic|tempo|piano|forte|mezzo|crescendo|diminuendo|staccato|legato|tenuto|fermata|D\.C\.|D\.S\.|\bfine\b|\bcoda\b|segno|simile|arpegg|gliss|vibrato|tremolo|ritard|rall|accel|sforz|morendo|allegro|andante|adagio|moderato|largo|lento|presto|vivace|dolce|cantabile|rubato|poco|molto|subito|espress|marcato|sul |pizz|rasgue|apoyando|tirando/i;
+  const all = allTerms().filter(t => !low || !ITAL.test(t.n + ' ' + t.c)); let letter = '';
+  if (low) $('#glN').insertAdjacentHTML('afterend', '<span class="note">Showing words for your grade. Italian music words start in Grade 4.</span>');
   $('#glAZ').innerHTML = `<button class="chip on" data-l="">All</button>` + [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(L => all.some(t => t.n[0].toUpperCase() === L)).map(L => `<button class="chip" data-l="${L}">${L}</button>`).join('');
   const draw = () => { const q = $('#glQ').value.toLowerCase().trim(); const list = all.filter(t => (!letter || t.n[0].toUpperCase() === letter) && (!q || (t.n + ' ' + t.d + ' ' + t.k + ' ' + t.c).toLowerCase().includes(q)));
     $('#glN').textContent = list.length + ' terms';
@@ -809,11 +817,12 @@ function quizInit() {
     $('#qzAgain').onclick = () => $('#qzStart').click(); };
 }
 
-const H = { TYPES, SHARED_PARTS, ksBuffer, getChord, shapeChord, STRUMS, band, tempoName, EQB, PROD, guitarSVG, SCALES, GRADES, $, $$, esc, SH, FL, OPEN, SNAME, nn, shuffle, pick, pluck, tone, click, strum, chordFrets, parseFrets, chordSVG, fretboard, bindBoard, staffSVG, dia, LET, LSEMI, writtenToMidi, spell, degreesFor, rootPc, kid, ac, CHORDS, SYMBOLS, TERMS, RHYTHM, INTERVALS, COF, keyChords, triadPlay, chordNotes, CTYPES, ROOTS, stopLoop,
+const H = { drumHit, GROOVES, TYPES, SHARED_PARTS, ksBuffer, getChord, shapeChord, STRUMS, band, tempoName, EQB, PROD, guitarSVG, SCALES, GRADES, $, $$, esc, SH, FL, OPEN, SNAME, nn, shuffle, pick, pluck, tone, click, strum, chordFrets, parseFrets, chordSVG, fretboard, bindBoard, staffSVG, dia, LET, LSEMI, writtenToMidi, spell, degreesFor, rootPc, kid, ac, CHORDS, SYMBOLS, TERMS, RHYTHM, INTERVALS, COF, keyChords, triadPlay, chordNotes, CTYPES, ROOTS, stopLoop,
   startLoop: (a, b, c, d, kind, vis) => { const l = startLoop(a, b, c, d); if (l) { l.kind = kind; l.vis = vis; } return l; }, loopKind: () => loop && loop.kind };
 window.H_HUB = H; if (window.GAMES) GAMES.setH(H);
 if (window.COURSE) CH.unshift({ id: 'course', name: 'Lessons', render: () => COURSE.render(H, curId) });
 if (window.PRACTICE) CH.push({ id: 'practice', name: 'Practice', render: () => PRACTICE.render(H) });
+if (window.BACKING) CH.push({ id: 'backing', name: 'Backing tracks', render: () => BACKING.render(H) });
 if (window.SONGS) { CH.push({ id: 'songs', name: 'Songs', render: () => SONGS.render(H) }); CH.push({ id: 'strumming', name: 'Strumming', render: () => SONGS.renderStrum(H) }); }
 { const pi = CH.findIndex(c => c.id === 'production'); const guide = CH[pi]; const gRender = guide.render;
   CH.push({ id: 'prodguide', name: 'Production guide', hidden: true, render: () => gRender() });
@@ -824,7 +833,7 @@ add('recordings', 'My recordings', () => window.LOOPER ? LOOPER.recRender(H) : '
 add('videos', 'Practice videos', () => window.VIDEOS ? VIDEOS.render(H) : '<p>Loading</p>');
 add('exams', 'Exam songs', () => window.EXAMSONGS ? EXAMSONGS.render(H) : '<p>Loading</p>');
 { const NAMES = { exams: 'Exam songs', start: 'Guitars', tuning: 'Fretboard and tuning', 'theory-tools': 'Theory', techniques: 'Techniques', quiz: 'Practice and tests' };
-  const ORDER = ['course', 'games', 'production', 'songs', 'exams', 'videos', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques'];
+  const ORDER = ['course', 'games', 'production', 'songs', 'backing', 'exams', 'videos', 'start', 'tuning', 'reading', 'symbols', 'rhythm', 'strumming', 'chords', 'scales', 'theory-tools', 'quiz', 'techniques'];
   const keep = ORDER.map(id => CH.find(c => c.id === id)).filter(Boolean); keep.forEach(c => { if (NAMES[c.id]) c.name = NAMES[c.id]; });
   const inner = ['looper', 'recordings', 'prodguide'].map(id => CH.find(c => c.id === id)).filter(Boolean); CH.length = 0; CH.push(...keep, ...inner); }
 /* Main sections (grouped the way exam boards group a grade: pieces, technical work, musicianship) with subsections. */
@@ -834,7 +843,7 @@ const GROUPS = [
   { id: 'basics', ic: '🎸', name: 'Guitar basics', items: [['start', 'The 3 guitars'], ['tuning', 'Fretboard & tuning'], ['techniques', 'Techniques']] },
   { id: 'tech', ic: '🎼', name: 'Chords, scales & strumming', short: 'Chords & scales', items: [['chords', 'Chords'], ['scales', 'Scales'], ['strumming', 'Strumming']] },
   { id: 'theory', ic: '📖', name: 'Reading & theory', items: [['reading', 'Reading music'], ['symbols', 'Symbols'], ['rhythm', 'Rhythm & metronome'], ['theory-tools', 'Theory']] },
-  { id: 'songs', ic: '🎤', name: 'Songs & exams', items: [['songs', 'Songs'], ['exams', 'Exam songs'], ['videos', 'Practice videos']] },
+  { id: 'songs', ic: '🎤', name: 'Songs & exams', items: [['songs', 'Songs'], ['backing', 'Backing tracks'], ['exams', 'Exam songs'], ['videos', 'Practice videos']] },
   { id: 'studio', ic: '🎛', name: 'Studio', items: [['production', 'Studio tools'], ['looper', 'Looper'], ['recordings', 'My recordings'], ['prodguide', 'Production guide']] }
 ].map(g => ({ ...g, items: g.items.filter(([id]) => CH.some(c => c.id === id)) })).filter(g => g.items.length);
 const groupOf = id => GROUPS.find(g => g.items.some(([i]) => i === id)) || GROUPS[0];
@@ -842,7 +851,7 @@ const subName = id => { for (const g of GROUPS) for (const [i, n] of g.items) if
 function sideNav(cur) { const cg = groupOf(cur);
   return `<aside class="side" aria-label="Sections"><nav>${GROUPS.map(g => `<div class="side-g ${g === cg ? 'open' : ''}"><a class="side-h" href="#${g.items[0][0]}"><span class="ic" aria-hidden="true">${g.ic}</span>${g.name}</a>${g.items.length > 1 ? `<div class="side-items">${g.items.map(([id, n]) => `<a href="#${id}" class="${id === cur ? 'on' : ''}" ${id === cur ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</div>` : ''}</div>`).join('')}</nav></aside>`; }
 function subTabs(cur) { const g = groupOf(cur); if (g.items.length < 2) return ''; return `<div class="subtabs" role="tablist" aria-label="${g.name}">${g.items.map(([id, n]) => `<a href="#${id}" role="tab" class="${id === cur ? 'on' : ''}" aria-selected="${id === cur}">${n}</a>`).join('')}</div>`; }
-const INITS = { prodguide: prodInit, recordings: () => window.LOOPER && LOOPER.recInit(H), looper: () => window.LOOPER && LOOPER.init(H), games: () => window.GAMES && GAMES.arcadeInit(H), videos: () => window.VIDEOS && VIDEOS.init(H), exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
+const INITS = { backing: () => window.BACKING && BACKING.init(H), prodguide: prodInit, recordings: () => window.LOOPER && LOOPER.recInit(H), looper: () => window.LOOPER && LOOPER.init(H), games: () => window.GAMES && GAMES.arcadeInit(H), videos: () => window.VIDEOS && VIDEOS.init(H), exams: () => window.EXAMSONGS && EXAMSONGS.init(H), songs: () => SONGS.init(H), strumming: () => SONGS.initStrum(H), course: () => COURSE.init(H, curId), practice: () => PRACTICE.init(H), start: startInit, tuning: tuningInit, reading: readingInit, symbols: symbolsInit, rhythm: rhythmInit, chords: chordsInit, scales: scalesInit, 'theory-tools': theoryInit, grades: gradesInit, techniques: techInit, production: () => (window.STUDIO ? STUDIO.init(H) : prodInit()), glossary: glossInit, quiz: quizInit };
 
 /* ========== note names: US (quarter note) by default, UK (crotchet) or both ========== */
 const NAME_MAP = { demisemiquaver: ['32nd note', '32nd'], semiquaver: ['sixteenth note', 'sixteenth'], semibreve: ['whole note', 'whole'], crotchet: ['quarter note', 'quarter'], minim: ['half note', 'half'], quaver: ['eighth note', 'eighth'] };
@@ -860,7 +869,7 @@ $('#chapNav').innerHTML = GROUPS.map(g => `<a href="#${g.items[0][0]}" data-g="$
 let curId = '';
 function route() {
   const id = (location.hash || '').slice(1); curId = id; const ch = CH.find(c => c.id === (id === 'practice' ? 'quiz' : id === 'rhythm-met' ? 'rhythm' : id)) || (id.startsWith('course') ? CH.find(c => c.id === 'course') : null) || CH[0];
-  stopLoop(); window.LOOPER && LOOPER.stop(); const grp = groupOf(ch.id);
+  stopLoop(); window.LOOPER && LOOPER.stop(); window.BACKING && BACKING.stop(); const grp = groupOf(ch.id);
   $('#main').innerHTML = `<div class="hub-grid">${sideNav(ch.id)}<div class="hub-body"><div class="crumbs"><span>${grp.ic} ${grp.name}</span>${grp.items.length > 1 ? ' › <b>' + subName(ch.id) + '</b>' : ''}</div>${subTabs(ch.id)}<div class="hub-page grp-${grp.id}">${ch.render()}</div></div></div>`;
   try { INITS[ch.id] && INITS[ch.id](); } catch (e) { console.error(e); }
   $$('#chapNav a').forEach(a => { const on = a.dataset.g === grp.id; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });

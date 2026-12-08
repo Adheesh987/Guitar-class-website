@@ -280,7 +280,7 @@ function bindFinal(root, gid, tasksIn, label = 'Final Test') { const g = gradeOf
 
 const recHTML = (i, secs, title) => `<div class="ft-task" data-ti="${i}"><div class="row ft-rec"><button class="btn" type="button" data-ftrec>🎙 Record for teacher</button><span class="tag" data-ftstate>Not recorded</span><span class="note" data-fttime>Up to ${secs >= 60 ? Math.round(secs / 60) + ' min' : secs + ' s'}</span><div class="lp-meter" style="max-width:160px"><div data-ftlvl></div></div></div><div data-ftplay></div></div>`;
 return {
-  GR, recHTML, bindRec: bindFinal, block, bindBlocks, parseStaff, staffMidi,
+  GR, useH: h => { H = h; }, recHTML, bindRec: bindFinal, block, bindBlocks, parseStaff, staffMidi,
   route(id) { // id like course, course-g1, course-g1-3, course-g1-check
     const m = id.match(/^course(?:-(debut|g\d))?(?:-(\d+|check|exam))?$/); return m ? { g: m[1] || (prog._last || 'debut'), n: m[2] } : null; },
   render(h, id) { H = h; wid = 0; const r = this.route(id || 'course') || { g: 'debut' }; PLAIN = LOW.includes(r.g); return `<div data-names="${namesFor(r.g)}">${this._render(r)}</div>`; },

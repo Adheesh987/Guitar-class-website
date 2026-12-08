@@ -809,3 +809,58 @@ begin
 end $$;
 revoke all on function public.leaderboard_xp(text) from public, anon;
 grant execute on function public.leaderboard_xp(text) to authenticated;
+-- v8: homework uploads (video or audio files, or a link for very big files). Teacher marks them out of 10.
+create table if not exists public.homework (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  title       text not null check (char_length(title) between 1 and 120),
+  note        text not null default '' check (char_length(note) <= 1000),
+  kind        text not null check (kind in ('file', 'link')),
+  path        text check (path is null or char_length(path) <= 300),
+  url         text check (url is null or (url ~ '^https://' and char_length(url) <= 600)),
+  mime        text check (mime is null or char_length(mime) <= 100),
+  bytes       bigint check (bytes is null or bytes between 0 and 53687091200),
+  teacher_note text not null default '' check (char_length(teacher_note) <= 1000),
+  mark        numeric(4,1) check (mark is null or mark between 0 and 10),
+  marked_at   timestamptz,
+  created_at  timestamptz not null default now(),
+  check ((kind = 'file' and path is not null) or (kind = 'link' and url is not null))
+);
+create index if not exists homework_user_idx on public.homework (user_id, created_at desc);
+alter table public.homework enable row level security;
+drop policy if exists "homework: own or admin read" on public.homework;
+create policy "homework: own or admin read" on public.homework for select to authenticated using (user_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "homework: own insert" on public.homework;
+create policy "homework: own insert" on public.homework for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select public.is_active()) and mark is null and teacher_note = '' and marked_at is null
+    and (kind = 'link' or path like (select auth.uid())::text || '/%'));
+drop policy if exists "homework: admin update" on public.homework;
+create policy "homework: admin update" on public.homework for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "homework: own unmarked or admin delete" on public.homework;
+create policy "homework: own unmarked or admin delete" on public.homework for delete to authenticated using ((user_id = (select auth.uid()) and mark is null) or (select public.is_admin()));
+grant select, insert, update, delete on public.homework to authenticated;
+
+-- at most 60 homework items per student, so one person cannot fill the storage
+create or replace function public.homework_limit() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() and (select count(*) from public.homework where user_id = new.user_id) >= 60 then
+    raise exception 'You have 60 homework items. Ask your teacher to clear some old ones.'; end if;
+  return new; end $$;
+revoke all on function public.homework_limit() from public, anon, authenticated;
+drop trigger if exists homework_limit on public.homework;
+create trigger homework_limit before insert on public.homework for each row execute function public.homework_limit();
+
+-- private bucket. 50 MB is the most the Supabase free plan allows per file; on the Pro plan raise file_size_limit (up to many GB).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('homework', 'homework', false, 52428800, array['video/mp4','video/quicktime','video/webm','video/x-m4v','video/3gpp','video/x-matroska','audio/mpeg','audio/mp3','audio/wav','audio/x-wav','audio/wave','audio/vnd.wave','audio/mp4','audio/x-m4a','audio/m4a','audio/aac','audio/ogg','audio/webm','audio/flac','audio/x-flac'])
+on conflict (id) do update set public = false, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "hw files: own or admin read" on storage.objects;
+create policy "hw files: own or admin read" on storage.objects for select to authenticated
+  using (bucket_id = 'homework' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));
+drop policy if exists "hw files: own insert" on storage.objects;
+create policy "hw files: own insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'homework' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_active()));
+drop policy if exists "hw files: own or admin delete" on storage.objects;
+create policy "hw files: own or admin delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'homework' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));

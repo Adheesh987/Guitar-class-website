@@ -35,7 +35,8 @@ const actByDay = {}; (res || []).forEach(r => { const k = G.day(r.created_at); a
 const minByDay = Object.fromEntries((prac || []).map(r => [r.day, r.minutes]));
 const wdName = ymd => new Date(ymd + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short' });
 const trend = (res || []).filter(r => r.kind !== 'game').slice(0, 14).reverse().map(r => ({ v: Math.round(r.score / r.max_score * 100), t: r.ref }));
-const feedback = [...(showScores ? (cls || []).filter(r => r.comment).map(r => ({ when: r.created_at, what: `${r.title} · ${+r.score}/${+r.max_score}`, text: r.comment })) : []),
+const { data: hwk } = await safe(sb.from('homework').select('title,teacher_note,mark,marked_at').eq('user_id', p.id).not('marked_at', 'is', null).order('marked_at', { ascending: false }).limit(10));
+const feedback = [...(hwk || []).filter(r => r.teacher_note).map(r => ({ when: r.marked_at, what: `📤 ${r.title} · ${+r.mark}/10`, text: r.teacher_note })), ...(showScores ? (cls || []).filter(r => r.comment && r.category !== 'Homework').map(r => ({ when: r.created_at, what: `${r.title} · ${+r.score}/${+r.max_score}`, text: r.comment })) : []),
   ...(recs || []).filter(r => r.teacher_note).map(r => ({ when: r.updated_at || r.created_at, what: '🎙️ ' + r.title, text: r.teacher_note })),
   ...(pts || []).filter(r => r.reason).map(r => ({ when: r.created_at, what: `${r.points > 0 ? '+' : ''}${r.points} ${r.category}`, text: r.reason }))].sort((a, b) => new Date(b.when) - new Date(a.when)).slice(0, 4);
 const rewards = Array.isArray(S.rewards) ? S.rewards.filter(r => r && r.level && r.text).sort((a, b) => a.level - b.level) : [];
@@ -46,7 +47,7 @@ const SONGST = ['', 'Learning', 'I can play it', 'Mastered'];
 main.innerHTML = `<section class="dash-hero card">
   <div class="dh-id"><div class="dh-av">${esc(initials)}</div><div><p class="muted" style="margin:0">Welcome back</p><h1 style="margin:0">${esc(p.display_name)}</h1>
    <div class="dh-tags"><span class="tag">${esc(gradeName(gNow))}</span>${p.guitar ? `<span class="tag g">${esc(p.guitar[0].toUpperCase() + p.guitar.slice(1))} guitar</span>` : ''}<span class="tag o">Level ${L.level} · ${esc(L.title)}</span></div></div></div>
-  <div class="dh-lvl">${G.ring(L.pct, 'L' + L.level, L.left + ' XP to go', 120)}<div><b class="big">${X.total.toLocaleString()} XP</b><span class="muted">${XW.total} XP this week${meW ? ` · #${meW.rank} on the weekly board` : ''}</span><a class="btn sm" href="app.html">Continue learning →</a></div></div>
+  <div class="dh-lvl">${G.ring(L.pct, 'L' + L.level, L.left + ' XP to go', 120)}<div><b class="big">${X.total.toLocaleString()} XP</b><span class="muted">${XW.total} XP this week${meW ? ` · #${meW.rank} on the weekly board` : ''}</span><div class="row" style="gap:8px"><a class="btn sm" href="app.html">Continue learning →</a><a class="btn sm g dh-ghost" href="homework.html">📤 Send homework</a></div></div></div>
  </section>
  <div class="dash-tiles">
   <div class="stat"><span>🔥 Streak</span><b>${streak} day${streak === 1 ? '' : 's'}</b><small>${streak ? 'Keep it going today!' : 'Practise today to start one'}</small></div>

@@ -38,6 +38,7 @@ window.GTH = {
 
 // Looper recordings: MP3 files in the private "recordings" bucket, details in the recordings table.
 if (window.GAMIFY && p.role !== 'admin') GAMIFY.startPracticeTimer(sb);
+window.GTH.grade = p.role === 'admin' ? null : (p.grade || 'debut');
 window.GTH.recordings = { where: 'your account',
   async list() { const { data, error } = await sb.from('recordings').select('id,title,bpm,beats,bars,seconds,bytes,tracks,teacher_note,created_at,updated_at').eq('user_id', p.id).order('updated_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
   async save(r) { const path = `${p.id}/${r.id}.mp3`; const up = await sb.storage.from('recordings').upload(path, r.blob, { upsert: true, contentType: 'audio/mpeg', cacheControl: '0' }); if (up.error) throw up.error;
