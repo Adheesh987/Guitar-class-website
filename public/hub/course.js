@@ -142,8 +142,15 @@ function bindBlocks(root) {
 }
 
 /* ---------- quiz ---------- */
+/* a question's picture must not give the answer away: no chord names, scale titles, sign names or note letters */
+function qPic(b) { const t = b[0];
+  if (t === 'ch') return `<div class="chordgrid" style="margin:10px 0">${String(b[1]).split(' ').map(n => { const ch = H.CHORDS.find(x => x.n === n); return ch ? `<div class="chordcard">${H.chordSVG(ch)}</div>` : ''; }).join('')}</div>`;
+  if (t === 'sym') { const s = H.SYMBOLS.find(x => x.n.toLowerCase().startsWith(String(b[1]).split('|')[0].toLowerCase())); return s ? `<div class="symbox" style="width:120px;height:96px;font-size:46px;margin:8px auto">${s.g}</div>` : ''; }
+  if (t === 'sc') return `<figure class="card w" style="margin:10px 0"><div class="fbwrap" data-scale="${esc(b[1])}|${esc(b[2])}|${b[3] || 12}"></div><button class="btn sm g" data-play-scale="${esc(b[1])}|${esc(b[2])}">▶ Hear it</button></figure>`;
+  if (t === 'st') return block(['st', b[1], 'nolab', b[3]]);
+  return block(b); }
 function quizHTML(qs, key) {
-  return `<div id="quiz" data-key="${key}">${qs.map((q, i) => `<div class="card" style="margin:10px 0" data-qi="${i}"><p><span class="tag o">Q${i + 1}</span> <span class="tag">1 mark</span> <b>${q[0]}</b></p>${q[4] ? block(q[4]) : ''}<div class="qopt">${H.shuffle([q[1], ...q[2].split('|')]).map(o => `<button>${o}</button>`).join('')}</div><div class="qfb"></div></div>`).join('')}<div class="card w" id="qsum"><b>Answer every question to finish this package.</b></div></div>`;
+  return `<div id="quiz" data-key="${key}">${qs.map((q, i) => `<div class="card" style="margin:10px 0" data-qi="${i}"><p><span class="tag o">Q${i + 1}</span> <span class="tag">1 mark</span> <b>${q[0]}</b></p>${q[4] ? qPic(q[4]) : ''}<div class="qopt">${H.shuffle([q[1], ...q[2].split('|')]).map(o => `<button>${o}</button>`).join('')}</div><div class="qfb"></div></div>`).join('')}<div class="card w" id="qsum"><b>Answer every question to finish this package.</b></div></div>`;
 }
 function bindQuiz(root, qs, onDone) {
   const res = {};
@@ -221,7 +228,28 @@ function landing(gid) {
 const CX = () => window.GTH_CONTENT || {};
 const nl2br = t => esc(t).replace(/\n/g, '<br>');
 function bankQs(gid, n, all) { const B = (window.QBANK || {})[gid] || []; const hid = new Set(CX().hidden || []); const idx = all ? B.map((_, i) => i) : B.length ? [((n - 1) * 2) % B.length, ((n - 1) * 2 + 1) % B.length] : []; return [...new Set(idx)].filter(i => !hid.has(`b:x-${gid}-${i}`)).map(i => B[i]); }
-function pkgQs(gid, n, l) { const hid = new Set(CX().hidden || []); return l.q.filter((q, i) => !hid.has(`b:${gid}-${n}-${i}`)).concat(l.studio ? [] : bankQs(gid, n)).concat((CX().questions || []).filter(q => q.pkg === gid + '-' + n).map(q => q.item)); }
+function pkgQs(gid, n, l) { const hid = new Set(CX().hidden || []); return l.q.filter((q, i) => !hid.has(`b:${gid}-${n}-${i}`)).concat((CX().questions || []).filter(q => q.pkg === gid + '-' + n).map(q => q.item)); }
+/* Extra questions made only from what is shown in this package (its tables, signs, chords, scales, TAB and notes).
+   Lesson quizzes and lesson games never use other topics: mixing topics is kept for the Final Test. */
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const txt = x => String(x == null ? '' : x).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+function pkgExtra(gid, l) { const out = [], low = LOW.includes(gid); const B = l.b || []; const add = (q, a, o, e, blk) => { o = [...new Set(o.map(txt))].filter(x => x && x !== a).slice(0, 3); if (a && o.length >= 2) out.push([q, a, o.join('|'), e, blk].filter(x => x !== undefined)); };
+  B.forEach(b => { const t = b[0];
+    if (t === 'tbl' && Array.isArray(b[1]) && b[1].length >= 4) { const [hd, ...rows] = b[1]; const R = rows.map(r => r.map(txt)).filter(r => r[0] && r[1] && r[0].length <= 40 && r[1].length <= 70);
+      shuf(R).slice(0, 2).forEach(r => { add(`From the lesson: "${r[0]}" goes with...`, r[1], R.filter(x => x !== r).map(x => x[1]), `${r[0]}: ${r[1]}.`); });
+      shuf(R).slice(0, 1).forEach(r => { if (r[1].length <= 50) add(`From the lesson: which ${txt(hd[0]).toLowerCase() || 'one'} goes with "${r[1]}"?`, r[0], R.filter(x => x !== r).map(x => x[0]), `${r[1]} goes with ${r[0]}.`); }); }
+    if (t === 'sym') { const names = String(b[1]).split('|'); const S = names.map(nm => H.SYMBOLS.find(x => x.n === nm)).filter(Boolean); const nm = x => low && x.pn ? x.pn : x.n;
+      S.forEach(x => { const others = S.filter(y => y !== x).map(nm).concat(H.SYMBOLS.filter(y => y.c === x.c && y !== x && (!low || !/dynamic/i.test(y.c))).map(nm)); add('Which sign is this?', nm(x), shuf(others), low && x.pd ? x.pd : txt(x.d).slice(0, 140), ['sym', x.n]); }); }
+    if (t === 'ch') { const cs = String(b[1]).split(/\s+/).filter(Boolean); const pool = ['C', 'G', 'D', 'A', 'E', 'Am', 'Em', 'Dm', 'F', 'E5', 'A5', 'D5', 'G5', 'A7', 'E7', 'D7', 'B7', 'Bm', 'C7', 'G7'];
+      shuf(cs).slice(0, 2).forEach(c => add('Which chord is this?', c, shuf(cs.filter(x => x !== c).concat(pool.filter(x => x !== c && x[0] !== c[0]))), `Look at the dots: this is ${c}.`, ['ch', c])); }
+    if (t === 'sc') { const names = ['Major (Ionian)', 'Natural minor', 'Minor pentatonic', 'Major pentatonic', 'Blues']; add('Which scale is shown on the fretboard?', `${b[1]} ${b[2]}`, shuf(names.filter(x => x !== b[2]).map(x => `${b[1]} ${x}`)), `This is the ${b[1]} ${b[2]} scale.`, ['sc', b[1], b[2], b[3] || 5]); }
+    if (t === 'tab') { const tok = String(b[1]).split(/\s+/).find(x => /^\d:\d+$/.test(x)); if (tok) { const [st, fr] = tok.split(':').map(Number); const lab = (s2, f2) => `String ${s2}, ${f2 ? 'fret ' + f2 : 'open (no fret)'}`;
+        add('What does the first number in this TAB tell you to play?', lab(st, fr), [lab(st, fr + 1), lab(7 - st === st ? (st % 6) + 1 : 7 - st, fr), lab(st === 1 ? 2 : st - 1, fr)], `The line is the string (top line = string 1), the number is the fret.`, ['tab', String(b[1]).split('|')[0].trim()]); } }
+    if (t === 'st') { const notes = String(b[1]).replace(/\|/g, ' ').split(/\s+/).map(x => x.split('/')[0]).filter(x => /^[A-G]\d$/.test(x)); if (notes.length) { const x = notes[Math.floor(Math.random() * notes.length)]; const nm = x[0];
+        add('What is the name of this note?', nm, shuf(['C', 'D', 'E', 'F', 'G', 'A', 'B'].filter(y => y !== nm[0])), `Count the lines and spaces: it is ${nm}.`, ['st', x]); } } });
+  // at most 2 questions of the same kind, so the quiz covers the whole package
+  const seen = {}; return shuf(out).filter(q => (seen[q[0]] = (seen[q[0]] || 0) + 1) <= 2); }
+function pkgAll(gid, n, l) { const own = pkgQs(gid, n, l); const ex = pkgExtra(gid, l); return own.concat(ex.slice(0, Math.max(3, 8 - own.length))); }
 function teacherBits(gid, n) { const note = (CX().notes || {})[gid + '-' + n]; const vids = (CX().videos || []).filter(v => v.pkg === gid + '-' + n);
   return (note ? `<div class="card w tnote"><h3>\uD83D\uDCCC Teacher's note</h3><p>${nl2br(note)}</p></div>` : '') + (vids.length ? `<div class="card w"><h3>\uD83C\uDFAC Videos for this lesson</h3>${vids.map(v => `<p><a href="${esc(v.url)}" target="_blank" rel="noopener">\u25B6 ${esc(v.title)}</a>${v.note ? ' <span class="muted">' + esc(v.note) + '</span>' : ''}</p>`).join('')}</div>` : ''); }
 function lessonView(gid, n) {
@@ -229,12 +257,12 @@ function lessonView(gid, n) {
   return `<div class="row" style="justify-content:space-between"><a href="#course-${g[0]}" class="btn sm g" style="text-decoration:none;display:inline-flex;align-items:center">← All ${g[1]} packages</a><span class="tag" style="background:${g[2]}">${g[1]} · ${topicOf(l)[1]} ${topicOf(l)[2]}</span></div>
   <div class="lhead"><div class="lbox open">${boxSVG(l.studio ? '#9b5de5' : g[2], l.studio ? 'S' : n, l.ic || '♪', !!prog[key])}</div><div><h2 style="margin-top:8px">${l.t}</h2><p class="lead"><b>You will learn to:</b> ${l.goal}</p>${l.kid ? H.kid(l.kid) : ''}</div></div>
   <div class="lesson">${l.b.map(block).join('')}</div>
-  ${teacherBits(g[0], n)}${window.GAMES ? `<h3 class="sec">\uD83C\uDFAE Game time</h3><p class="note">Two games for this lesson: one for the topic and a bonus game with this lesson's questions.</p><div class="gm-pair">${GAMES.pkg(g[0], n, { q: pkgQs(g[0], n, l) }, [])}</div>` : ''}<h3 class="sec">Package quiz</h3>${quizHTML(l._qs = pkgQs(g[0], n, l).concat(window.GAMES ? GAMES.bonus(g[0], l, H, 4) : []), key)}
+  ${teacherBits(g[0], n)}${window.GAMES ? `<h3 class="sec">\uD83C\uDFAE Game time</h3><p class="note">Two games for this lesson, using only what you learned in this package.</p><div class="gm-pair">${GAMES.pkg(g[0], n, { q: l._all = pkgAll(g[0], n, l) }, [])}</div>` : ''}<h3 class="sec">Package quiz</h3>${quizHTML(l._qs = l._all || pkgAll(g[0], n, l), key)}
   <div class="row" style="margin-top:16px">${n > 1 ? `<a class="btn g" href="#course-${g[0]}-${n - 1}" style="text-decoration:none">← ${esc(L[n - 2].t)}</a>` : ''}${n < L.length ? `<a class="btn" href="#course-${g[0]}-${n + 1}" style="text-decoration:none">Next: ${esc(L[n].t)} →</a>` : `<a class="btn" href="#course-${g[0]}-check" style="text-decoration:none">Take the Final Test →</a>`}</div>`;
 }
 function finalPool(gid) { const g = gradeOf(gid); const L = LESSONS[g[0]] || [];
   // at least one question from every lesson, so the test covers the whole grade
-  const per = L.map((l, i) => H.shuffle(pkgQs(g[0], i + 1, l))).filter(a => a.length); const pick = per.map(a => a[0]);
+  const per = L.map((l, i) => H.shuffle(pkgAll(g[0], i + 1, l))).filter(a => a.length); const pick = per.map(a => a[0]);
   const rest = H.shuffle(per.flatMap(a => a.slice(1)).concat(bankQs(g[0], 0, true)).concat((CX().questions || []).filter(q => q.grade === g[0] && !q.pkg).map(q => q.item)));
   let pool = pick.concat(rest).slice(0, 20); if (pool.length < 20 && window.GAMES) pool = pool.concat(GAMES.bonus(g[0], null, H, 20 - pool.length));
   return H.shuffle(pool).slice(0, 20); }

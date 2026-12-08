@@ -178,7 +178,7 @@ function mk(el, R, m, onDone, again) { const stage = el.querySelector('.gm-stage
   const onVis = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', onVis);
   const onKey = e => { if ((e.key === 'p' || e.key === 'P') && !/INPUT|TEXTAREA/.test((e.target.tagName || ''))) { PZ.since == null ? pause() : resume(); } }; document.addEventListener('keydown', onKey);
   clean.push(() => { document.removeEventListener('visibilitychange', onVis); document.removeEventListener('keydown', onKey); if (PZ.since != null) { PZ = { t: 0, since: null }; el.classList.remove('gm-paused'); try { const a = H.ac && H.ac(); a && a.resume(); } catch (e) {} } if (pb) pb.hidden = true; });
-  const qs = shuffle((o.qs || []).map(fromItem).filter(q => q && q.q && q.a && q.o && q.o.length));
+  const qs = shuffle((o.qs || []).map(fromItem).filter(q => q && q.q && q.a && q.o && q.o.length && (!q.img || ['st', 'fb', 'ch', 'sym', 'sym1', 'symg', 'rh', 'rhg', 'url'].includes(q.img[0]))));
   const ctx = { el, stage, o, lvl, R, m, pause, resume, now: NOW, paused: () => PZ.since != null,
     live: () => alive && stage.isConnected,
     setScore: v => { const s = el.querySelector('[data-score]'); if (s) s.textContent = v; },
@@ -190,6 +190,7 @@ function mk(el, R, m, onDone, again) { const stage = el.querySelector('.gm-stage
     timer: (secs, onEnd) => { if (lvl <= 3) secs = Math.round(secs * 1.35); const bar = document.createElement('div'); bar.className = 'gm-timer'; bar.innerHTML = '<div></div>'; stage.prepend(bar); const t0 = NOW(); ctx.raf(() => { const left = Math.max(0, secs - (NOW() - t0) / 1000); bar.firstChild.style.width = (left / secs * 100) + '%'; ctx.setExtra('⏳ <b>' + Math.ceil(left) + '</b>'); if (left <= 0) { onEnd(); return false; } }); },
     Q: (short) => { const ok = q => !short || (String(q.a).length <= short && q.o.every(x => String(x).length <= short));
       for (let tries = 0; tries < 6 && qs.length; tries++) { const q = qs[qi++ % qs.length]; if (ok(q) && (!o.mix || Math.random() > .35)) return { ...q, o: q.o.slice(0, 3) }; }
+      if (o.only && qs.length) { const q = qs[qi++ % qs.length]; return { ...q, o: q.o.slice(0, 3) }; } // lesson games: never borrow other topics
       const pools = o.pool ? [o.pool] : (QX[GN[Math.max(0, Math.min(8, lvl))]] || QX.g1); for (let i = 0; i < 12; i++) { const q = genQ(pick(pools), lvl); if (ok(q)) return q; } return genQ('note', lvl); },
     hearts: (n, max = 3) => ctx.setExtra('<b style="color:#e63946">' + '♥'.repeat(Math.max(0, n)) + '</b><span style="opacity:.25">' + '♥'.repeat(Math.max(0, max - n)) + '</span>'),
     finish: (score, stars, line) => { if (!alive) return; alive = false; clean.forEach(f => { try { f(); } catch (e) {} }); score = Math.max(0, Math.round(score)); stars = Math.max(0, Math.min(3, stars));
@@ -591,7 +592,7 @@ const FUN = ['balloons', 'quest', 'truefalse', 'ladder', 'whack', 'snap', 'wordw
 function plan(gid, n) { const p = (PLAN[gid] || [])[n - 1]; return p || ['quickfire', {}]; }
 function bonusType(gid, n, main) { const g = GN.indexOf(gid); if (g <= 3) { const A = ['blaster', 'boss', 'runner', 'blaster', 'runner', 'boss', 'balloons', 'whack']; return A[(n - 1 + g) % A.length]; } let i = (g * 5 + n * 3) % FUN.length; let t = FUN[i]; while (t === main || (g >= 4 && (t === 'wordwiz' || t === 'countbeats'))) { i = (i + 1) % FUN.length; t = FUN[i]; } return t; }
 function pkg(gid, n, lesson, extra) { const g = GN.indexOf(gid); const ov = (window.GTH_CONTENT && GTH_CONTENT.pkgGame && GTH_CONTENT.pkgGame[gid + '-' + n]) || null; const [t, o] = ov && META[ov.type] ? [ov.type, ov.opts || {}] : plan(gid, n); const qs = (lesson && lesson.q || []).concat(extra || []);
-  const b = bonusType(gid, n, t); return card(t, { ...o, level: g, qs }, gid + '-' + n + '-a', 'Lesson game') + card(b, { level: g, qs, mix: 1 }, gid + '-' + n + '-b', 'Bonus game'); }
+  const b = bonusType(gid, n, t); return card(t, { ...o, level: g, qs, only: qs.length >= 3 ? 1 : 0 }, gid + '-' + n + '-a', 'Lesson game') + card(b, { level: g, qs, only: 1 }, gid + '-' + n + '-b', 'Bonus game'); }
 
 /* ---------- arcade (all games, any level) ---------- */
 const arc = { lvl: 1, skill: 'All' };
