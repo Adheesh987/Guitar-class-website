@@ -28,7 +28,7 @@ const minsWeek = (prac || []).filter(r => r.day >= G.weekStart()).reduce((a, r) 
 const meW = (wk && wk.data || []).find(r => r.is_me);
 const { data: doneA } = await safe(sb.from('results').select('ref').eq('user_id', p.id).eq('kind', 'assignment').limit(500)); const doneSet = new Set((doneA || []).map(r => r.ref));
 const openTasks = (asg || []).filter(a => !doneSet.has('a:' + a.id));
-const gNow = p.grade || 'debut'; const gPk = pkgDone.filter(r => r.key.startsWith(gNow + '-')).length; const gTotal = 13;
+const gNow = p.grade || 'debut'; const gPk = pkgDone.filter(r => r.key.startsWith(gNow + '-')).length; const gTotal = ((window.AGA_PKG || {})[gNow] || []).length || 13;
 const initials = (p.display_name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const days7 = [...Array(7)].map((_, i) => G.addDays(G.today(), i - 6));
 const actByDay = {}; (res || []).forEach(r => { const k = G.day(r.created_at); actByDay[k] = (actByDay[k] || 0) + 1; });
@@ -88,7 +88,7 @@ $('[data-s=points]').innerHTML = pts && pts.length ? `<div class="tbl"><table><t
 const KIND = { package: 'Lesson package', grade_check: 'Final Test', test: 'Test', practice: 'Practice', game: 'Game (stars)', assignment: 'Task' };
 $('[data-s=results]').innerHTML = res && res.length ? `<div class="tbl"><table><thead><tr><th>When</th><th>Type</th><th>What</th><th class="num">Marks</th><th class="num">%</th></tr></thead><tbody>${res.map(r => `<tr><td>${esc(fmtDT(r.created_at))}</td><td>${esc(KIND[r.kind] || r.kind)}</td><td>${esc(r.ref)}</td><td class="num">${r.score} / ${r.max_score}</td><td class="num">${Math.round(r.score / r.max_score * 100)}%</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No results yet. Finish a package quiz or a test and it appears here.</p>';
 const byG = {}; (prg || []).forEach(r => { const g = r.key.split('-')[0]; (byG[g] = byG[g] || []).push(r); });
-$('[data-s=progress]').innerHTML = `<div class="grid">${AGA.GRADES.map(([g, n]) => { const L = (byG[g] || []).filter(r => !r.key.endsWith('check')); const ck = (byG[g] || []).find(r => r.key.endsWith('check')); return `<div class="card"><h4>${n}</h4><p>${L.length} of 13 packages done</p><div style="height:10px;border-radius:5px;background:var(--panel2);overflow:hidden"><div style="height:100%;width:${L.length / 13 * 100}%;background:var(--acc)"></div></div><p class="note">Final Test: ${ck ? '★'.repeat(ck.stars) + '☆'.repeat(3 - ck.stars) : 'not taken'}</p><a href="app.html#course-${g}">Open ${n}</a></div>`; }).join('')}</div>`;
+$('[data-s=progress]').innerHTML = `<div class="grid">${AGA.GRADES.map(([g, n]) => { const L = (byG[g] || []).filter(r => !r.key.endsWith('check')); const ck = (byG[g] || []).find(r => r.key.endsWith('check')); return `<div class="card"><h4>${n}</h4><p>${L.length} of ${((window.AGA_PKG || {})[g] || []).length || 13} packages done</p><div style="height:10px;border-radius:5px;background:var(--panel2);overflow:hidden"><div style="height:100%;width:${L.length / 13 * 100}%;background:var(--acc)"></div></div><p class="note">Final Test: ${ck ? '★'.repeat(ck.stars) + '☆'.repeat(3 - ck.stars) : 'not taken'}</p><a href="app.html#course-${g}">Open ${n}</a></div>`; }).join('')}</div>`;
 
 $('[data-s=profile]').innerHTML = `<div class="card w narrow" style="margin:0"><form class="form" id="pf" novalidate><div id="pfMsg" hidden></div>
 <label for="pfName">Name on the leaderboard</label><input id="pfName" maxlength="30" value="${esc(p.display_name)}">

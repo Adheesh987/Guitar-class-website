@@ -6,18 +6,82 @@ const stem = w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w;
 const norm = w => { w = SYN[w] || w; return stem(w); };
 const words = s => String(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9#/\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w)).map(norm);
 function ed1(a, b) { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { if (a[i + 1] === b[j] && a[i] === b[j + 1]) { i += 2; j += 2; continue; } i++; j++; } } return d + (a.length - i) + (b.length - j) <= 1; }
+
+/* Personal questions ("what are my points?", "what have I not done?") answered from the student's own data. */
+const GN = { debut: 'Debut', g1: 'Grade 1', g2: 'Grade 2', g3: 'Grade 3', g4: 'Grade 4', g5: 'Grade 5', g6: 'Grade 6', g7: 'Grade 7', g8: 'Grade 8' };
+const ME = /\b(my|mine|me|have i|did i|do i (have|need|got)|am i|i have|i got|ive|i've|i'm|im|i am|should i|can i see|i (did|didn'?t|haven'?t|have not|need|still))\b/i;
+function intent(raw) { const q = ' ' + raw.toLowerCase().replace(/[’]/g, "'") + ' ';
+  const me = ME.test(q);
+  if (/(did ?n'?t|did not|have ?n'?t|have not|not (yet )?(done|finish|complete|do)|\bleft\b(?! ?hand)|remaining|missing|still (need|have) to|unfinished|incomplete|skipped|(what|which).{0,25}\bnext\b|do next|to do\b|behind)/.test(q) && /\b(i|my|me|im|i'm)\b/.test(q) && !/hurt|pain|sore/.test(q)) return 'todo';
+  if (!me) return '';
+  if (/\bpoints?\b/.test(q)) return 'points';
+  if (/\b(xp|exp|level|lvl|experience)\b/.test(q)) return 'xp';
+  if (/streak/.test(q)) return 'streak';
+  if (/\b(rank|ranking|position|place|leaderboard|top)\b/.test(q)) return 'rank';
+  if (/\b(next|upcoming)\b.{0,15}\b(lesson|class)|\bwhen\b.{0,20}\b(lesson|class)\b|\blesson (time|day)/.test(q)) return 'slot';
+  if (/\bgrade\b/.test(q) && /\b(what|which)\b/.test(q)) return 'grade';
+  if (/homework/.test(q) && /(mark|marked|check|feedback|result|score|status|done|see)/.test(q)) return 'hw';
+  if (/\btasks?\b|assign|due\b/.test(q)) return 'tasks';
+  if (/\b(score|scores|result|results|marks?|how (did|am) i (do|doing))\b/.test(q)) return 'results';
+  if (/\b(badge|badges|trophy|trophies|award)\b/.test(q)) return 'badges';
+  return '';
+}
+async function personal(kind, p) {
+  const { sb } = window.AGA; const g = p.grade || 'debut', gname = GN[g] || g;
+  const one = async (pr) => { try { const r = await pr; return r.data; } catch (e) { return null; } };
+  if (kind === 'todo') {
+    const prog = await one(sb.from('progress').select('key').eq('user_id', p.id)) || []; const done = new Set(prog.map(r => r.key));
+    const titles = (window.AGA_PKG || {})[g] || []; const left = titles.map((t, i) => [i + 1, t]).filter(([n]) => !done.has(g + '-' + n));
+    const tasks = await one(sb.from('assignments').select('title,due_date').eq('active', true).limit(20)) || [];
+    if (!titles.length) return { a: 'Open Learn, then Lessons, and pick ' + gname + ' to see what is left.', go: 'app.html#course' };
+    let a = `In ${gname} you have finished ${titles.length - left.length} of ${titles.length} lesson packages.`;
+    if (left.length) a += ` Still to do: ${left.slice(0, 5).map(([n, t]) => n + '. ' + t).join('; ')}${left.length > 5 ? ` and ${left.length - 5} more` : ''}.`;
+    a += done.has(g + '-check') ? ' You have done the Final Test. 🎉' : left.length ? ' After those comes the Final Test.' : ' All packages done, so the Final Test is next!';
+    if (tasks.length) a += ` You also have ${tasks.length} task${tasks.length > 1 ? 's' : ''} from your teacher (see My account).`;
+    return { a, go: left.length ? `app.html#course-${g}-${left[0][0]}` : `app.html#course-${g}-check` };
+  }
+  if (kind === 'points') {
+    const pts = await one(sb.from('points').select('points').eq('student_id', p.id)) || []; const tot = pts.reduce((t, r) => t + r.points, 0);
+    return { a: pts.length ? `You have ${tot} class point${tot === 1 ? '' : 's'} from your teacher (worth ${tot * 10} XP). Earn more with practice, effort and good playing in class!` : 'You have no class points yet. Your teacher gives them for practice, effort and playing well in class. Each one is worth 10 XP.', go: 'account.html' };
+  }
+  const st = (await one(sb.rpc('student_stats', {})) || [])[0] || null;
+  if (kind === 'xp') { if (!st) return { a: 'Your XP and level are at the top of My account.', go: 'account.html' };
+    const x = +st.xp || 0, L = 1 + Math.floor(Math.sqrt(x / 60)), next = 60 * L * L;
+    return { a: `You have ${x} XP, so you are level ${L}. ${next - x} XP to reach level ${L + 1}. This week you earned ${+st.xp_week || 0} XP.`, go: 'account.html' }; }
+  if (kind === 'streak') { const k = st ? +st.streak || 0 : null;
+    return { a: k === null ? 'Your streak is on My account.' : k ? `Your streak is ${k} day${k > 1 ? 's' : ''} in a row! 🔥 Do one small thing today to keep it going.` : 'No streak right now. Do a quiz, a game or some practice today to start one!', go: 'account.html' }; }
+  if (kind === 'rank') { const lb = await one(sb.rpc('leaderboard_xp', { period: 'week' })) || []; const m = lb.find(r => r.is_me);
+    return { a: m ? `This week you are number ${m.rank} on the leaderboard with ${m.xp} XP.` : 'You are not on this week\'s leaderboard yet. Finish a quiz or game to get on it!', go: 'leaderboard.html' }; }
+  if (kind === 'slot') { const sl = await one(sb.from('lesson_slots').select('starts_at,minutes').eq('student_id', p.id).gte('starts_at', new Date().toISOString()).order('starts_at').limit(1)) || [];
+    return { a: sl.length ? `Your next lesson is ${new Date(sl[0].starts_at).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} (${sl[0].minutes} minutes).` : 'No upcoming lesson is booked yet. Check with your teacher.', go: 'account.html' }; }
+  if (kind === 'grade') return { a: `You are working on ${gname}.`, go: `app.html#course-${g}` };
+  if (kind === 'hw') { const hw = await one(sb.from('homework').select('title,mark,marked_at').eq('user_id', p.id).order('created_at', { ascending: false }).limit(5)) || [];
+    if (!hw.length) return { a: 'You have not sent any homework yet. Open Homework to send a video or recording.', go: 'homework.html' };
+    const w = hw.filter(h => !h.marked_at).length, m = hw.find(h => h.marked_at);
+    return { a: (w ? `${w} piece${w > 1 ? 's are' : ' is'} waiting for your teacher. ` : 'Everything you sent has been marked. ') + (m ? `Latest mark: "${m.title}" got ${m.mark}/10.` : ''), go: 'homework.html' }; }
+  if (kind === 'tasks') { const t = await one(sb.from('assignments').select('title,due_date').eq('active', true).order('created_at', { ascending: false }).limit(5)) || [];
+    return { a: t.length ? 'Your tasks: ' + t.map(x => x.title + (x.due_date ? ' (due ' + x.due_date + ')' : '')).join('; ') + '.' : 'No tasks from your teacher right now.', go: 'account.html' }; }
+  if (kind === 'results') { const r = await one(sb.from('results').select('kind,ref,score,max_score').eq('user_id', p.id).order('created_at', { ascending: false }).limit(1)) || [];
+    return { a: r.length ? `Your latest result: ${r[0].ref} scored ${r[0].score}/${r[0].max_score} (${Math.round(r[0].score / r[0].max_score * 100)}%). All your results are on My account.` : 'No results yet. Try a lesson quiz or a game!', go: 'account.html' }; }
+  if (kind === 'badges') return { a: 'Your badges are on My account under All badges. Earned ones are in colour.', go: 'account.html' };
+  return null;
+}
+
 let bank = [], aiOn = false, mounted = false, VOCAB = new Set();
 function prep(it) { it._k = new Set(words(it.k + ' ' + it.q)); it._q = new Set(words(it.q)); it._k.forEach(w => VOCAB.add(w)); return it; }
 /* Fix small typos: swap an unknown word for a known word one letter away. */
 const fixW = w => { if (VOCAB.has(w) || w.length < 4) return w; for (const v of VOCAB) if (v.length > 3 && ed1(w, v)) return v; return w; };
+const LOW = new Set(['use', 'used', 'using', 'who', 'why', 'when', 'where', 'learn', 'explain', 'we', 'need', 'make', 'know', 'want', 'good', 'way', 'help', 'something', 'thing', 'like', 'mean']);
 function score(q, item) {
-  const qw = [...new Set(words(q).map(fixW))]; if (!qw.length) return 0; let s = 0, hit = 0, qhit = 0;
-  qw.forEach(w => { let v = 0;
+  const all = [...new Set(words(q).map(fixW))]; if (!all.length) return 0;
+  let core = all.filter(w => !LOW.has(w)); const low = core.length ? all.filter(w => LOW.has(w)) : []; if (!core.length) core = all;
+  let s = 0, hit = 0, qhit = 0;
+  core.forEach(w => { let v = 0;
     if (item._q.has(w)) { v = 1.6; qhit++; } else if (item._k.has(w)) v = 1.2;
     else if (w.length > 3 && [...item._k].some(k => k.length > 3 && (k.startsWith(w) || w.startsWith(k)))) v = .7;
-    else if (w.length > 4 && [...item._k].some(k => k.length > 4 && ed1(w, k))) v = .8;
     if (v) hit++; s += v; });
-  s = s / Math.sqrt(qw.length) + (hit === qw.length && qw.length > 1 ? .5 : 0) + .4 * qhit / (item._q.size || 1);
+  low.forEach(w => { if (item._k.has(w)) s += .25; });
+  s = s / Math.sqrt(core.length) + (hit === core.length && core.length > 1 ? .5 : 0) + .4 * qhit / (item._q.size || 1);
   return s * (item.boost ? 1.15 : 1);
 }
 function best(q) { return bank.map(it => ({ it, s: score(q, it) })).sort((a, b) => b.s - a.s); }
@@ -46,6 +110,7 @@ async function mount(p) {
   let busy = false;
   async function ask(q) {
     q = String(q).trim().slice(0, 300); if (!q || busy) return; say(q, 'me'); input.value = '';
+    const pk = intent(q); if (pk) { busy = true; const wait = say('Checking...', 'bot'); let r = null; try { r = await personal(pk, p); } catch (e) {} wait.remove(); busy = false; if (r) { say(r.a, 'bot', { go: r.go }); return; } }
     const ch = chordAsk(q); if (ch && !best(q)[0].it._q.has(norm(ch.toLowerCase()))) { say('To see ' + ch + ': open Chords, tap the root note and the chord type at the top (or type ' + ch + ' in the Chord library search). You get the shape, finger numbers and the sound. Easy first chords are Em, Am, C, G, D, A and E.', 'bot', { go: 'app.html#chords' }); return; }
     const r = best(q); const top = r[0];
     if (top && top.s >= 1.1) { say(top.it.a, 'bot', { go: top.it.go, src: top.it.src === 'teacher' ? 'Answer from ' + (AGA.C.TEACHER_NAME || 'your teacher') : '' }); setChips(r.slice(1, 4).filter(x => x.s > .5).map(x => x.it.q)); return; }
@@ -61,9 +126,9 @@ async function mount(p) {
   }
   panel.querySelector('form').onsubmit = e => { e.preventDefault(); ask(input.value); };
   say('Hi ' + p.display_name + '! I can help with guitar questions, theory and how this website works. What would you like to know?', 'bot');
-  const STARTERS = ['How do I tune my guitar?', 'What chords should I learn first?', 'How do XP and levels work?', 'How do I send or upload my homework?', 'My fingers hurt. Is that normal?', 'How do I read TAB?', 'What is a key signature?', 'How long should I practise?', 'What is in a Rockschool exam?', 'Are there backing tracks?', 'How do I do a bend?', 'What does a time signature mean?'];
-  setChips(STARTERS.sort(() => Math.random() - .5));
+  const STARTERS = ['What have I not done yet?', 'How many points do I have?', 'What level am I?', 'How do I tune my guitar?', 'What chords should I learn first?', 'How do XP and levels work?', 'How do I send or upload my homework?', 'My fingers hurt. Is that normal?', 'How do I read TAB?', 'What is a key signature?', 'How long should I practise?', 'What is in a Rockschool exam?', 'Are there backing tracks?', 'How do I do a bend?', 'What does a time signature mean?'];
+  setChips(STARTERS.slice(0, 1).concat(STARTERS.slice(1).sort(() => Math.random() - .5)));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) toggle(false); });
 }
-return { mount, best, chordAsk, load: l => { bank = l.map(f => prep({ q: f[0], k: f[1], a: f[2], go: f[3] || '' })); } };
+return { mount, best, chordAsk, intent, load: l => { bank = l.map(f => prep({ q: f[0], k: f[1], a: f[2], go: f[3] || '' })); } };
 })();
