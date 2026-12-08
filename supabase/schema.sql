@@ -905,3 +905,13 @@ drop policy if exists "teacher_notes: admin only" on public.teacher_notes;
 create policy "teacher_notes: admin only" on public.teacher_notes for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 revoke all on public.teacher_notes from anon;
 grant select, insert, update, delete on public.teacher_notes to authenticated;
+
+-- ===== v10 =====
+-- v10: homework can also be a PDF, a photo (PNG, JPEG, HEIC, WEBP) or a Word document. Only widens the allowed file types.
+update storage.buckets
+set allowed_mime_types = (
+  select array(select distinct unnest(coalesce(allowed_mime_types, '{}') || array[
+    'application/pdf','image/png','image/jpeg','image/heic','image/heif','image/webp',
+    'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']))
+)
+where id = 'homework';
