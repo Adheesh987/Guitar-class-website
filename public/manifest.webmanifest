@@ -1,0 +1,26 @@
+{
+  "name": "Adheesh Guitar Academy",
+  "short_name": "Guitar Academy",
+  "description": "Guitar lessons, games, tuner, studio and homework for Adheesh Guitar Academy students.",
+  "id": "./?app=guitar-academy",
+  "start_url": "./account.html?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1626",
+  "theme_color": "#13203b",
+  "lang": "en",
+  "categories": ["education", "music"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Lessons", "url": "./app.html#course", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Tuner", "url": "./app.html#tuning", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Games", "url": "./app.html#games", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Send homework", "url": "./homework.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

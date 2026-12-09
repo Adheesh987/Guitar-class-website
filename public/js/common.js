@@ -148,7 +148,7 @@ function header(active, p) {
   loadTheme().catch(() => {});
 }
 async function announcement() { const s = await settings(); const a = s.announcement; if (a && typeof a === 'string' && a.trim()) { const b = document.createElement('div'); b.className = 'banner'; b.setAttribute('role', 'status'); b.textContent = a; const hd = $('.site-header'); hd ? hd.after(b) : document.body.prepend(b); } }
-function footer() { const f = document.createElement('footer'); f.className = 'foot'; f.innerHTML = `<div class="in"><span>© ${new Date().getFullYear()} ${esc(C.SITE_NAME || '')}. Taught by ${esc(C.TEACHER_NAME || '')}.</span><span><a href="privacy.html">Privacy</a></span></div>`; document.body.appendChild(f); }
+function footer() { const f = document.createElement('footer'); f.className = 'foot'; f.innerHTML = `<div class="in"><span>© ${new Date().getFullYear()} ${esc(C.SITE_NAME || '')}. Taught by ${esc(C.TEACHER_NAME || '')}.</span><span>${APP.installed() ? '' : '<a href="install.html">📲 Get the app</a> · '}<a href="privacy.html">Privacy</a></span></div>`; document.body.appendChild(f); }
 
 /* Optional Cloudflare Turnstile ("I am human" check) for sign-up and login. */
 function captcha(el) {
@@ -161,3 +161,17 @@ function captcha(el) {
 
 window.AGA = { applyTheme, loadTheme, C, sb, configured, $, $$, esc, fmtDate, fmtDT, GRADES, gradeName, safeNext, toast, showMsg, niceError, settings, session, profile, needsMfa, requireUser, logout, header, announcement, footer, captcha };
 })();
+
+/* ---------- Phone app (installable web app) ----------
+   Registers the offline helper and remembers the browser's "install" offer so our own
+   "Install the app" buttons can use it. On iPhone/iPad there is no offer: install.html shows the Share steps. */
+const APP = (() => { let offer = null; const subs = [];
+  const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; subs.forEach(f => f()); });
+  addEventListener('appinstalled', () => { offer = null; try { localStorage.setItem('aga-installed', '1'); } catch (e) {} subs.forEach(f => f()); });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  return { installed, ios, canPrompt: () => !!offer, onChange: f => subs.push(f),
+    async prompt() { if (!offer) return 'unavailable'; offer.prompt(); const r = await offer.userChoice.catch(() => ({ outcome: 'dismissed' })); offer = null; subs.forEach(f => f()); return r.outcome; } };
+})();
+window.APP = APP;

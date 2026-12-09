@@ -454,3 +454,14 @@ input[type=range]{touch-action:pan-y}
 .sn-c{aspect-ratio:1;border-radius:4px;background:#166534;display:grid;place-items:center;font-size:16px;position:relative}
 .sn-b{background:#a3e635}.sn-h{background:#facc15;font-size:18px}
 .sn-f{background:#fef9c3;border-radius:50%;z-index:1;overflow:visible}.sn-f span{position:absolute;white-space:nowrap;background:#fff;border:2px solid #f59e0b;border-radius:999px;padding:1px 7px;font:800 12px Inter,sans-serif;color:#111;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+
+/* ---------- Get the app page ---------- */
+.inst-hero{display:flex;gap:18px;align-items:center}.inst-hero img{border-radius:22px;box-shadow:var(--sh2);flex:none}
+@media (max-width:560px){.inst-hero{flex-direction:column;text-align:center}}
+.inst-tabs{margin:14px 0}
+.inst-steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
+.inst-steps li{counter-increment:s;position:relative;padding:10px 12px 10px 52px;margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:14px;line-height:1.5}
+.inst-steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--gold,#c9a227);color:#111;font:800 15px Fraunces,Georgia,serif;display:grid;place-items:center}
+.inst-ic{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px;vertical-align:middle}
+.inst-faq li{margin:6px 0;line-height:1.5}
+.app-cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
