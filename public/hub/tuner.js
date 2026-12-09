@@ -7,6 +7,23 @@ const PRE = [['Standard', [40, 45, 50, 55, 59, 64]], ['Drop D', [38, 45, 50, 55,
 const NM = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const STRING_NAMES = ['6th (thickest)', '5th', '4th', '3rd', '2nd', '1st (thinnest)'];
 let st = null; // running: { stream, ctx, raf, el, btn }
+const SITE = 'https://adheesh987.github.io/Guitar-class-website/app.html';
+/* Ask for the microphone with guitar-friendly settings (no noise removal, which cuts out long notes). Falls back to plain audio if a device refuses the settings. */
+async function getMic() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const e = new Error('No microphone API'); e.name = window.isSecureContext ? 'NotFoundError' : 'InsecureError'; throw e; }
+  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { if (e && (e.name === 'OverconstrainedError' || e.name === 'TypeError' || e.name === 'NotReadableError')) return await navigator.mediaDevices.getUserMedia({ audio: true }); throw e; }
+}
+/* Clear help for each kind of microphone problem. */
+function micHelp(e, page = 'tuning') { const framed = (() => { try { return window.self !== window.top; } catch (x) { return true; } })(); const n = e && e.name;
+  if (framed && (!n || n === 'NotAllowedError' || n === 'SecurityError' || n === 'InsecureError')) return `<b>The microphone is blocked inside this preview window.</b> Open the <a href="${SITE}#${page}" target="_blank" rel="noopener">academy website</a> and use it there.`;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return '<b>The microphone is not allowed yet.</b> iPad or iPhone (Safari): tap <b>aA</b> in the address bar, then Website Settings, then Microphone: Allow. Chrome or Android: tap the lock icon next to the web address, then Microphone: Allow. Then press Start again.';
+  if (n === 'NotFoundError') return '<b>No microphone was found.</b> Switch on or plug in a microphone, or use a phone or tablet.';
+  if (n === 'NotReadableError' || n === 'AbortError') return '<b>Another app is using the microphone.</b> Close Zoom, Teams, the camera or other tabs that use the mic, then try again.';
+  if (n === 'InsecureError') return `<b>The microphone only works on a secure page.</b> Open the <a href="${SITE}#${page}" target="_blank" rel="noopener">academy website</a>.`;
+  return '<b>The microphone could not start.</b> Try Chrome or Safari, or press 🔊 Hear the note and tune by ear.'; }
+/* Wake the sound system (tablets keep it asleep until a tap). */
+function wake(ctx) { try { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') return ctx.resume(); } catch (e) {} return Promise.resolve(); }
 
 function stop() { if (!st) return; cancelAnimationFrame(st.raf); try { st.stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { st.ctx.close(); } catch (e) {}
   if (st.btn) st.btn.textContent = '🎤 Start tuner'; if (st.el) { st.el.classList.remove('tn-live', 'tn-ok'); const h = st.el.querySelector('[data-hz]'); if (h) h.textContent = 'Press Start, then play one string'; } st = null; }
@@ -14,7 +31,7 @@ function stop() { if (!st) return; cancelAnimationFrame(st.raf); try { st.stream
 function detect(buf, sr) {
   const m = buf.length >> 1, x = new Float32Array(m); let rms = 0;
   for (let i = 0; i < m; i++) { const v = (buf[2 * i] + buf[2 * i + 1]) * 0.5; x[i] = v; rms += v * v; }
-  rms = Math.sqrt(rms / m); if (rms < 0.0015) return null;
+  rms = Math.sqrt(rms / m); if (rms < 0.0006) return null;
   const fs = sr / 2, n = m >> 1, minT = Math.floor(fs / 1200), maxT = Math.min(n - 1, Math.ceil(fs / 65));
   const d = new Float32Array(maxT + 2);
   for (let t = 1; t <= maxT + 1; t++) { let s = 0; for (let i = 0; i < n; i++) { const e = x[i] - x[i + t]; s += e * e; } d[t] = s; }
@@ -39,6 +56,7 @@ function html(o = {}) { const c = !!o.compact;
  <div class="tn-strings" data-strs></div>
  <div class="tn-read"><div class="tn-note" data-note>--</div><div class="tn-side"><div class="tn-msg" data-msg>Ready</div><div data-hz class="muted">Press Start, then play one string</div></div></div>
  <div class="tn-meter"><div class="tn-scale">${[-50, -25, 0, 25, 50].map(v => `<span style="left:${50 + v}%">${v > 0 ? '+' + v : v}</span>`).join('')}</div><div class="tn-zone"></div><div class="tn-needle" data-needle></div><div class="tn-flat">♭ too low</div><div class="tn-sharp">too high ♯</div></div>
+ <div class="tn-lvl" title="How loud the microphone hears you"><span>Mic</span><div><i data-lvl></i></div></div>
  <div class="row" style="justify-content:center"><button class="btn" data-tgo>🎤 Start tuner</button><label class="row" style="gap:6px"><input type="checkbox" data-auto checked> Find the string for me</label><button class="btn g sm" type="button" data-ref>🔊 Hear the note</button></div>
  ${c ? '' : '<div class="kid">Play one string at a time and let it ring. Needle left = too low, turn the peg to tighten. Needle right = too high, loosen it. Green = perfect! Every string you get green gets a ✔.</div>'}
  <p class="note" data-err hidden></p></div>`; }
@@ -61,17 +79,24 @@ function setup(el, H) { if (el.dataset.ready) return; el.dataset.ready = '1'; co
     q('[data-hz]').textContent = `String ${6 - s.i} (${NM[tg[s.i] % 12]}) · ${(cents > 0 ? '+' : '') + Math.round(cents)} cents`;
     if (ok) { if (!holdT) holdT = performance.now(); if (performance.now() - holdT > 400 && !good.has(s.i)) { good.add(s.i); strs(); } } else holdT = 0; };
   q('[data-tgo]').onclick = async () => { if (st && st.el === el) { stop(); return; } stop(); const err = q('[data-err]'); err.hidden = true;
-    try { const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      const ctx = new (window.AudioContext || window.webkitAudioContext)(); try { await ctx.resume(); } catch (e) {}
+    /* Create and wake the sound system right away, while the tap still counts (needed on iPad and iPhone). */
+    let ctx = null; try { ctx = new (window.AudioContext || window.webkitAudioContext)(); wake(ctx); } catch (e) {}
+    try { const stream = await getMic(); if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); await wake(ctx);
       const src = ctx.createMediaStreamSource(stream); const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 55; const an = ctx.createAnalyser(); an.fftSize = 4096; src.connect(hp).connect(an);
-      const buf = new Float32Array(an.fftSize); const btn = q('[data-tgo]'); st = { stream, ctx, raf: 0, el, btn }; btn.textContent = '■ Stop tuner'; el.classList.add('tn-live'); q('[data-msg]').textContent = 'Listening...'; q('[data-hz]').textContent = 'Play one string and let it ring';
+      const buf = new Float32Array(an.fftSize); const btn = q('[data-tgo]'); st = { stream, ctx, raf: 0, el, btn, t0: performance.now(), heard: 0 }; btn.textContent = '■ Stop tuner'; el.classList.add('tn-live'); q('[data-msg]').textContent = 'Listening...'; q('[data-hz]').textContent = 'Play one string and let it ring';
+      const lvl = q('[data-lvl]');
       const tick = () => { if (!st || st.el !== el) return; if (!el.isConnected) return stop(); const now = performance.now();
-        if (now - last > 33) { last = now; an.getFloatTimeDomainData(buf); const r = detect(buf, ctx.sampleRate);
+        if (now - last > 33) { last = now; an.getFloatTimeDomainData(buf); let pk = 0; for (let i = 0; i < buf.length; i += 4) pk = Math.max(pk, Math.abs(buf[i]));
+          if (lvl) lvl.style.width = Math.min(100, Math.sqrt(pk) * 160) + '%'; if (pk > 0.003) st.heard = now;
+          if (ctx.state !== 'running') { q('[data-msg]').textContent = 'Tap anywhere to wake the tuner'; wake(ctx); }
+          else if (!st.heard && now - st.t0 > 4000) { q('[data-msg]').textContent = 'I can\'t hear anything yet'; q('[data-hz]').textContent = 'Bring the guitar close to the microphone and pluck a string firmly. If the Mic bar stays empty, check the microphone is allowed.'; }
+          const r = detect(buf, ctx.sampleRate);
           if (r && r.f > 60 && r.f < 1400) { const m = 69 + 12 * Math.log2(r.f / a4()); if (lastMidi != null && Math.abs(m - lastMidi) > 0.8) hist = []; lastMidi = m; hist.push(r.f); if (hist.length > 5) hist.shift(); if (hist.length >= 3) { const sorted = [...hist].sort((a, b) => a - b); show(sorted[sorted.length >> 1]); } st.quiet = now; }
           else if (st.quiet && now - st.quiet > 700) { hist = []; lastMidi = null; st.quiet = 0; q('[data-msg]').textContent = 'Listening...'; el.classList.remove('tn-ok'); } }
         st.raf = requestAnimationFrame(tick); };
+      el.addEventListener('pointerdown', () => st && wake(st.ctx));
       tick();
-    } catch (e) { stop(); err.hidden = false; err.innerHTML = '<b>Microphone not available.</b> ' + (e && e.name === 'NotAllowedError' ? 'Allow the microphone for this site (tap the lock icon next to the web address), then press Start again.' : 'This page cannot reach a microphone here. Open the academy website in Chrome, Safari or Edge, or press 🔊 Hear the note and tune by ear.'); } };
+    } catch (e) { try { if (ctx) ctx.close(); } catch (x) {} stop(); err.hidden = false; err.innerHTML = micHelp(e, 'tuning'); } };
 }
-return { html, init, stop, detect, matchString, PRE };
+return { html, init, stop, detect, matchString, PRE, getMic, micHelp, wake };
 })();

@@ -75,20 +75,20 @@ function raf() { const step = () => { if (!play || !root || !root.isConnected) {
     const ph = $('#lpHead'); if (ph) ph.style.left = (pos * 100) + '%'; const bb = $('#lpBeat'); if (bb && now >= play.t0) { const beat = Math.floor((now - play.t0) / beatDur()) % S.beats; if (bb.dataset.b != beat) { bb.dataset.b = beat; bb.innerHTML = Array.from({ length: S.beats }, (_, i) => `<i class="${i === beat ? 'on' : ''} ${i === 0 ? 'one' : ''}"></i>`).join(''); } } requestAnimationFrame(step); }; requestAnimationFrame(step); }
 
 /* ---------- microphone ---------- */
-async function micOn() { audio(); if (mic) return true; try {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+async function micOn() { audio(); try { if (A.state !== 'running') A.resume(); } catch (e) {} if (mic) return true; try {
+  const stream = window.TUNER ? await TUNER.getMic() : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); try { if (A.state !== 'running') await A.resume(); } catch (e) {}
   const src = A.createMediaStreamSource(stream); const proc = A.createScriptProcessor(2048, 1, 1); const mute = A.createGain(); mute.gain.value = 0; src.connect(proc); proc.connect(mute).connect(A.destination);
   const mon = A.createGain(); mon.gain.value = S.monitor ? 1 : 0; src.connect(mon).connect(master);
   proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i += 8) pk = Math.max(pk, Math.abs(d[i])); const m = $('#lpMeter'); if (m) m.style.width = Math.min(100, pk * 140) + '%';
     const t = (e.playbackTime || A.currentTime) - d.length / sr; if ((rec && !rec.done && t > rec.startT - .6) || cal) (cal ? cal.chunks : rec.chunks).push({ t, d: new Float32Array(d) }); };
-  mic = { stream, src, proc, mon }; render2(); return true; } catch (e) { say('<b>Microphone not available.</b> Allow the microphone for this site (lock icon by the address), or open the academy website. You can still use drum beats and load audio files.'); return false; } }
+  mic = { stream, src, proc, mon }; render2(); return true; } catch (e) { say((window.TUNER ? TUNER.micHelp(e, 'looper') : '<b>Microphone not available.</b>') + ' You can still use drum beats and load audio files.'); return false; } }
 function micOff() { if (!mic) return; mic.stream.getTracks().forEach(t => t.stop()); try { mic.proc.disconnect(); mic.src.disconnect(); } catch (e) {} mic = null; }
 function assemble(chunks, from, n) { const out = new Float32Array(n); chunks.forEach(c => { const j0 = Math.round((c.t - from) * sr); for (let i = 0; i < c.d.length; i++) { const j = j0 + i; if (j >= 0 && j < n) out[j] = c.d[i]; } }); return out; }
 function fades(d, ms = 6) { const n = Math.min(d.length >> 1, Math.round(sr * ms / 1000)); for (let i = 0; i < n; i++) { const g = i / n; d[i] *= g; d[d.length - 1 - i] *= g; } return d; }
 
 /* ---------- recording ---------- */
 const quantEnd = () => { const bars = Math.max(1, Math.round((A.currentTime - rec.startT) / barDur())); rec.bars = bars; return rec.startT + bars * barDur(); };
-async function record() { if (rec && !rec.done) return stopRec(); if (!(await micOn())) return; audio();
+async function record() { if (rec && !rec.done) return stopRec(); audio(); try { if (A.state !== 'running') A.resume(); } catch (e) {} if (!(await micOn())) return;
   let t = armed(); if (!t) { t = addTrack(); tracks.forEach(x => x.armed = x === t); }
   else if (t.data && !S.overdub && !confirm(`"${t.name}" already has audio. OK = record over it. Cancel = record on a new track. (Tip: tick Overdub to add on top.)`)) { t = addTrack(); tracks.forEach(x => x.armed = x === t); }
   const manual = S.mode === 'manual'; const bars = loopLen ? loopBars() : S.bars; const now = A.currentTime;

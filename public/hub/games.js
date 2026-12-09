@@ -150,13 +150,20 @@ const LIST = [
   ['quest', 'Guitar Quest', '🎲', 'Quiz', 'Board game: answer to roll the dice. Stars jump you ahead, snakes slide you back!'],
   ['ladder', 'Rock Star Ladder', '🪜', 'Quiz', 'Climb 10 steps from busker to rock legend. Use your lifelines wisely!'],
   ['snap', 'String Snap', '🪢', 'Theory', 'Guess the hidden word letter by letter. Each wrong guess snaps a string!'],
+  ['flappy', 'Flappy Pick', '🐦', 'Action', 'Tap to flap and fly through the gate with the right answer.'],
+  ['ninja', 'Note Ninja', '🥷', 'Action', 'Slice the fruit with the right answer. Leave the wrong ones!'],
+  ['obby', 'Tower Obby', '🗼', 'Action', 'Jump up the tower on the right platforms before the lava rises.'],
+  ['tycoon', 'Band Tycoon', '🏟️', 'Quiz', 'Earn cash with right answers, buy upgrades and build a stadium show.'],
+  ['tiles', 'Guitar Tiles', '🎹', 'Rhythm', 'Tap the falling tiles to play a tune. It keeps getting faster!'],
+  ['merge', 'Note 2048', '🧮', 'Rhythm', 'Slide and join notes: two the same make a longer note.'],
+  ['snake', 'Scale Snake', '🐍', 'Quiz', 'Steer the snake to eat the right answers.'],
 ];
 const META = Object.fromEntries(LIST.map(x => [x[0], { id: x[0], name: x[1], ic: x[2], skill: x[3], how: x[4] }]));
 let PZ = { t: 0, since: null }; const NOW = () => (PZ.since ?? performance.now()) - PZ.t;
 const REG = {}; let rid = 0;
 function card(type, opts = {}, key, label) { const m = META[type] || META.quickfire; const id = 'gm' + (++rid); REG[id] = { type: m.id, opts, key: key || (m.id + '-' + (opts.level ?? '')) };
-  return `<div class="game card w" id="${id}"><div class="gm-top"><div class="gm-name"><span class="gm-ic">${m.ic}</span><div>${label ? `<span class="tag o">${esc(label)}</span> ` : ''}<b class="gm-title">${m.name}</b><div class="note">${m.how}</div></div></div><div class="gm-hud"><span class="gm-chip">Score <b data-score>0</b></span><span class="gm-chip" data-extra></span><span class="gm-chip">Best <b data-best>0</b></span><button class="gm-chip gm-pause" type="button" data-pause hidden aria-label="Pause game">❚❚ Pause</button></div></div>
-  <div class="gm-stage"><div class="gm-intro"><div class="gm-big-ic">${m.ic}</div><button class="btn gm-go">▶ Play</button></div></div></div>`; }
+  return `<div class="game card w" id="${id}"><div class="gm-top"><div class="gm-name"><span class="gm-ic">${m.ic}</span><div>${label ? `<span class="tag o">${esc(label)}</span> ` : ''}<b class="gm-title">${m.name}</b><div class="note">${m.how}</div></div></div><div class="gm-hud"><span class="gm-chip">Score <b data-score>0</b></span><span class="gm-chip" data-extra></span><span class="gm-chip">Best <b data-best>0</b></span><button class="gm-chip gm-help" type="button" data-help aria-label="How to play">❓ How to play</button><button class="gm-chip gm-pause" type="button" data-pause hidden aria-label="Pause game">❚❚ Pause</button></div></div>
+  <div class="gm-stage"><div class="gm-intro"><div class="gm-big-ic">${m.ic}</div>${howHTML(m)}<button class="btn gm-go">▶ Play</button></div></div></div>`; }
 const bestKey = k => 'gth-game-' + k;
 const best = (k, v) => { try { const b = +(localStorage.getItem(bestKey(k)) || 0); if (v != null && v > b) { localStorage.setItem(bestKey(k), v); return [v, true]; } return [b, false]; } catch (e) { return [0, false]; } };
 function confetti(el) { const box = document.createElement('div'); box.className = 'gm-confetti'; const C = ['#c9a227', '#f4c20d', '#2bb673', '#3a86ff', '#9b5de5', '#e63946']; for (let i = 0; i < 36; i++) { const s = document.createElement('i'); s.style.left = Math.random() * 100 + '%'; s.style.background = pick(C); s.style.animationDelay = Math.random() * .4 + 's'; box.appendChild(s); } el.appendChild(box); setTimeout(() => box.remove(), 2200); }
@@ -165,7 +172,10 @@ const float = (el, txt, col) => { const f = document.createElement('div'); f.cla
 function start(el, onDone) { const R = REG[el.id]; if (!R) return; const m = META[R.type];
   el.querySelector('[data-best]').textContent = best(R.key)[0];
   const go = () => { const ctx = mk(el, R, m, onDone, go); ctx.setScore(0); ctx.setExtra(''); try { G[R.type](ctx); } catch (e) { console.error(e); ctx.stage.innerHTML = '<p class="note">This game could not start here.</p>'; } };
-  el.querySelector('.gm-go').onclick = go; }
+  el.querySelector('.gm-go').onclick = go;
+  const hb = el.querySelector('[data-help]'); if (hb) hb.onclick = () => { const st = el.querySelector('.gm-stage'); if (st.querySelector('.gm-howov')) return; const wasPaused = el.classList.contains('gm-paused'); if (el._pause && !wasPaused) el._pause();
+    const ov = document.createElement('div'); ov.className = 'gm-pauseov gm-howov'; ov.innerHTML = `<div><div class="gm-big-ic">${m.ic}</div><b>How to play ${esc(m.name)}</b>${howHTML(m)}<button class="btn" type="button" data-ok>👍 Got it</button></div>`; st.appendChild(ov);
+    ov.querySelector('[data-ok]').onclick = () => { ov.remove(); if (el._resume && !wasPaused) el._resume(); }; ov.querySelector('[data-ok]').focus(); }; }
 function mk(el, R, m, onDone, again) { const stage = el.querySelector('.gm-stage'); const o = R.opts; const lvl = o.level ?? 1; if (!el.closest('[data-names]') || el.closest('[data-names]') === el) el.dataset.names = lvl < 4 ? 'us' : 'both'; const clean = []; let alive = true; let qi = 0;
   if (el._stop) el._stop(); el._stop = () => { alive = false; clean.forEach(f => { try { f(); } catch (e) {} }); };
   PZ = { t: 0, since: null }; el.classList.remove('gm-paused'); const pb = el.querySelector('[data-pause]');
@@ -175,6 +185,7 @@ function mk(el, R, m, onDone, again) { const stage = el.querySelector('.gm-stage
     stage.appendChild(ov); ov.querySelector('[data-res]').onclick = resume; ov.querySelector('[data-rst]').onclick = () => { resume(); again(); }; ov.querySelector('[data-res]').focus(); if (pb) { pb.textContent = '▶ Play'; pb.setAttribute('aria-label', 'Resume game'); } };
   const resume = () => { if (PZ.since == null) return; PZ.t += performance.now() - PZ.since; PZ.since = null; el.classList.remove('gm-paused'); const ov = pauseOv(); ov && ov.remove(); try { const a = H.ac && H.ac(); a && a.resume(); } catch (e) {} if (pb) { pb.textContent = '❚❚ Pause'; pb.setAttribute('aria-label', 'Pause game'); } };
   if (pb) { pb.hidden = false; pb.textContent = '❚❚ Pause'; pb.onclick = () => PZ.since == null ? pause() : resume(); }
+  el._pause = pause; el._resume = resume; clean.push(() => { el._pause = el._resume = null; });
   const onVis = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', onVis);
   const onKey = e => { if ((e.key === 'p' || e.key === 'P') && !/INPUT|TEXTAREA/.test((e.target.tagName || ''))) { PZ.since == null ? pause() : resume(); } }; document.addEventListener('keydown', onKey);
   clean.push(() => { document.removeEventListener('visibilitychange', onVis); document.removeEventListener('keydown', onKey); if (PZ.since != null) { PZ = { t: 0, since: null }; el.classList.remove('gm-paused'); try { const a = H.ac && H.ac(); a && a.resume(); } catch (e) {} } if (pb) pb.hidden = true; });
@@ -590,7 +601,182 @@ const PLAN = {
 };
 const FUN = ['balloons', 'quest', 'truefalse', 'ladder', 'whack', 'snap', 'wordwiz', 'noterain', 'countbeats', 'tempo'];
 function plan(gid, n) { const p = (PLAN[gid] || [])[n - 1]; return p || ['quickfire', {}]; }
-function bonusType(gid, n, main) { const g = GN.indexOf(gid); if (g <= 3) { const A = ['blaster', 'boss', 'runner', 'blaster', 'runner', 'boss', 'balloons', 'whack']; return A[(n - 1 + g) % A.length]; } let i = (g * 5 + n * 3) % FUN.length; let t = FUN[i]; while (t === main || (g >= 4 && (t === 'wordwiz' || t === 'countbeats'))) { i = (i + 1) % FUN.length; t = FUN[i]; } return t; }
+/* ---------- new arcade games (Y8 / Roblox style) ---------- */
+Object.assign(G, {
+  /* Flappy Pick: tap to flap, fly through the gate with the right answer. */
+  flappy(ctx) { const EZ = ctx.lvl <= 3, GOAL = 12; let score = 0, lives = EZ ? 4 : 3, done = 0, combo = 0; const MAXL = lives; ctx.hearts(lives, MAXL);
+    ctx.stage.innerHTML = `<div class="gm-q fp-q"></div><div class="fp-sky" tabindex="0" aria-label="Tap to flap"><div class="fp-col"></div><div class="fp-bird" aria-hidden="true">🎸</div><div class="fp-ground"></div><div class="fp-tap">Tap to flap!</div></div><p class="note" style="text-align:center">Tap the sky, click, or press Space to flap. Fly through the gate with the right answer.</p>`;
+    const S = ctx.stage, sky = S.querySelector('.fp-sky'), bird = S.querySelector('.fp-bird'), col = S.querySelector('.fp-col'), qel = S.querySelector('.fp-q');
+    let y = 45, vy = 0, x = 110, q = null, os = [], t0 = NOW(), last = NOW(), busy = true, started = false; const SPD = EZ ? 16 : 23;
+    const flap = () => { if (!ctx.live() || PZ.since != null) return; vy = EZ ? -42 : -50; started = true; S.querySelector('.fp-tap').hidden = true; H.tone(700, 0, .05, .06, 'triangle'); };
+    const next = () => { if (lives <= 0 || done >= GOAL) return ctx.finish(score, lives >= MAXL ? 3 : lives >= 2 ? 2 : lives >= 1 ? 1 : 0, `${done} gates flown.`); q = ctx.Q(14); os = shuffle([q.a, ...q.o.slice(0, 2)]);
+      qel.innerHTML = `<span class="tag">Gate ${done + 1}/${GOAL}</span>` + qHTML(q); col.innerHTML = os.map((v, i) => `<div class="fp-gate" style="top:${4 + i * 31}%"><span>${esc(v)}</span></div>`).join(''); x = 110; busy = false; };
+    ctx.on(sky, 'pointerdown', e => { e.preventDefault(); flap(); }); ctx.on(document, 'keydown', e => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); flap(); } });
+    ctx.raf(now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (started) { vy += (EZ ? 85 : 110) * dt; y = Math.max(2, Math.min(88, y + vy * dt)); }
+      bird.style.top = y + '%'; bird.style.transform = `rotate(${Math.max(-25, Math.min(40, vy))}deg)`;
+      if (busy || !started) return; x -= SPD * dt; col.style.left = x + '%';
+      if (x < 20 && x > 8) { busy = true; const lane = Math.min(2, Math.floor((y + 4) / 31.5)); const g = col.children[lane]; const ok = os[lane] === q.a; done++;
+        if (ok) { combo++; const add = 10 + Math.min(10, combo * 2); score += add; ctx.setScore(score); ding(); g.classList.add('ok'); float(S, '+' + add); }
+        else { combo = 0; lives--; ctx.hearts(lives, MAXL); buzz(); g.classList.add('no'); const r = os.indexOf(q.a); col.children[r] && col.children[r].classList.add('ok'); float(S, 'It was ' + q.a, '#e63946'); }
+        ctx.later(ok ? 700 : 1500, next); } });
+    ctx.later(200, next); },
+
+  /* Note Ninja: slice the right answers as they fly up. */
+  ninja(ctx) { const EZ = ctx.lvl <= 3, WAVES = 12; let score = 0, lives = EZ ? 4 : 3, wave = 0, combo = 0; const MAXL = lives; ctx.hearts(lives, MAXL);
+    ctx.stage.innerHTML = `<div class="gm-q nj-q"></div><div class="nj-field"></div><p class="note" style="text-align:center">Swipe or tap the fruit with the right answer. Don't slice the wrong ones, and don't let the right one fall!</p>`;
+    const S = ctx.stage, field = S.querySelector('.nj-field'), qel = S.querySelector('.nj-q'); let items = [], q = null, last = NOW(), down = false;
+    const FR = ['🍉', '🍊', '🍋', '🍎', '🍇', '🍍', '🥝', '🍑'];
+    const next = () => { if (lives <= 0 || wave >= WAVES) return ctx.finish(score, lives >= MAXL ? 3 : lives >= 2 ? 2 : lives >= 1 ? 1 : 0, `${wave} waves sliced.`); wave++; q = ctx.Q(12); const os = shuffle([q.a, ...q.o.slice(0, EZ ? 2 : 3)]);
+      qel.innerHTML = `<span class="tag">Wave ${wave}/${WAVES}</span>` + qHTML(q); field.innerHTML = '';
+      items = os.map((v, i) => { const b = document.createElement('div'); b.className = 'nj-fruit'; b.innerHTML = `<i>${pick(FR)}</i><span>${esc(v)}</span>`; field.appendChild(b);
+        const it = { v, b, x: 12 + (i + .5) * 76 / os.length + (Math.random() * 6 - 3), y: 108 + i * 6, vx: (Math.random() - .5) * 10, vy: -(EZ ? 62 : 74) - Math.random() * 8, cut: false, t: NOW() + i * (EZ ? 420 : 300) };
+        const hit = () => slice(it); b.addEventListener('pointerdown', e => { e.preventDefault(); hit(); }); b.addEventListener('pointerenter', () => { if (down) hit(); }); return it; }); };
+    const slice = it => { if (it.cut || !ctx.live() || PZ.since != null) return; it.cut = true; it.b.classList.add('cut');
+      if (it.v === q.a) { combo++; const add = 10 + Math.min(12, combo * 3); score += add; ctx.setScore(score); ding(); float(S, (combo >= 3 ? combo + ' combo! ' : '') + '+' + add); items.forEach(o => { if (o !== it) { o.cut = true; o.b.classList.add('fade'); } }); ctx.later(800, next); }
+      else { combo = 0; lives--; ctx.hearts(lives, MAXL); buzz(); it.b.classList.add('bad'); float(S, 'Oops! Wrong fruit', '#e63946'); if (lives <= 0) ctx.later(800, next); } };
+    ctx.on(field, 'pointerdown', () => { down = true; }); ctx.on(document, 'pointerup', () => { down = false; });
+    ctx.raf(now => { const dt = Math.min(.05, (now - last) / 1000); last = now; let pending = false;
+      items.forEach(it => { if (now < it.t) { it.b.style.opacity = 0; pending = true; return; } it.b.style.opacity = it.cut && !it.b.classList.contains('cut') ? .3 : 1; if (!it.cut || it.b.classList.contains('cut')) { it.vy += (EZ ? 38 : 48) * dt; it.x += it.vx * dt; it.y += it.vy * dt; }
+        it.b.style.left = it.x + '%'; it.b.style.top = it.y + '%'; if (!it.cut && it.y > 110 && it.vy > 0) { it.cut = true; if (it.v === q.a) { lives--; combo = 0; ctx.hearts(lives, MAXL); buzz(); float(S, 'Missed! It was ' + q.a, '#e63946'); items.forEach(o => o.cut = true); ctx.later(1200, next); } }
+        if (!(it.cut && it.y > 110)) pending = true; }); });
+    ctx.later(300, next); },
+
+  /* Tower Obby: jump up a tower on the platform with the right answer. Checkpoints every 4 floors. */
+  obby(ctx) { const EZ = ctx.lvl <= 3, TOP = 16, TURN = ctx.lvl <= 1 ? 16 : EZ ? 13 : 9; let score = 0, lives = EZ ? 5 : 3, floor = 0, cp = 0; const MAXL = lives; ctx.hearts(lives, MAXL);
+    ctx.stage.innerHTML = `<div class="gm-q ob-q"></div><div class="ob-tower"><div class="ob-lava"></div><div class="ob-floor ob-next"></div><div class="ob-floor ob-here"><div class="ob-hero" aria-hidden="true">🧑‍🎤</div></div><div class="ob-info"></div></div><p class="note" style="text-align:center">Tap the platform with the right answer to jump up (or press 1, 2, 3). Wrong platform? It crumbles and you fall back to the last 🚩 checkpoint. Climb before the lava gets you!</p>`;
+    const S = ctx.stage, next = S.querySelector('.ob-next'), hero = S.querySelector('.ob-hero'), info = S.querySelector('.ob-info'), lava = S.querySelector('.ob-lava'), qel = S.querySelector('.ob-q'); let q = null, os = [], t0 = 0, busy = true;
+    const showInfo = () => info.innerHTML = `<b>Floor ${floor}/${TOP}</b><span>🚩 Checkpoint: ${cp}</span>`;
+    const ask = () => { if (lives <= 0) return ctx.finish(score, 0, `You reached floor ${floor}.`); if (floor >= TOP) { score += lives * 20; ctx.setScore(score); return ctx.finish(score, lives >= MAXL - 1 ? 3 : lives >= 2 ? 2 : 1, '🏆 You reached the top of the tower!'); }
+      q = ctx.Q(14); os = shuffle([q.a, ...q.o.slice(0, 2)]); qel.innerHTML = `<span class="tag">Floor ${floor + 1}</span>` + qHTML(q);
+      next.innerHTML = os.map((v, i) => `<button type="button" class="ob-plat ${(floor + 1) % 4 === 0 ? 'cp' : ''}" data-i="${i}"><span>${esc(v)}</span>${(floor + 1) % 4 === 0 ? '<em>🚩</em>' : ''}</button>`).join('');
+      next.querySelectorAll('[data-i]').forEach(b => b.onclick = () => jump(+b.dataset.i)); showInfo(); t0 = NOW(); busy = false; };
+    const fall = why => { lives--; ctx.hearts(lives, MAXL); buzz(); hero.classList.add('fall'); float(S, why, '#e63946'); floor = cp; ctx.later(1100, () => { hero.classList.remove('fall'); ask(); }); };
+    const jump = i => { if (busy || PZ.since != null) return; busy = true; const b = next.children[i];
+      if (os[i] === q.a) { b.classList.add('ok'); hero.style.left = (16.6 + i * 33.3) + '%'; hero.classList.add('jump'); H.tone(520, 0, .07, .1, 'square'); H.tone(780, .07, .1, .1, 'square'); floor++; if (floor % 4 === 0) { cp = floor; float(S, '🚩 Checkpoint!'); }
+        const add = 10 + Math.max(0, Math.round((TURN * 1000 - (NOW() - t0)) / 700)); score += add; ctx.setScore(score); ctx.later(650, () => { hero.classList.remove('jump'); ask(); }); }
+      else { b.classList.add('no'); const r = os.indexOf(q.a); next.children[r] && next.children[r].classList.add('ok'); fall('It crumbled! It was ' + q.a); } };
+    ctx.on(document, 'keydown', e => { const k = +e.key; if (k >= 1 && k <= 3) { e.preventDefault(); jump(k - 1); } });
+    ctx.raf(() => { if (busy) { lava.style.height = '6%'; return; } const p = (NOW() - t0) / (TURN * 1000); lava.style.height = (6 + Math.min(1, p) * 40) + '%'; if (p >= 1) { busy = true; fall('The lava got you!'); } });
+    ctx.later(300, ask); },
+
+  /* Band Tycoon: answer to earn cash, buy band upgrades that earn by themselves, build a stadium. */
+  tycoon(ctx) { const EZ = ctx.lvl <= 3, TIME = EZ ? 150 : 120; let cash = 0, earned = 0, perQ = 10, perS = 0, q = null, streak = 0, won = false;
+    const SHOP = [['mic', '🎤', 'Microphone', 30, 's', 1], ['drum', '🥁', 'Drummer', 80, 's', 3], ['amp', '🔊', 'Bigger amp', 120, 'x', 2], ['lights', '💡', 'Stage lights', 250, 's', 8], ['bus', '🚌', 'Tour bus', 500, 's', 20], ['stadium', '🏟️', 'Stadium show', EZ ? 900 : 1200, 'w', 0]];
+    const own = new Set();
+    ctx.stage.innerHTML = `<div class="ty-top"><div><small>Cash</small><b data-c>$0</b></div><div><small>Every second</small><b data-s>$0</b></div><div><small>Per right answer</small><b data-p>$10</b></div></div><div class="ty-stage" data-st><span class="ty-me">🧑‍🎤</span></div>
+      <div class="ty-wrap"><div class="ty-q"><div class="gm-q" data-q></div><div data-o></div></div><div class="ty-shop" data-shop></div></div><p class="note" style="text-align:center">Answer questions to earn cash 💵. Buy upgrades: they earn money for you every second. Buy the 🏟️ Stadium show before time runs out to win!</p>`;
+    const S = ctx.stage, $ = s => S.querySelector(s);
+    const draw = () => { $('[data-c]').textContent = '$' + Math.floor(cash); $('[data-s]').textContent = '$' + perS; $('[data-p]').textContent = '$' + perQ;
+      $('[data-shop]').innerHTML = SHOP.map(([id, ic, nm, cost, k, v]) => `<button type="button" class="ty-item ${own.has(id) ? 'own' : cash >= cost ? 'can' : ''}" data-b="${id}" ${own.has(id) || cash < cost ? 'disabled' : ''}><span>${ic}</span><b>${nm}</b><small>${own.has(id) ? 'Owned ✔' : '$' + cost + (k === 's' ? ' · +$' + v + '/s' : k === 'x' ? ' · ×2 per answer' : ' · WIN!')}</small></button>`).join('');
+      $('[data-shop]').querySelectorAll('[data-b]').forEach(b => b.onclick = () => buy(b.dataset.b)); };
+    const buy = id => { const it = SHOP.find(x => x[0] === id); if (!it || own.has(id) || cash < it[3]) return; cash -= it[3]; own.add(id); H.tone(990, 0, .08, .12, 'triangle'); H.tone(1320, .08, .1, .12, 'triangle');
+      if (it[4] === 's') perS += it[5]; if (it[4] === 'x') perQ *= 2; $('[data-st]').insertAdjacentHTML('beforeend', `<span class="ty-add">${it[1]}</span>`); float(S, it[2] + '!');
+      if (it[4] === 'w') { won = true; confetti(S); const left = Math.max(0, TIME - (NOW() - t0) / 1000); ctx.later(900, () => ctx.finish(Math.round(earned + left * 5), left > TIME * .35 ? 3 : left > TIME * .1 ? 2 : 1, `🏟️ Sold-out stadium show with ${Math.round(left)} seconds to spare!`)); } draw(); };
+    const ask = () => { q = ctx.Q(16); $('[data-q]').innerHTML = qHTML(q); $('[data-o]').innerHTML = optsHTML(q);
+      $('[data-o]').querySelectorAll('button').forEach(b => b.onclick = () => { if (PZ.since != null || won) return; const ok = b.dataset.v === q.a; flash(b, ok);
+        if (ok) { streak++; const add = perQ + Math.min(10, streak * 2); cash += add; earned += add; ctx.setScore(Math.round(earned)); ding(); float(S, '+$' + add); } else { streak = 0; buzz(); float(S, 'It was ' + q.a, '#e63946'); }
+        draw(); ctx.later(ok ? 350 : 1000, ask); }); };
+    const t0 = NOW(); ctx.every(1000, () => { if (won) return; cash += perS; earned += perS; ctx.setScore(Math.round(earned)); draw(); const left = TIME - (NOW() - t0) / 1000; ctx.setExtra('⏳ <b>' + Math.max(0, Math.ceil(left)) + '</b>'); if (left <= 0) { won = true; ctx.finish(Math.round(earned), own.size >= 4 ? 1 : 0, `You owned ${own.size} of ${SHOP.length} upgrades. Buy the stadium faster next time!`); } });
+    draw(); ask(); },
+
+  /* Guitar Tiles: tap the tiles before they reach the bottom. Each tile plays a note. */
+  tiles(ctx) { const EZ = ctx.lvl <= 3; let score = 0, lives = 3, speed = EZ ? 26 : 34, last = NOW(), spawnAt = NOW() + 600, mi = 0; ctx.hearts(lives, 3);
+    const MEL = [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62, 60, 55, 57, 59, 60, 62, 64, 67, 72];
+    ctx.stage.innerHTML = `<div class="tl-board">${[0, 1, 2, 3].map(i => `<div class="tl-lane" data-l="${i}"><span class="tl-key">${'DFJK'[i]}</span></div>`).join('')}<div class="tl-line"></div></div><p class="note" style="text-align:center">Tap each dark tile before it falls off the bottom. Don't tap an empty lane! Keys: D F J K. It gets faster...</p>`;
+    const S = ctx.stage, lanes = [...S.querySelectorAll('.tl-lane')]; let tiles = [];
+    const lose = (msg) => { lives--; ctx.hearts(lives, 3); buzz(); float(S, msg, '#e63946'); if (lives <= 0) ctx.later(400, () => ctx.finish(score, score >= 60 ? 3 : score >= 35 ? 2 : score >= 15 ? 1 : 0, `${score} tiles played.`)); };
+    const hit = l => { if (!ctx.live() || PZ.since != null || lives <= 0) return; const t = tiles.filter(x => x.l === l && !x.hit && x.y > -18).sort((a, b) => b.y - a.y)[0];
+      if (!t) { lanes[l].classList.add('miss'); ctx.later(200, () => lanes[l].classList.remove('miss')); return lose('Empty lane!'); }
+      t.hit = true; t.el.classList.add('hit'); H.pluck(t.n, 0, .5, 1); score++; ctx.setScore(score); if (score % 10 === 0) { speed += 4; float(S, 'Faster! 🔥'); } };
+    lanes.forEach((ln, i) => ctx.on(ln, 'pointerdown', e => { e.preventDefault(); hit(i); }));
+    ctx.on(document, 'keydown', e => { const i = 'dfjk'.indexOf((e.key || '').toLowerCase()); if (i >= 0) { e.preventDefault(); hit(i); } });
+    ctx.raf(now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (lives <= 0) return false;
+      if (now >= spawnAt) { const l = Math.floor(Math.random() * 4); const el = document.createElement('div'); el.className = 'tl-tile'; lanes[l].appendChild(el); tiles.push({ l, y: -25, el, hit: false, n: MEL[mi++ % MEL.length] }); spawnAt = now + Math.max(260, 26000 / speed / 1.6); }
+      tiles.forEach(t => { t.y += speed * dt * (t.hit ? 1.4 : 1); t.el.style.top = t.y + '%'; if (!t.hit && t.y > 100) { t.hit = true; t.el.classList.add('gone'); lose('Missed a tile!'); } });
+      tiles = tiles.filter(t => { if (t.y > 125) { t.el.remove(); return false; } return true; }); }); },
+
+  /* Note 2048: slide and merge note values. Two the same make the next longer note. */
+  merge(ctx) { const EZ = ctx.lvl <= 3; const V = ['s', 'e', 'q', 'h', 'w', 'ww']; const B = [.25, .5, 1, 2, 4, 8]; const GOAL = EZ ? 4 : 5; let g = Array(16).fill(-1), score = 0, bestV = 0, over = false;
+    ctx.stage.innerHTML = `<div class="mg-goal">Goal: make a <b>${GOAL === 4 ? nm('whole note', 'semibreve') + ' (4 beats)' : 'two bars of 4 beats (8 beats)'}</b></div><div class="mg-grid" tabindex="0" aria-label="Note grid. Use arrow keys or swipe."></div><div class="mg-pad"><button data-d="u">▲</button><div><button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button></div></div><p class="note" style="text-align:center">Swipe, use the arrow keys or the buttons to slide all the notes. Two of the same note join into a longer one: two ${nm('eighth notes', 'quavers')} make a ${nm('quarter note', 'crotchet')}!</p>`;
+    const S = ctx.stage, grid = S.querySelector('.mg-grid');
+    const pic = v => v === 5 ? `<div class="mg-ww">${icon('w')}${icon('w')}</div>` : icon(V[v]);
+    const draw = (nw = -1) => { grid.innerHTML = g.map((v, i) => `<div class="mg-cell ${v >= 0 ? 'v' + v : ''} ${i === nw ? 'new' : ''}">${v >= 0 ? pic(v) + `<small>${B[v]} beat${B[v] === 1 ? '' : 's'}</small>` : ''}</div>`).join(''); };
+    const add = () => { const e = g.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0); if (!e.length) return -1; const i = pick(e); g[i] = Math.random() < (EZ ? .85 : .75) ? 0 : 1; return i; };
+    const line = idx => { const vals = idx.map(i => g[i]).filter(v => v >= 0); const out = []; let gain = 0; for (let i = 0; i < vals.length; i++) { if (vals[i] === vals[i + 1] && vals[i] < 5) { out.push(vals[i] + 1); gain += B[vals[i] + 1] * 8; bestV = Math.max(bestV, vals[i] + 1); i++; } else out.push(vals[i]); } while (out.length < 4) out.push(-1); return [out, gain]; };
+    const move = d => { if (over || PZ.since != null || !ctx.live()) return; let moved = false, gain = 0;
+      for (let k = 0; k < 4; k++) { const idx = [0, 1, 2, 3].map(j => d === 'l' ? k * 4 + j : d === 'r' ? k * 4 + 3 - j : d === 'u' ? j * 4 + k : (3 - j) * 4 + k); const [out, gn] = line(idx); gain += gn; idx.forEach((i, j) => { if (g[i] !== out[j]) moved = true; g[i] = out[j]; }); }
+      if (!moved) return; if (gain) { score += gain; ctx.setScore(Math.round(score)); ding(); } else H.tone(420, 0, .04, .05, 'triangle'); const nw = add(); draw(nw); ctx.setExtra('Longest: <b>' + (bestV >= 0 ? B[bestV] : 0) + '</b> beats');
+      if (bestV >= GOAL) { over = true; confetti(S); return ctx.later(700, () => ctx.finish(Math.round(score) + 100, 3, 'You made it! Notes add up like this: ¼ + ¼ = ½, ½ + ½ = 1, 1 + 1 = 2, 2 + 2 = 4 beats.')); }
+      const canMove = g.some(v => v < 0) || g.some((v, i) => (i % 4 < 3 && g[i + 1] === v) || (i < 12 && g[i + 4] === v));
+      if (!canMove) { over = true; ctx.later(500, () => ctx.finish(Math.round(score), bestV >= GOAL - 1 ? 2 : bestV >= GOAL - 2 ? 1 : 0, 'No more moves! Longest note: ' + B[bestV] + ' beats.')); } };
+    S.querySelectorAll('[data-d]').forEach(b => ctx.on(b, 'click', () => move(b.dataset.d)));
+    ctx.on(document, 'keydown', e => { const d = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' }[e.key]; if (d) { e.preventDefault(); move(d); } });
+    let sx = 0, sy = 0; ctx.on(grid, 'pointerdown', e => { sx = e.clientX; sy = e.clientY; }); ctx.on(grid, 'pointerup', e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')); });
+    grid.style.touchAction = 'none'; add(); add(); draw(); },
+
+  /* Scale Snake: steer the snake to eat the right answer. */
+  snake(ctx) { const EZ = ctx.lvl <= 3, N = 11, GOAL = 12; let score = 0, lives = EZ ? 4 : 3, eaten = 0; const MAXL = lives; ctx.hearts(lives, MAXL);
+    ctx.stage.innerHTML = `<div class="gm-q sn-q"></div><div class="sn-board" style="--n:${N}" tabindex="0"></div><div class="mg-pad"><button data-d="u">▲</button><div><button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button></div></div><p class="note" style="text-align:center">Steer with the arrow keys, a swipe, or the buttons. Eat the food with the right answer to grow. Wrong food or biting yourself costs a heart. The edges wrap around!</p>`;
+    const S = ctx.stage, board = S.querySelector('.sn-board'), qel = S.querySelector('.sn-q'); let snake = [[5, 5], [4, 5], [3, 5]], dir = [1, 0], nd = [1, 0], food = [], q = null, stepMs = EZ ? 330 : 240, acc = 0, last = NOW(), stunned = 0;
+    const free = () => { let p; do { p = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; } while (snake.some(s => s[0] === p[0] && s[1] === p[1]) || food.some(f => f.p[0] === p[0] && f.p[1] === p[1]) || Math.abs(p[0] - snake[0][0]) + Math.abs(p[1] - snake[0][1]) < 3); return p; };
+    const ask = () => { if (lives <= 0 || eaten >= GOAL) return ctx.finish(score, lives >= MAXL ? 3 : lives >= 2 ? 2 : lives >= 1 ? 1 : 0, `Your snake ate ${eaten} right answers.`); q = ctx.Q(8); food = []; shuffle([q.a, ...q.o.slice(0, 2)]).forEach(v => food.push({ v, p: free() })); qel.innerHTML = `<span class="tag">${eaten + 1}/${GOAL}</span>` + qHTML(q); };
+    const draw = () => { const cells = Array(N * N).fill(''); snake.forEach((s, i) => { cells[s[1] * N + s[0]] = `<div class="sn-c sn-b ${i === 0 ? 'sn-h' : ''}">${i === 0 ? '🐍' : ''}</div>`; }); food.forEach(f => { cells[f.p[1] * N + f.p[0]] = `<div class="sn-c sn-f"><span>${esc(f.v)}</span></div>`; }); board.innerHTML = cells.map(c => c || '<div class="sn-c"></div>').join(''); };
+    const turn = d => { const D = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[d]; if (D && !(D[0] === -dir[0] && D[1] === -dir[1])) nd = D; };
+    const hurt = msg => { lives--; ctx.hearts(lives, MAXL); buzz(); float(S, msg, '#e63946'); stunned = NOW() + 700; if (snake.length > 3) snake = snake.slice(0, snake.length - 1); };
+    const step = () => { dir = nd; const h = [(snake[0][0] + dir[0] + N) % N, (snake[0][1] + dir[1] + N) % N];
+      if (snake.slice(0, -1).some(s => s[0] === h[0] && s[1] === h[1])) { hurt('Ouch, you bit your tail!'); dir = [-dir[0], -dir[1]]; nd = dir; snake.reverse(); return; }
+      snake.unshift(h); const f = food.find(x => x.p[0] === h[0] && x.p[1] === h[1]);
+      if (f) { if (f.v === q.a) { eaten++; score += 10 + snake.length; ctx.setScore(score); ding(); float(S, 'Yum! +' + (10 + snake.length)); stepMs = Math.max(EZ ? 220 : 150, stepMs - 8); ask(); } else { snake.pop(); hurt('Yuck! It was ' + q.a); food = food.filter(x => x !== f); } }
+      else snake.pop(); };
+    S.querySelectorAll('[data-d]').forEach(b => ctx.on(b, 'click', () => turn(b.dataset.d)));
+    ctx.on(document, 'keydown', e => { const d = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', a: 'l', d: 'r', w: 'u', s: 'd' }[e.key]; if (d) { e.preventDefault(); turn(d); } });
+    let sx = 0, sy = 0; board.style.touchAction = 'none'; ctx.on(board, 'pointerdown', e => { sx = e.clientX; sy = e.clientY; }); ctx.on(board, 'pointerup', e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return; turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')); });
+    ask(); draw(); ctx.raf(now => { const dt = now - last; last = now; if (now < stunned) return; acc += dt; if (acc >= stepMs) { acc = 0; step(); draw(); } }); },
+});
+/* ---------- How to play: goal, steps and controls for every game ---------- */
+const HOW = {
+  notepop: ['Name as many notes as you can.', ['A note appears on the staff.', 'Tap the letter name of that note.', 'Answer fast to build a combo for extra points.'], 'Tap or click the letter buttons.'],
+  noterain: ['Stop the notes before they land.', ['Notes fall down from the top.', 'Tap the letter of the lowest note before it hits the ground.', 'If a note lands, you lose a heart.'], 'Tap the letter buttons.'],
+  wordwiz: ['Read the notes to find the secret word.', ['Each note on the staff is a letter.', 'Read them from left to right.', 'Pick the word they spell.'], 'Tap the word.'],
+  blaster: ['Blast the rock with the right answer.', ['Read the question at the top.', 'Rocks fall towards your ship. Each has an answer.', 'Tap the right rock (or its 🔫 button) before it hits you.'], 'Tap a rock, or press 1, 2, 3.'],
+  boss: ['Beat 3 bosses with right answers.', ['Each right answer hits the boss.', 'Answer before the turn bar runs out, or the boss attacks.', 'Fill the ⚡ bar for a super strum that does big damage.'], 'Tap an answer.'],
+  runner: ['Run through the right doors and grab coins.', ['A question appears. Doors with answers come towards you.', 'Move into the lane with the right door.', 'Wrong door = lose a heart.'], 'Tap a door, swipe, or use ◀ ▶ / arrow keys.'],
+  balloons: ['Pop the right balloon.', ['Balloons float up, each with an answer.', 'Tap the balloon with the right answer before it floats away.'], 'Tap a balloon.'],
+  fretrace: ['Find notes on the fretboard fast.', ['The game names a note.', 'Tap that note on the fretboard before the timer ends.'], 'Tap the fretboard.'],
+  simon: ['Copy the pattern.', ['Watch and listen to the strings light up.', 'Tap them in the same order.', 'Each round adds one more note.'], 'Tap the strings.'],
+  scaleclimb: ['Climb the scale.', ['Tap the notes of the scale in order, going up the neck.', 'A wrong note stops the climb.'], 'Tap the fretboard.'],
+  chordmatch: ['Match every pair.', ['Flip two cards.', 'Match each chord name with its chord box.', 'Remember where the cards are!'], 'Tap cards.'],
+  chordbuild: ['Build the chord.', ['Read the chord name.', 'Tap the notes that are in it.', 'Press Check.'], 'Tap notes, then Check.'],
+  chorddetective: ['Name the chord you hear.', ['Press play and listen.', 'Pick the chord box that made that sound.'], 'Tap ▶ then an answer.'],
+  rhythmtap: ['Tap the rhythm back.', ['Listen to the rhythm.', 'Tap it back on the big button in time.'], 'Tap the big button or press Space.'],
+  strumhero: ['Strum on time.', ['Arrows slide towards the line.', 'Tap Down or Up exactly when an arrow reaches the line.', 'Perfect timing scores the most.'], 'Tap ↓ / ↑, or press J and K.'],
+  beatbuild: ['Fill the bar exactly.', ['Add notes and rests to the bar.', 'They must add up to the right number of beats.', 'Press Check.'], 'Tap notes to add them.'],
+  rhythmmatch: ['Find the rhythm you hear.', ['Listen to the rhythm.', 'Pick the bar that matches it.'], 'Tap ▶ then a bar.'],
+  countbeats: ['Count the beats fast.', ['Look at the bar.', 'Add up the beats and pick the total.'], 'Tap the number.'],
+  earduel: ['Win with your ears.', ['Listen to the sound.', 'Choose the right answer.', 'You have 3 lives.'], 'Tap ▶ then an answer.'],
+  tuneup: ['Tune the string.', ['Play the reference note.', 'Slide the peg until your string sounds the same.', 'Smooth sound = in tune. Wobbly "wah-wah" = not yet.'], 'Drag the slider.'],
+  tempo: ['Guess the speed.', ['Listen to the click.', 'Is it slow, medium or fast?'], 'Tap an answer.'],
+  sounddet: ['Find what changed the sound.', ['Listen to the before and after.', 'Pick the effect or change you heard.'], 'Tap ▶ then an answer.'],
+  spotdiff: ['Find the wrong note.', ['Listen to the music.', 'One note is wrong. Which one?'], 'Tap ▶ then an answer.'],
+  quickfire: ['Answer as many as you can in 60 seconds.', ['Read the question.', 'Tap the answer. Right answers add points.', 'Keep going until time is up.'], 'Tap an answer.'],
+  matchup: ['Match every pair.', ['Tap a word on the left.', 'Then tap its partner on the right.'], 'Tap left, then right.'],
+  truefalse: ['Build a long streak.', ['Read the sentence.', 'Is it true or false? Answer fast.'], 'Tap True or False.'],
+  sortit: ['Sort every card.', ['Read the card.', 'Put it in the right box.'], 'Tap a box for each card.'],
+  whack: ['Whack only the matching ones.', ['Read the target at the top.', 'Things pop up. Whack the ones that match.', 'Leave the others alone!'], 'Tap to whack.'],
+  quest: ['Reach the finish of the board.', ['Answer a question to roll the dice.', 'Stars jump you ahead. Snakes slide you back.'], 'Tap an answer, then roll.'],
+  ladder: ['Climb from busker to rock legend.', ['Answer 10 questions to climb 10 steps.', 'Stuck? Use a lifeline (50:50, hint or skip). Each works once.'], 'Tap an answer or a lifeline.'],
+  snap: ['Guess the hidden word.', ['Guess one letter at a time.', 'Each wrong guess snaps a string. 6 snaps and it is over!'], 'Tap letters.'],
+  flappy: ['Fly through 12 gates.', ['Read the question at the top.', 'Tap to flap your guitar up. Stop tapping to drop.', 'Fly through the gate with the right answer.'], 'Tap the sky, click, or press Space.'],
+  ninja: ['Slice the right fruit.', ['Fruit fly up, each with an answer.', 'Slice (tap or swipe) only the fruit with the right answer.', 'Slicing a wrong fruit, or letting the right one fall, costs a heart.'], 'Tap or swipe over the fruit.'],
+  obby: ['Climb to the top of the tower (16 floors).', ['Read the question.', 'Tap the platform with the right answer to jump up.', 'Wrong platform crumbles: you fall to the last 🚩 checkpoint (every 4 floors).', 'Be quick: the lava rises!'], 'Tap a platform, or press 1, 2, 3.'],
+  tycoon: ['Build a stadium show before time runs out.', ['Answer questions to earn 💵 cash.', 'Spend cash in the shop. Drummers, lights and the tour bus earn money every second.', 'The 🔊 Bigger amp doubles the cash for each answer.', 'Save up and buy the 🏟️ Stadium show to win!'], 'Tap answers and shop items.'],
+  tiles: ['Play as many tiles as you can.', ['Dark tiles fall down 4 lanes.', 'Tap each tile before it falls off the bottom. Each one plays a note of a tune.', 'Tapping an empty lane or missing a tile costs a heart. It gets faster!'], 'Tap the lanes, or press D F J K.'],
+  merge: ['Join notes to make a long note.', ['Slide all the notes up, down, left or right.', 'Two of the same note join into the next longer one: ¼ + ¼ = ½ beat, ½ + ½ = 1 beat, and so on.', 'Make the goal note before the grid fills up.'], 'Swipe, arrow keys, or the ▲ ▼ ◀ ▶ buttons.'],
+  snake: ['Eat 12 right answers.', ['Read the question.', 'Steer the snake to the food with the right answer.', 'Wrong food or biting your own tail costs a heart. The edges wrap around.'], 'Arrow keys, swipe, or the ▲ ▼ ◀ ▶ buttons.'],
+};
+const howHTML = m => { const h = HOW[m.id]; if (!h) return `<p class="note">${esc(m.how)}</p>`; return `<div class="gm-how"><b>🎯 Goal:</b> ${esc(h[0])}<ol>${h[1].map(s => `<li>${esc(s)}</li>`).join('')}</ol><p><b>🎮 Controls:</b> ${esc(h[2])}</p><p class="muted">⏸ Press Pause (or P) any time.</p></div>`; };
+
+function bonusType(gid, n, main) { const g = GN.indexOf(gid); if (g <= 3) { const A = ['blaster', 'flappy', 'boss', 'obby', 'runner', 'ninja', 'balloons', 'snake', 'whack', 'tycoon']; return A[(n - 1 + g) % A.length]; } let i = (g * 5 + n * 3) % FUN.length; let t = FUN[i]; while (t === main || (g >= 4 && (t === 'wordwiz' || t === 'countbeats'))) { i = (i + 1) % FUN.length; t = FUN[i]; } return t; }
 function pkg(gid, n, lesson, extra) { const g = GN.indexOf(gid); const ov = (window.GTH_CONTENT && GTH_CONTENT.pkgGame && GTH_CONTENT.pkgGame[gid + '-' + n]) || null; const [t, o] = ov && META[ov.type] ? [ov.type, ov.opts || {}] : plan(gid, n); const qs = (lesson && lesson.q || []).concat(extra || []);
   const b = bonusType(gid, n, t); return card(t, { ...o, level: g, qs, only: qs.length >= 3 ? 1 : 0 }, gid + '-' + n + '-a', 'Lesson game') + card(b, { level: g, qs, only: 1 }, gid + '-' + n + '-b', 'Bonus game'); }
 
@@ -606,7 +792,7 @@ const GART = new Proxy({}, { get: (_, k) => { const n = (LIST.find(x => x[0] ===
 function arcadeInit(h) { H = h; const grid = H.$('#arGrid'); const draw = () => { grid.innerHTML = LIST.filter(x => arc.skill === 'All' || x[3] === arc.skill).map(x => `<button class="gm-tile" data-t="${x[0]}"><span class="gm-art">${window.ART ? ART.scene(GART[x[0]] || 'games', x[0].length + x[1].length, x[1]) : ''}<span class="gm-ic">${x[2]}</span></span><b>${x[1]}</b><small class="tag">${x[3]}</small><span class="note">${x[4]}</span><span class="muted">Best: ${best(x[0] + '-' + arc.lvl)[0]}</span></button>`).join(''); };
   H.$('#arLv').onclick = e => { const b = e.target.closest('button'); if (!b) return; arc.lvl = +b.dataset.v; H.$$('#arLv button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
   H.$('#arSk').onclick = e => { const b = e.target.closest('button'); if (!b) return; arc.skill = b.dataset.v; H.$$('#arSk button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
-  grid.onclick = e => { const b = e.target.closest('.gm-tile'); if (!b) return; const box = H.$('#arPlay'); play(box, b.dataset.t, { level: arc.lvl, label: GNAME[arc.lvl] }, () => draw()); box.insertAdjacentHTML('beforeend', '<div class="row" style="justify-content:center"><button class="btn g" id="arClose">✕ Close game</button></div>'); H.$('#arClose').onclick = () => { const gm = box.querySelector('.game'); gm && gm._stop && gm._stop(); box.innerHTML = ''; }; box.scrollIntoView({ behavior: 'smooth', block: 'start' }); const go = box.querySelector('.gm-go'); go && go.click(); };
+  grid.onclick = e => { const b = e.target.closest('.gm-tile'); if (!b) return; const box = H.$('#arPlay'); play(box, b.dataset.t, { level: arc.lvl, label: GNAME[arc.lvl] }, () => draw()); box.insertAdjacentHTML('beforeend', '<div class="row" style="justify-content:center"><button class="btn g" id="arClose">✕ Close game</button></div>'); H.$('#arClose').onclick = () => { const gm = box.querySelector('.game'); gm && gm._stop && gm._stop(); box.innerHTML = ''; }; box.scrollIntoView({ behavior: 'smooth', block: 'start' }); const go = box.querySelector('.gm-go'); go && go.focus({ preventScroll: true }); };
   draw(); }
 
 /* ---------- simple quiz player (for assigned quizzes) ---------- */
