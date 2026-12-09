@@ -915,3 +915,90 @@ set allowed_mime_types = (
     'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']))
 )
 where id = 'homework';
+
+-- ===== v11 =====
+-- v11: tuition (class calendar, attendance, fees, payments) and monthly / yearly leaderboard winners.
+-- Additive only. Rollback: drop table public.tuition_payments, public.tuition_classes, public.tuition_students;
+--   drop function public.xp_between(uuid, timestamptz, timestamptz); drop function public.leaderboard_between(date, date, int);
+create table if not exists public.tuition_students (
+  id            bigint generated always as identity primary key,
+  name          text not null check (char_length(name) between 1 and 80),
+  profile_id    uuid references public.profiles (id) on delete set null,
+  contact       text not null default '' check (char_length(contact) <= 120),
+  fee_type      text not null default 'per_lesson' check (fee_type in ('per_lesson', 'monthly')),
+  fee           numeric(10,2) not null default 0 check (fee >= 0 and fee <= 100000),
+  lesson_minutes int not null default 60 check (lesson_minutes between 10 and 240),
+  colour        text not null default '#c9a227' check (colour ~ '^#[0-9a-fA-F]{6}$'),
+  active        boolean not null default true,
+  start_date    date not null default current_date,
+  notes         text not null default '' check (char_length(notes) <= 500),
+  created_at    timestamptz not null default now()
+);
+create table if not exists public.tuition_classes (
+  id           bigint generated always as identity primary key,
+  student_id   bigint not null references public.tuition_students (id) on delete cascade,
+  starts_at    timestamptz not null,
+  minutes      int not null default 60 check (minutes between 10 and 240),
+  status       text not null default 'scheduled' check (status in ('scheduled', 'present', 'late', 'absent', 'cancelled')),
+  charge       boolean not null default true,
+  fee_override numeric(10,2) check (fee_override is null or (fee_override >= 0 and fee_override <= 100000)),
+  series       text check (series is null or char_length(series) <= 40),
+  slot_id      bigint references public.lesson_slots (id) on delete set null,
+  note         text not null default '' check (char_length(note) <= 300),
+  created_at   timestamptz not null default now()
+);
+create index if not exists tuition_classes_time_idx on public.tuition_classes (starts_at);
+create index if not exists tuition_classes_student_idx on public.tuition_classes (student_id, starts_at);
+create table if not exists public.tuition_payments (
+  id          bigint generated always as identity primary key,
+  student_id  bigint not null references public.tuition_students (id) on delete cascade,
+  paid_on     date not null default current_date,
+  amount      numeric(10,2) not null check (amount > 0 and amount <= 1000000),
+  for_month   text not null check (for_month ~ '^\d{4}-(0[1-9]|1[0-2])$'),
+  method      text not null default '' check (char_length(method) <= 40),
+  note        text not null default '' check (char_length(note) <= 200),
+  created_at  timestamptz not null default now()
+);
+create index if not exists tuition_payments_month_idx on public.tuition_payments (for_month);
+alter table public.tuition_students enable row level security;
+alter table public.tuition_classes enable row level security;
+alter table public.tuition_payments enable row level security;
+drop policy if exists "tuition_students: admin only" on public.tuition_students;
+create policy "tuition_students: admin only" on public.tuition_students for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "tuition_classes: admin only" on public.tuition_classes;
+create policy "tuition_classes: admin only" on public.tuition_classes for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "tuition_payments: admin only" on public.tuition_payments;
+create policy "tuition_payments: admin only" on public.tuition_payments for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+revoke all on public.tuition_students, public.tuition_classes, public.tuition_payments from anon;
+grant select, insert, update, delete on public.tuition_students, public.tuition_classes, public.tuition_payments to authenticated;
+
+-- XP earned between two times (same rules as xp_parts), for monthly and yearly winners.
+create or replace function public.xp_between(uid uuid, t0 timestamptz, t1 timestamptz)
+returns bigint language sql stable security definer set search_path = public as $$
+  select (
+    coalesce((select sum(points) * 10 from public.points where student_id = uid and created_at >= t0 and created_at < t1), 0) +
+    coalesce((select sum(round(score / max_score * 10)) * 10 from public.class_scores where student_id = uid and created_at >= t0 and created_at < t1), 0) +
+    coalesce((select sum(d) from (select least(150, sum(5 + round(10.0 * score / max_score))) d from public.results
+       where user_id = uid and created_at >= t0 and created_at < t1 group by (created_at at time zone 'Asia/Singapore')::date) x), 0) +
+    coalesce((select sum(least(60, minutes)) from public.practice_log where user_id = uid
+       and day >= (t0 at time zone 'Asia/Singapore')::date and day < (t1 at time zone 'Asia/Singapore')::date), 0))::bigint
+$$;
+revoke all on function public.xp_between(uuid, timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Top students between two dates (Singapore time). Used for "winners of the month" and "champion of the year".
+create or replace function public.leaderboard_between(d0 date, d1 date, n int default 3)
+returns table (rank bigint, display_name text, grade text, xp bigint, is_me boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not public.is_active() then raise exception 'Please log in'; end if;
+  if d1 <= d0 or d1 - d0 > 400 then raise exception 'Bad dates'; end if;
+  if not public.is_admin() and coalesce((public.setting('leaderboard_enabled'))::boolean, true) = false then return; end if;
+  return query
+    select * from (
+      select rank() over (order by public.xp_between(p.id, d0::timestamp at time zone 'Asia/Singapore', d1::timestamp at time zone 'Asia/Singapore') desc) r,
+        p.display_name, p.grade, public.xp_between(p.id, d0::timestamp at time zone 'Asia/Singapore', d1::timestamp at time zone 'Asia/Singapore') x, p.id = auth.uid()
+      from public.profiles p where p.role = 'student' and p.approved and not p.banned) t
+    where t.x > 0 and t.r <= greatest(1, least(n, 50)) order by t.r, t.display_name;
+end $$;
+revoke all on function public.leaderboard_between(date, date, int) from public, anon;
+grant execute on function public.leaderboard_between(date, date, int) to authenticated;

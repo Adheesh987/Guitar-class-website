@@ -9,6 +9,7 @@ let period = 'week', grade = '', cache = {}, legacy = false;
 main.innerHTML = `<div class="lb-head"><div><h1>Leaderboard</h1><p class="lead" id="lbLead">Loading...</p></div>
   <div class="lb-ctl"><div class="seg" role="tablist" aria-label="Time period">${[['week', 'This week'], ['month', 'This month'], ['all', 'All time']].map(([k, n]) => `<button type="button" role="tab" data-p="${k}" class="${k === period ? 'on' : ''}">${n}</button>`).join('')}</div>
   <select id="lbG" aria-label="Grade"><option value="">All grades</option><option value="mine">My grade only</option>${AGA.GRADES.map(g => `<option value="${g[0]}">${g[1]}</option>`).join('')}</select></div></div>
+ <div id="lbFame"></div>
  <div id="lbPod"></div><div id="lbList"><div class="skel" style="height:240px"></div></div>
  <details class="card w lb-how"><summary><b>How XP works</b> and why it is fair</summary><div class="lb-ways">
   <div><span>⭐</span><b>Class points</b><small>${T} gives these in class. 1 point = 10 XP.</small></div>
@@ -37,4 +38,18 @@ async function draw() { $$('.seg button').forEach(b => b.classList.toggle('on', 
 main.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { period = b.dataset.p; draw(); } };
 $('#lbG').onchange = e => { grade = e.target.value; draw(); };
 draw();
+/* 🏆 Hall of fame: last month's winners, this year's race and last year's champion (from XP earned in that time). */
+(async () => { const box = $('#lbFame'); const pad = n => String(n).padStart(2, '0'); const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const now = new Date(), y = now.getFullYear(), m0 = new Date(y, now.getMonth(), 1), lm = new Date(y, now.getMonth() - 1, 1), tmr = new Date(y, now.getMonth(), now.getDate() + 1);
+  const top = async (a, b, n = 3) => { try { const r = await sb.rpc('leaderboard_between', { d0: iso(a), d1: iso(b), n }); return r.error ? null : r.data || []; } catch (e) { return null; } };
+  const [last, year, prevYear] = await Promise.all([top(lm, m0), top(new Date(y, 0, 1), tmr, 5), now.getMonth() <= 1 ? top(new Date(y - 1, 0, 1), new Date(y, 0, 1)) : Promise.resolve(null)]);
+  if (last === null) return; // database update not installed yet, or leaderboard switched off
+  const medal = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+  const list = rows => rows && rows.length ? `<ol class="fame-list">${rows.map(r => `<li class="${r.is_me ? 'me' : ''}"><span>${medal[r.rank - 1] || r.rank}</span><b>${esc(r.display_name)}</b><small>${esc(AGA.gradeName(r.grade))}</small><em>${Number(r.xp).toLocaleString()} XP</em></li>`).join('')}</ol>` : '<p class="muted">No XP earned yet.</p>';
+  const daysLeft = new Date(y, now.getMonth() + 1, 0).getDate() - now.getDate();
+  box.innerHTML = `<section class="fame">${prevYear && prevYear.length ? `<div class="fame-card champ"><div class="fame-ic">👑</div><h3>${y - 1} Champion${prevYear[0] ? ': ' + esc(prevYear[0].display_name) : ''}</h3><p class="note">Most XP in the whole of ${y - 1}.</p>${list(prevYear)}</div>` : ''}
+    <div class="fame-card"><div class="fame-ic">🏆</div><h3>${MN[lm.getMonth()]} winners</h3><p class="note">The top 3 of last month. Well done!</p>${list(last)}</div>
+    <div class="fame-card"><div class="fame-ic">📅</div><h3>${y} race so far</h3><p class="note">The student with the most XP on 31 December is ${y} Champion.${daysLeft <= 3 ? ` Only ${daysLeft + 1} day${daysLeft ? 's' : ''} left this month!` : ''}</p>${list(year)}</div></section>`;
+  if (p.role === 'admin') { const months = []; for (let i = 0; i < now.getMonth(); i++) months.push(i); if (months.length) { const res = await Promise.all(months.map(i => top(new Date(y, i, 1), new Date(y, i + 1, 1)))); box.insertAdjacentHTML('beforeend', `<details class="card w"><summary><b>🎁 Prize list: monthly winners in ${y}</b> (only you see this)</summary><div class="tbl"><table><thead><tr><th>Month</th><th>🥇</th><th>🥈</th><th>🥉</th></tr></thead><tbody>${months.map((i, k) => `<tr><td>${MN[i]}</td>${[0, 1, 2].map(j => { const r = (res[k] || [])[j]; return `<td>${r ? esc(r.display_name) + ` <small class="muted">${Number(r.xp).toLocaleString()} XP</small>` : '–'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`); } }
+})();
 })();

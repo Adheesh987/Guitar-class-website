@@ -160,7 +160,8 @@ function captcha(el) {
   return { token: () => tok, reset: () => { tok = undefined; try { window.turnstile.reset(el); } catch (e) {} } };
 }
 
-window.AGA = { applyTheme, loadTheme, C, sb, configured, $, $$, esc, fmtDate, fmtDT, GRADES, gradeName, safeNext, toast, showMsg, niceError, settings, session, profile, needsMfa, requireUser, logout, header, announcement, footer, captcha };
+window.confirmBox = window.confirmBox || confirmBox;
+window.AGA = { confirmBox, applyTheme, loadTheme, C, sb, configured, $, $$, esc, fmtDate, fmtDT, GRADES, gradeName, safeNext, toast, showMsg, niceError, settings, session, profile, needsMfa, requireUser, logout, header, announcement, footer, captcha };
 })();
 
 /* ---------- Phone app (installable web app) ----------
