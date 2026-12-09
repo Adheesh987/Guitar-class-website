@@ -507,3 +507,6 @@ input[type=range]{touch-action:pan-y}
 .lib-row .lib-links{grid-column:1/-1}
 .lib-links{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .lib-links .btn{text-decoration:none}
+.tch-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.tch-card{border:1px solid var(--line,#ddd);border-radius:12px;padding:12px;background:var(--card,#fff)}
+.tch-songs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tch-songs .chip{text-decoration:none;font-size:13px}
