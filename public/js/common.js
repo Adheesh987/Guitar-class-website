@@ -170,7 +170,7 @@ const APP = (() => { let offer = null; const subs = [];
   const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; subs.forEach(f => f()); });
   addEventListener('appinstalled', () => { offer = null; try { localStorage.setItem('aga-installed', '1'); } catch (e) {} subs.forEach(f => f()); });
-  if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   return { installed, ios, canPrompt: () => !!offer, onChange: f => subs.push(f),
     async prompt() { if (!offer) return 'unavailable'; offer.prompt(); const r = await offer.userChoice.catch(() => ({ outcome: 'dismissed' })); offer = null; subs.forEach(f => f()); return r.outcome; } };
 })();
