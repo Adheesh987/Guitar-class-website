@@ -117,6 +117,7 @@ function blockPage(text) {
   m.querySelector('.msg').textContent = text; document.body.appendChild(m); $('#bpOut').onclick = logout;
 }
 async function logout() {
+  try { if (window.NOTIFY) await NOTIFY.onLogout(); } catch (e) {}
   try { await sb.auth.signOut(); } catch (e) {}
   try { ['gth-prog', 'gth-grade'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
   location.replace('index.html');
@@ -134,6 +135,7 @@ function header(active, p) {
     <nav class="site-nav" id="siteNav" aria-label="Main">${links.map(l => `<a href="${l[1]}" class="${l[0] === active ? 'on' : ''}">${l[2]}</a>`).join('')}
     ${p ? `<span class="userchip" title="${esc(p.email)}"><span class="avatar${window.ART ? ' av-art' : ''}">${window.ART ? ART.avatar(p.display_name) : esc((p.display_name || '?').slice(0, 1).toUpperCase())}</span>${esc(p.display_name)}</span><button id="logoutBtn">Log out</button>` : ''}</nav></div>`;
   document.body.prepend(h);
+  if (p && window.NOTIFY) try { NOTIFY.start(p, h); } catch (e) {}
   if (p && p.role === 'admin' && sb) (async () => {
     const ws = new Date(); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7)); const lw = new Date(ws); lw.setDate(lw.getDate() - 7);
     const d = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;

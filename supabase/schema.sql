@@ -1002,3 +1002,218 @@ begin
 end $$;
 revoke all on function public.leaderboard_between(date, date, int) from public, anon;
 grant execute on function public.leaderboard_between(date, date, int) to authenticated;
+
+-- v12: notifications (in-app pop-ups + phone/desktop push)
+create extension if not exists pg_net with schema extensions;
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.push_config (key text primary key, value text not null);
+
+create table if not exists public.notifications (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles (id) on delete cascade,
+  kind       text not null default 'info' check (char_length(kind) <= 20),
+  title      text not null check (char_length(title) between 1 and 120),
+  body       text not null default '' check (char_length(body) <= 400),
+  url        text not null default '' check (char_length(url) <= 200),
+  created_at timestamptz not null default now(),
+  read_at    timestamptz,
+  pushed_at  timestamptz
+);
+create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
+alter table public.notifications enable row level security;
+drop policy if exists "notif: own read" on public.notifications;
+create policy "notif: own read" on public.notifications for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "notif: own mark read" on public.notifications;
+create policy "notif: own mark read" on public.notifications for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "notif: own delete" on public.notifications;
+create policy "notif: own delete" on public.notifications for delete to authenticated using (user_id = (select auth.uid()));
+grant select, delete on public.notifications to authenticated;
+grant update (read_at) on public.notifications to authenticated;
+
+create table if not exists public.push_subs (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  endpoint   text not null unique check (endpoint ~ '^https://' and char_length(endpoint) <= 1000),
+  p256dh     text not null check (char_length(p256dh) <= 200),
+  auth       text not null check (char_length(auth) <= 100),
+  ua         text not null default '' check (char_length(ua) <= 200),
+  created_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+drop policy if exists "push: own all" on public.push_subs;
+create policy "push: own all" on public.push_subs for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+grant select, insert, update, delete on public.push_subs to authenticated;
+
+-- Public VAPID key for the browser (safe to share)
+create or replace function public.push_public_key() returns text language sql stable security definer set search_path = '' as
+$$ select value from private.push_config where key = 'vapid_public' $$;
+grant execute on function public.push_public_key() to anon, authenticated;
+
+-- Used only by the push-send edge function (service role)
+create or replace function public.push_cfg(k text) returns text language sql stable security definer set search_path = '' as
+$$ select value from private.push_config where key = k $$;
+revoke execute on function public.push_cfg(text) from public, anon, authenticated;
+grant execute on function public.push_cfg(text) to service_role;
+
+-- Students who should get class-wide messages
+create or replace function private.student_ids(g text default null) returns setof uuid language sql stable security definer set search_path = '' as
+$$ select id from public.profiles where role = 'student' and approved and not banned and (g is null or grade = g) $$;
+create or replace function private.admin_ids() returns setof uuid language sql stable security definer set search_path = '' as
+$$ select id from public.profiles where role = 'admin' and not banned $$;
+
+-- After notifications are added, ask the edge function to push them
+create or replace function private.notif_push() returns trigger language plpgsql security definer set search_path = '' as $$
+declare ids bigint[]; u text; k text;
+begin
+  select array_agg(id) into ids from new_rows; if ids is null then return null; end if;
+  select value into u from private.push_config where key = 'fn_url'; select value into k from private.push_config where key = 'hook_key';
+  if u is null or k is null then return null; end if;
+  perform net.http_post(url := u, body := jsonb_build_object('ids', ids), headers := jsonb_build_object('Content-Type', 'application/json', 'x-hook-key', k), timeout_milliseconds := 8000);
+  return null;
+exception when others then return null;
+end $$;
+drop trigger if exists notif_push on public.notifications;
+create trigger notif_push after insert on public.notifications referencing new table as new_rows for each statement execute function private.notif_push();
+
+-- Admin sends a custom message: to everyone, a grade, or one student
+create or replace function public.notify_send(p_title text, p_body text default '', p_url text default '', p_student uuid default null, p_grade text default null) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not public.is_admin() then raise exception 'Only the teacher can send messages'; end if;
+  insert into public.notifications (user_id, kind, title, body, url)
+  select s, 'message', left(p_title, 120), left(coalesce(p_body, ''), 400), left(coalesce(p_url, ''), 200)
+  from (select p_student as s where p_student is not null union select private.student_ids(p_grade) where p_student is null) t where s is not null;
+  get diagnostics n = row_count; return n;
+end $$;
+revoke execute on function public.notify_send(text, text, text, uuid, text) from public, anon;
+grant execute on function public.notify_send(text, text, text, uuid, text) to authenticated;
+
+-- 1. New tasks / homework given
+create or replace function private.tg_assign() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.notifications (user_id, kind, title, body, url)
+  select uid, 'task',
+    case when count(*) = 1 then '📝 New task: ' || left(min(title), 100) else '📝 ' || count(*) || ' new tasks from your teacher' end,
+    case when count(*) = 1 then coalesce(nullif(left(min(note), 200), ''), 'Open the app to start.') || coalesce(' Due ' || to_char(min(due_date), 'DD Mon') || '.', '')
+         else left(string_agg(title, ', '), 300) end,
+    'app.html'
+  from (select coalesce(r.student_id, s) uid, r.title, r.note, r.due_date from new_rows r
+        left join lateral (select private.student_ids(r.grade) s where r.student_id is null) x on true where r.active) t
+  where uid is not null group by uid;
+  return null;
+end $$;
+drop trigger if exists notif_assign on public.assignments;
+create trigger notif_assign after insert on public.assignments referencing new table as new_rows for each statement execute function private.tg_assign();
+
+-- 2. Homework handed in (tell teacher) and marked (tell student)
+create or replace function private.tg_hw_in() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.notifications (user_id, kind, title, body, url)
+  select a, 'homework', '📥 Homework from ' || coalesce(p.display_name, 'a student'), left(new.title, 200), 'admin.html#hw'
+  from private.admin_ids() a, public.profiles p where p.id = new.user_id;
+  return null;
+end $$;
+drop trigger if exists notif_hw_in on public.homework;
+create trigger notif_hw_in after insert on public.homework for each row execute function private.tg_hw_in();
+create or replace function private.tg_hw_mark() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if old.marked_at is null and new.marked_at is not null then
+    insert into public.notifications (user_id, kind, title, body, url) values (new.user_id, 'mark',
+      '✅ Homework marked' || coalesce(': ' || trim(to_char(new.mark, 'FM90.0')) || '/10', ''),
+      left(new.title || coalesce(nullif(' · ' || new.teacher_note, ' · '), ''), 300), 'homework.html');
+  end if; return null;
+end $$;
+drop trigger if exists notif_hw_mark on public.homework;
+create trigger notif_hw_mark after update of marked_at on public.homework for each row execute function private.tg_hw_mark();
+
+-- 3. Announcement changed
+create or replace function private.tg_announce() returns trigger language plpgsql security definer set search_path = '' as $$
+declare t text;
+begin
+  if new.key <> 'announcement' or jsonb_typeof(new.value) <> 'string' then return null; end if;
+  t := trim(new.value #>> '{}'); if t = '' then return null; end if;
+  if tg_op = 'UPDATE' and old.value = new.value then return null; end if;
+  insert into public.notifications (user_id, kind, title, body, url) select s, 'announce', '📢 Announcement', left(t, 400), 'app.html' from private.student_ids() s;
+  return null;
+end $$;
+drop trigger if exists notif_announce on public.settings;
+create trigger notif_announce after insert or update on public.settings for each row execute function private.tg_announce();
+
+-- 4. New student waiting (teacher) and accepted (student)
+create or replace function private.tg_profile() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' and new.role = 'student' and not new.approved then
+    insert into public.notifications (user_id, kind, title, body, url) select a, 'student', '👋 New student waiting', new.display_name || ' signed up. Tap to review.', 'admin.html#approve' from private.admin_ids() a;
+  elsif tg_op = 'UPDATE' and not old.approved and new.approved then
+    insert into public.notifications (user_id, kind, title, body, url) values (new.id, 'welcome', '🎉 You''re in!', 'Your teacher accepted your account. Welcome to the academy!', 'app.html');
+  end if; return null;
+end $$;
+drop trigger if exists notif_profile on public.profiles;
+create trigger notif_profile after insert or update of approved on public.profiles for each row execute function private.tg_profile();
+
+-- 5. Classes booked (one message per student, even for a weekly series)
+create or replace function private.tg_slots() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.notifications (user_id, kind, title, body, url)
+  select student_id, 'class', case when count(*) = 1 then '📅 Class booked' else '📅 ' || count(*) || ' classes booked' end,
+    'Next: ' || to_char(min(starts_at) at time zone 'Asia/Singapore', 'Dy DD Mon, HH12:MI AM'), 'account.html'
+  from new_rows where student_id is not null and starts_at > now() group by student_id;
+  return null;
+end $$;
+drop trigger if exists notif_slots on public.lesson_slots;
+create trigger notif_slots after insert on public.lesson_slots referencing new table as new_rows for each statement execute function private.tg_slots();
+
+-- 6. Points given
+create or replace function private.tg_points() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.notifications (user_id, kind, title, body, url)
+  select student_id, 'points', case when sum(points) >= 0 then '⭐ +' || sum(points) || ' points!' else '⭐ Points update: ' || sum(points) end,
+    left(coalesce(string_agg(nullif(reason, ''), ', '), 'From your teacher.'), 300), 'points.html'
+  from new_rows group by student_id having sum(points) <> 0;
+  return null;
+end $$;
+drop trigger if exists notif_points on public.points;
+create trigger notif_points after insert on public.points referencing new table as new_rows for each statement execute function private.tg_points();
+
+-- Tidy: drop read notifications after 60 days
+create or replace function public.notif_tidy() returns void language sql security definer set search_path = '' as
+$$ delete from public.notifications where user_id = auth.uid() and created_at < now() - interval '60 days' $$;
+grant execute on function public.notif_tidy() to authenticated;
+
+-- v12b: hook key is made inside the database (never leaves it); the push-send function makes its own VAPID keys once.
+insert into private.push_config(key, value) values
+  ('hook_key', encode(extensions.gen_random_bytes(32), 'hex')),
+  ('fn_url', 'https://vryjciklnwhubuqnleqc.supabase.co/functions/v1/push-send')
+on conflict (key) do nothing;
+create or replace function public.push_store_keys(pub text, priv text) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from private.push_config where key = 'vapid_private') then return false; end if;
+  insert into private.push_config(key, value) values ('vapid_public', pub), ('vapid_private', priv);
+  return true;
+end $$;
+revoke execute on function public.push_store_keys(text, text) from public, anon, authenticated;
+grant execute on function public.push_store_keys(text, text) to service_role;
+grant select, insert, update, delete on public.notifications to service_role;
+grant select, insert, update, delete on public.push_subs to service_role;
+grant usage, select on all sequences in schema public to service_role;
+revoke execute on function public.notif_tidy() from public, anon; grant execute on function public.notif_tidy() to authenticated;
+
+-- v12e: a weekly series of classes gives one alert, not one per week
+create or replace function private.tg_slots() returns trigger language plpgsql security definer set search_path = '' as $$
+declare r record; nid bigint; ttl text; n int;
+begin
+  for r in select student_id, count(*) c, min(starts_at) m from new_rows where student_id is not null and starts_at > now() group by student_id loop
+    select id, title into nid, ttl from public.notifications where user_id = r.student_id and kind = 'class' and created_at > now() - interval '3 minutes' order by id desc limit 1;
+    if nid is not null then
+      n := coalesce(nullif(substring(ttl from '([0-9]+) classes'), '')::int, 1) + r.c;
+      update public.notifications set title = '📅 ' || n || ' classes booked' where id = nid;
+    else
+      insert into public.notifications (user_id, kind, title, body, url) values (r.student_id, 'class',
+        case when r.c = 1 then '📅 Class booked' else '📅 ' || r.c || ' classes booked' end,
+        'Next: ' || to_char(r.m at time zone 'Asia/Singapore', 'Dy DD Mon, HH12:MI AM'), 'account.html');
+    end if;
+  end loop;
+  return null;
+end $$;

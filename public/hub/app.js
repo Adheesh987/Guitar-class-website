@@ -508,31 +508,112 @@ function chordsInit() {
 
 /* --- 7 Scales --- */
 const SCAT = [['Major and minor', ['Major (Ionian)', 'Natural minor (Aeolian)', 'Harmonic minor', 'Melodic minor']], ['Pentatonic and blues', ['Major pentatonic', 'Minor pentatonic', 'Blues scale']], ['Modes', ['Dorian mode', 'Phrygian mode', 'Lydian mode', 'Mixolydian mode', 'Locrian mode']], ['Symmetrical', ['Chromatic', 'Whole tone', 'Diminished (half-whole)']], ['Arpeggios', ['Arpeggio: major', 'Arpeggio: minor', 'Arpeggio: dominant 7th', 'Arpeggio: major 7th', 'Arpeggio: minor 7th']]];
-add('scales', 'Scales', () => `<h2>Scales</h2><p class="lead">Tap a key, then a scale. Hear it, see it, play it.</p>
+add('scales', 'Scales', () => `<h2>Scales</h2><p class="lead">Pick a key and a scale, choose a shape, then press play. The notes light up as they sound, so you can play along.</p>
 <div class="card w"><div class="chips" id="sxRoot">${ROOTS.map(r => `<button class="chip ${r === 'A' ? 'on' : ''}" data-r="${r}">${r}</button>`).join('')}</div>
 ${SCAT.map(g => `<div class="row" style="margin-top:10px"><b style="min-width:180px">${g[0]}</b><div class="chips sxType">${g[1].map(n => `<button class="chip ${n === 'Minor pentatonic' ? 'on' : ''}" data-n="${n}">${n.replace(' mode', '').replace('Arpeggio: ', '')}</button>`).join('')}</div></div>`).join('')}</div>
-<div class="card w" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="big" id="sxName" style="font-size:clamp(30px,5vw,48px)"></div><div class="row"><button class="btn" id="sxUp">▶ Up and down</button><button class="btn g" id="sxDeg">Show degrees</button></div></div>
+<div class="card w" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="big" id="sxName" style="font-size:clamp(28px,5vw,46px)"></div><div class="sx-now" id="sxNow" aria-live="polite"></div></div>
 <div class="chips" id="sxNotes" style="margin:10px 0"></div><div class="row" id="sxSteps"></div><p id="sxDesc" class="muted" style="margin-top:8px"></p>
-<div class="row" style="margin-top:6px"><b>Position:</b><div class="chips" id="sxPos"></div></div>
-<div class="fbwrap" id="sxFB" style="margin-top:8px"></div></div>`);
+<div class="row" style="margin-top:10px"><b style="min-width:110px">Shape system</b><div class="chips" id="sxSys"></div></div>
+<div class="row" style="margin-top:8px"><b style="min-width:110px">Shape</b><div class="chips" id="sxPos"></div></div>
+<div class="row" style="margin-top:8px"><b style="min-width:110px">Labels</b><div class="chips" id="sxLab"><button class="chip on" data-l="n">Note names</button><button class="chip" data-l="d">Degrees</button><button class="chip" data-l="f">Fingers</button></div></div>
+<div class="sx-play"><button class="btn" id="sxPlay">▶ Play shape</button><button class="btn g" id="sxStop" disabled>■ Stop</button>
+<label class="sx-bpm">Speed <input type="range" id="sxBpm" min="40" max="180" step="5" value="80"> <b id="sxBpmV">80</b> BPM</label>
+<label class="check"><input type="checkbox" id="sxLoop"> Loop</label><label class="check"><input type="checkbox" id="sxClick"> Click</label></div>
+<p class="note" id="sxTip" style="margin:6px 0 0"></p>
+<div class="fbwrap" id="sxFB" style="margin-top:8px"></div></div>
+<div class="card w" style="margin-top:16px"><h3 style="margin-top:0">All shapes for this scale</h3><p class="muted" style="margin:0 0 10px">Tap a shape to show it on the neck. Learn them one at a time, then join them up to cover the whole neck. Gold dots are the root.</p><div class="sx-gal" id="sxGal"></div></div>`);
 function scalesInit() {
-  let root = 'A', name = 'Minor pentatonic', deg = false, pos = -1;
-  const draw = () => { const sc = SCALES.find(s => s.n === name); const rp = rootPc(root); const dg = degreesFor(sc.s);
+  let root = 'A', name = 'Minor pentatonic', lab = 'n', sys = 'box', shapeI = 0, playing = 0;
+  const LOW = 5; // fretboard row of low E
+  const pitchAt = (r, f) => OPEN[r] + f;
+  const allowed = sc => sc.s.length === 7 ? ['box', '3nps', 'neck'] : ['box', 'neck'];
+  function shapes(sc, rp) {
+    const pcs = sc.s.map(s => (rp + s) % 12), n = sc.s.length;
+    const rootF = (rp - 4 + 12) % 12; // root on low E
+    const out = [];
+    const isPent = n === 5, isBlues = sc.n === 'Blues scale';
+    const pent = isBlues ? [0, 3, 5, 7, 10] : sc.s;
+    const usePcs = isBlues ? pent.map(s => (rp + s) % 12) : pcs;
+    const anchorsDeg = (sys === '3nps') ? [0, 1, 2, 3, 4, 5, 6] : (isPent || isBlues) ? [0, 1, 2, 3, 4] : n === 7 ? [0, 1, 2, 4, 5] : sc.s.map((_, i) => i).slice(0, 5);
+    const steps = isBlues ? pent : sc.s;
+    anchorsDeg.forEach(k => {
+      let sf = (rootF + steps[k]) % 12; if (sf + 0 < rootF && k) sf += 12; if (sf > 14) sf -= 12;
+      const start = OPEN[LOW] + sf; const notes = [];
+      if (sys === '3nps' || isPent || isBlues) {
+        const per = sys === '3nps' ? 3 : 2; let m = start;
+        const seq = []; for (let x = m; seq.length < per * 6; x++) if (usePcs.includes(x % 12)) seq.push(x);
+        seq.forEach((mm, i) => { const r = LOW - Math.floor(i / per); notes.push({ r, f: mm - OPEN[r], m: mm }); });
+        if (isBlues) { const blue = (rp + 6) % 12; const lo = Math.min(...notes.map(x => x.f)), hi = Math.max(...notes.map(x => x.f));
+          for (let r = LOW; r >= 0; r--) { const on = notes.filter(x => x.r === r && !x.blue); const nx = r > 0 ? notes.filter(x => x.r === r - 1 && !x.blue) : []; const a = on[0].m, b = nx.length ? nx[0].m : on[on.length - 1].m + 3;
+            for (let mm = a + 1; mm < b; mm++) if (mm % 12 === blue && mm - OPEN[r] >= Math.max(0, lo - 1) && mm - OPEN[r] <= hi + 1 && !notes.some(x => x.m === mm)) notes.push({ r, f: mm - OPEN[r], m: mm, blue: 1 }); } }
+      } else {
+        let last = -1; for (let r = LOW; r >= 0; r--) for (let f = Math.max(0, sf); f <= sf + 4; f++) { const mm = pitchAt(r, f); if (pcs.includes(mm % 12) && mm > last) { notes.push({ r, f, m: mm }); last = mm; } }
+      }
+      if (notes.some(x => x.f < 0)) return;
+      notes.sort((a, b) => a.m - b.m);
+      // fingers
+      for (let r = 0; r <= LOW; r++) { const on = notes.filter(x => x.r === r).sort((a, b) => a.f - b.f); if (!on.length) continue;
+        if (sys === 'box' && !isPent && !isBlues) on.forEach(x => x.fi = x.f === 0 ? 0 : Math.min(4, Math.max(1, x.f - sf + 1)));
+        else { const f0 = on[0].f, span = on[on.length - 1].f - f0; on.forEach((x, i) => x.fi = x.f === 0 ? 0 : i === 0 ? 1 : i === on.length - 1 ? (span >= 3 ? 4 : 1 + span) : Math.min(3, 1 + (x.f - f0))); } }
+      out.push({ k, sf, notes, deg: k });
+    });
+    return out;
+  }
+  let cur = [];
+  const st = () => { const sc = SCALES.find(s => s.n === name); return { sc, rp: rootPc(root) }; };
+  function galSVG(sh, pcs0) {
+    const lo = Math.max(0, Math.min(...sh.notes.map(x => x.f))), hi = Math.max(...sh.notes.map(x => x.f)); const rows = Math.max(4, hi - lo + 1);
+    const sx = 16, sy = 20, ox = 18, oy = 22; let s = `<svg viewBox="0 0 ${ox * 2 + sx * 5 + 16} ${oy + sy * rows + 10}" width="130" aria-hidden="true">`;
+    for (let i = 0; i < 6; i++) s += `<line x1="${ox + i * sx}" x2="${ox + i * sx}" y1="${oy}" y2="${oy + sy * rows}" stroke="currentColor" stroke-width="${1 + (5 - i) * .2}"/>`;
+    for (let r = 0; r <= rows; r++) s += `<line x1="${ox}" x2="${ox + sx * 5}" y1="${oy + r * sy}" y2="${oy + r * sy}" stroke="currentColor" stroke-width="1"/>`;
+    s += `<text x="${ox + sx * 5 + 5}" y="${oy + sy * .7}" font-size="11" font-weight="800" fill="currentColor">${lo || 'open'}${lo ? 'fr' : ''}</text>`;
+    sh.notes.forEach(x => { const cx = ox + (LOW - x.r) * sx, cy = x.f === 0 ? oy - 9 : oy + (x.f - Math.max(lo, 1) + (lo === 0 ? 0 : 0)) * sy + sy / 2; const isR = x.m % 12 === pcs0;
+      s += x.f === 0 ? `<circle cx="${cx}" cy="${cy}" r="5" fill="${isR ? '#c9a227' : 'none'}" stroke="${isR ? '#c9a227' : 'currentColor'}" stroke-width="1.8"/>` : `<circle cx="${cx}" cy="${cy}" r="6.5" fill="${isR ? '#c9a227' : x.blue ? '#3a86ff' : '#1b2540'}"/>`; });
+    return s + '</svg>';
+  }
+  const draw = () => { stop(); const { sc, rp } = st(); const dg = degreesFor(sc.s);
+    if (!allowed(sc).includes(sys)) sys = 'box';
     const names = sc.s.length === 12 ? sc.s.map(s => nn(rp + s)) : sc.s.map((s, i) => spell(root, s, dg[i][0])); const pcs = sc.s.map(s => (rp + s) % 12);
     $('#sxName').textContent = root + ' ' + name.replace(' mode', '').replace('Arpeggio: ', '') + (name.startsWith('Arpeggio') ? ' arpeggio' : '');
     $('#sxNotes').innerHTML = names.map((n, i) => `<button class="chip" data-i="${i}" style="${i ? '' : 'background:#c9a227;color:#fff;border-color:#c9a227'}"><b>${n}</b>&nbsp;<small>${dg[i][1]}${dg[i][0]}</small></button>`).join('');
     $('#sxSteps').innerHTML = sc.s.length > 8 ? '' : '<b>Steps:</b> ' + [...sc.s, 12].slice(1).map((s, i) => { const d = s - sc.s[i]; return `<span class="tag ${d === 1 ? 'o' : ''}">${d === 1 ? 'S' : d === 2 ? 'T' : d === 3 ? 'T+S' : d + ' st'}</span>`; }).join('');
     $('#sxDesc').textContent = sc.k;
-    const starts = []; for (let f = 0; f <= 12; f++) if (pcs.includes((40 + f) % 12)) starts.push(f);
-    $('#sxPos').innerHTML = `<button class="chip ${pos < 0 ? 'on' : ''}" data-p="-1">Whole neck</button>` + starts.slice(0, 7).map((f, i) => `<button class="chip ${pos === f ? 'on' : ''}" data-p="${f}">${i + 1} (fret ${f})</button>`).join('');
-    $('#sxFB').innerHTML = fretboard({ frets: 15, minw: 760, mark: (s, f, m) => { if (pos >= 0 && (f < pos || f > pos + 4)) return null; const i = pcs.indexOf(m % 12); return i < 0 ? null : { l: deg ? dg[i][1] + dg[i][0] : names[i], c: i === 0 ? '#c9a227' : '#1b2540' }; } });
-    $$('#sxRoot .chip').forEach(c => c.classList.toggle('on', c.dataset.r === root)); $$('.sxType .chip').forEach(c => c.classList.toggle('on', c.dataset.n === name)); $('#sxDeg').textContent = deg ? 'Show note names' : 'Show degrees'; };
-  $('#sxRoot').onclick = e => { const b = e.target.closest('.chip'); if (b) { root = b.dataset.r; pos = -1; draw(); } };
-  $$('.sxType').forEach(el => el.onclick = e => { const b = e.target.closest('.chip'); if (b) { name = b.dataset.n; pos = -1; draw(); } });
-  $('#sxPos').onclick = e => { const b = e.target.closest('.chip'); if (b) { pos = +b.dataset.p; draw(); } };
-  $('#sxNotes').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const sc = SCALES.find(s => s.n === name); pluck(48 + rootPc(root) + sc.s[+b.dataset.i], 0, .5); };
-  $('#sxDeg').onclick = () => { deg = !deg; draw(); };
-  $('#sxUp').onclick = () => { const sc = SCALES.find(s => s.n === name); let base = 40 + ((rootPc(root) - 4 + 12) % 12); if (base < 45) base += 12; const up = [...sc.s.map(s => base + s), base + 12]; [...up, ...up.slice(0, -1).reverse()].forEach((m, i) => pluck(m, i * .24, .5, .5)); };
+    const SYS = { box: sc.s.length === 5 || sc.n === 'Blues scale' ? '5 box shapes' : sc.s.length === 7 ? 'CAGED (5 positions)' : 'Positions', '3nps': '3 notes per string (7 shapes)', neck: 'Whole neck' };
+    $('#sxSys').innerHTML = allowed(sc).map(k => `<button class="chip ${sys === k ? 'on' : ''}" data-y="${k}">${SYS[k]}</button>`).join('');
+    cur = shapes(sc, rp); const savedSys = sys; if (sys === 'neck') { sys = 'box'; cur = shapes(sc, rp); sys = savedSys; }
+    if (shapeI >= cur.length) shapeI = 0;
+    $('#sxPos').innerHTML = sys === 'neck' ? '<span class="muted">All notes in the key. Press play to hear shape 1.</span>' : cur.map((s, i) => `<button class="chip ${i === shapeI ? 'on' : ''}" data-p="${i}">Shape ${i + 1} <small>fret ${s.sf}</small></button>`).join('');
+    const sh = cur[shapeI]; const inShape = new Map(sh ? sh.notes.map(x => [x.r + ':' + x.f, x]) : []);
+    const maxF = Math.min(22, Math.max(15, ...cur.map(s => Math.max(...s.notes.map(x => x.f)))));
+    const label = (i, x) => lab === 'd' ? dg[i][1] + dg[i][0] : lab === 'f' && x ? (x.fi === 0 ? 'O' : String(x.fi)) : names[i];
+    $('#sxFB').innerHTML = fretboard({ frets: maxF, minw: 760 + (maxF - 15) * 40, mark: (s, f, m) => { const i = pcs.indexOf(m % 12); if (i < 0) return null;
+      if (sys === 'neck') return { l: lab === 'f' ? names[i] : label(i), c: i === 0 ? '#c9a227' : '#1b2540' };
+      const x = inShape.get(s + ':' + f); if (!x) return null; return { l: label(i, x), c: i === 0 ? '#c9a227' : x.blue ? '#3a86ff' : '#1b2540' }; } });
+    $('#sxTip').textContent = sys === 'neck' ? 'Tip: pick a shape system above to see one hand position at a time.' : sh ? `Shape ${shapeI + 1} starts at fret ${sh.sf} on the low E string. ${sys === '3nps' ? 'Three notes on every string, great for speed.' : sc.n === 'Blues scale' ? 'Blue dots are the "blue note" (♭5).' : 'Keep one finger per fret and stay in this area of the neck.'}` : '';
+    $('#sxGal').innerHTML = sys === 'neck' ? '<p class="muted">Pick "' + SYS.box + '"' + (allowed(sc).includes('3nps') ? ' or "3 notes per string"' : '') + ' to see the shapes.</p>' : cur.map((s, i) => `<button class="sx-shape ${i === shapeI ? 'on' : ''}" data-p="${i}">${galSVG(s, rp)}<b>Shape ${i + 1}</b><small>Fret ${s.sf}</small></button>`).join('');
+    $$('#sxRoot .chip').forEach(c => c.classList.toggle('on', c.dataset.r === root)); $$('.sxType .chip').forEach(c => c.classList.toggle('on', c.dataset.n === name)); $$('#sxLab .chip').forEach(c => c.classList.toggle('on', c.dataset.l === lab)); };
+  let timers = [];
+  function stop() { playing++; timers.forEach(clearTimeout); timers = []; $$('#sxFB .lit').forEach(e => e.classList.remove('lit')); $$('#sxNotes .chip.lit').forEach(e => e.classList.remove('lit')); const b = $('#sxStop'); if (b) { b.disabled = true; $('#sxPlay').disabled = false; $('#sxNow').textContent = ''; } }
+  function play() { stop(); const tok = playing; const { sc, rp } = st(); const sh = cur[shapeI]; if (!sh) return; const a = ac(); if (a && a.state === 'suspended') a.resume();
+    const dg = degreesFor(sc.s); const pcs = sc.s.map(s => (rp + s) % 12); const names = sc.s.length === 12 ? sc.s.map(s => nn(rp + s)) : sc.s.map((s, i) => spell(root, s, dg[i][0]));
+    const up = sh.notes, seq = [...up, ...up.slice(0, -1).reverse()]; const bpm = +$('#sxBpm').value, beat = 60 / bpm / 2; // eighth notes
+    $('#sxPlay').disabled = true; $('#sxStop').disabled = false;
+    seq.forEach((x, i) => { const t = i * beat; pluck(x.m, t + .05, .55, Math.min(1.2, beat * 2));
+      if ($('#sxClick').checked && i % 2 === 0) { const aa = ac(); if (aa) click(aa.currentTime + t + .05, i % 8 === 0); }
+      timers.push(setTimeout(() => { if (tok !== playing || !document.body.contains($('#sxFB'))) return; $$('#sxFB .lit').forEach(e => e.classList.remove('lit'));
+        const g = $(`#sxFB .note-dot[data-s="${x.r}"][data-f="${x.f}"] circle`); if (g) g.classList.add('lit');
+        const ii = pcs.indexOf(x.m % 12); $$('#sxNotes .chip').forEach((c, j) => c.classList.toggle('lit', j === ii));
+        $('#sxNow').innerHTML = `<b>${names[ii]}</b> <small>string ${6 - (LOW - x.r)}${x.r === LOW ? '' : ''}, fret ${x.f}</small>`; }, (t + .05) * 1000)); });
+    timers.push(setTimeout(() => { if (tok !== playing) return; if ($('#sxLoop') && $('#sxLoop').checked && document.body.contains($('#sxFB'))) play(); else stop(); }, (seq.length * beat + .4) * 1000)); }
+  $('#sxRoot').onclick = e => { const b = e.target.closest('.chip'); if (b) { root = b.dataset.r; shapeI = 0; draw(); } };
+  $$('.sxType').forEach(el => el.onclick = e => { const b = e.target.closest('.chip'); if (b) { name = b.dataset.n; shapeI = 0; draw(); } });
+  $('#sxSys').onclick = e => { const b = e.target.closest('.chip'); if (b) { sys = b.dataset.y; shapeI = 0; draw(); } };
+  $('#sxPos').onclick = e => { const b = e.target.closest('.chip'); if (b) { shapeI = +b.dataset.p; draw(); } };
+  $('#sxGal').onclick = e => { const b = e.target.closest('.sx-shape'); if (b) { shapeI = +b.dataset.p; if (sys === 'neck') sys = 'box'; draw(); $('#sxFB').scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
+  $('#sxLab').onclick = e => { const b = e.target.closest('.chip'); if (b) { lab = b.dataset.l; draw(); } };
+  $('#sxNotes').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const { sc, rp } = st(); pluck(48 + rp + sc.s[+b.dataset.i], 0, .5); };
+  $('#sxBpm').oninput = e => { $('#sxBpmV').textContent = e.target.value; };
+  $('#sxPlay').onclick = play; $('#sxStop').onclick = stop;
   bindBoard($('#sxFB')); draw();
 }
 
