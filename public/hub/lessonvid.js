@@ -18,6 +18,8 @@ window.LVID = (() => {
   function speakable(t) {
     return String(t)
       .replace(/\s*\(([A-G](#|♯|b|♭)?(m7b5|maj7|dim7|add9|sus2|sus4|dim|aug|m7|m|7|5)?)\)/g, '')
+      .replace(/(?<![A-Za-z])(vii|iii|ii|IV|vi|V)(°|7)?(?:\/(vii|iii|ii|IV|vi|V|I))?(?![A-Za-z])/g, (m, a, q, b) => { const R = { I: 'one', ii: 'two', iii: 'three', IV: 'four', V: 'five', vi: 'six', vii: 'seven' }; return R[a] + (q === '7' ? ' seven' : q === '°' ? ' diminished' : '') + (b ? ' of ' + R[b] : ''); })
+      .replace(/\s=\s/g, ' is ').replace(/=/g, ' is ')
       .replace(/\be\.g\./gi, 'for example').replace(/\bi\.e\./gi, 'that is').replace(/\betc\./gi, 'and so on')
       .replace(/\bBPM\b/g, 'beats per minute').replace(/\bTAB\b/g, 'tab').replace(/\bDAW\b/g, 'D A W').replace(/\bEQ\b/g, 'E Q').replace(/\bdB\b/g, 'decibels').replace(/\bHz\b/g, 'hertz').replace(/\bkHz\b/g, 'kilohertz')
       .replace(/\b([1-9])\/(4|8|2|16)\b/g, '$1 $2')
@@ -25,11 +27,11 @@ window.LVID = (() => {
       .replace(/([A-G])♯/g, '$1 sharp').replace(/([A-G])♭/g, '$1 flat').replace(/♯/g, ' sharp').replace(/♭/g, ' flat').replace(/♮/g, ' natural')
       .replace(/&/g, ' and ').replace(/\s*→\s*/g, ', then ').replace(/[*_#]/g, '').replace(/\s+/g, ' ').trim();
   }
-  const sentences = t => (String(t).match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(s => s.length > 1);
+  const sentences = t => (String(t).replace(/;\s+/g, '. ').match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(s => s.length > 1);
 
   /* ---------- voice ---------- */
   const synth = () => window.speechSynthesis || null;
-  const LIKED = [/natural/i, /google uk english female/i, /google us english/i, /samantha/i, /serena/i, /karen/i, /moira/i, /tessa/i, /aria/i, /jenny/i, /libby/i, /sonia/i, /daniel/i, /microsoft.*(zira|hazel|susan)/i];
+  const LIKED = [/natural|neural/i, /premium|enhanced/i, /online/i, /google uk english female/i, /google us english/i, /samantha/i, /serena/i, /karen/i, /moira/i, /tessa/i, /aria/i, /jenny/i, /libby/i, /sonia/i, /daniel/i, /microsoft.*(zira|hazel|susan)/i];
   function voices() { const s = synth(); return s ? s.getVoices().filter(v => /^en[-_]/i.test(v.lang)) : []; }
   function pickVoice() { const all = voices(); if (!all.length) return null; const saved = store.get('lv-voice', ''); const sv = all.find(v => v.name === saved); if (sv) return sv;
     for (const re of LIKED) { const v = all.find(x => re.test(x.name) && /en[-_](GB|US|AU|IE|IN|SG)/i.test(x.lang)) || all.find(x => re.test(x.name)); if (v) return v; }
@@ -51,7 +53,7 @@ window.LVID = (() => {
       else if (t === 'fb') out.push({ text: b[3] ? plain(b[3]) : 'Look at where the dots sit on the fretboard.' });
       else if (t === 'gtr') out.push({ text: 'Have a good look at the parts in this picture.' });
       else if (t === 'cof') out.push({ text: 'This is the circle of fifths. Each step around the circle is a fifth.' });
-      else if (t === 'sym') out.push({ text: 'Look carefully at these music symbols and what they mean.' });
+      else if (t === 'sym') { const ns = String(b[1]).split('|').map(n => { const x = (H && H.SYMBOLS || []).find(y => y.n.toLowerCase().startsWith(n.toLowerCase())); return x ? (x.pn || x.n) : n; }).slice(0, 6); out.push({ text: 'Look at these symbols.' }); ns.forEach((n, i) => out.push({ text: plain(n) + '.', do: st => { const c = st.querySelectorAll('.grid > .card')[i]; st.querySelectorAll('.grid > .card').forEach(x => x.classList.remove('lv-hi')); if (c) c.classList.add('lv-hi'); }, wait: 400 })); }
       else if (t === 'flow') out.push({ text: String(b[1]).split('>').map(x => plain(x)).join(', then ') + '.' });
       else if (t === 'keys') out.push({ text: b[3] ? plain(b[3]) : 'Here it is on a piano keyboard, which makes it easy to see.' });
       else if (t === 'strum') out.push({ text: 'Here is the strumming pattern. D means down and U means up.' });
@@ -65,6 +67,31 @@ window.LVID = (() => {
       rows.forEach((r, i) => { const a = plain(r[0]), c = plain(r[r.length > 2 ? 2 : 1] || r[1] || ''); lines.push({ text: c ? `${a}: ${c}.` : a + '.', hi: i }); }); }
     else { const items = b[1].slice(0, 8); if (t === 'steps') lines.push({ text: 'Follow these steps.' }); items.forEach((x, i) => lines.push({ text: (t === 'steps' ? `Step ${i + 1}. ` : '') + plain(x), hi: i })); }
     return { head, html: `<div class="lv-list">${P.api.block(b)}</div>`, lines, kind: t };
+  }
+  /* Explain music words: a short "words to know" part at the start, then a simple meaning the first time a word comes up. */
+  function explainWords(S, l, g) {
+    const W = window.KIDWORDS || []; if (!W.length) return;
+    const gi = ['debut', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8'].indexOf(g[0]);
+    const title = plain(l.t);
+    const skip = new Set(W.filter(w => w[1].test(title)).map(w => w[0]));
+    const done = new Set();
+    // Words to know: the first few words this lesson uses that were taught before (or are basic)
+    const all = S.filter(s => ['text', 'vis', 'key'].includes(s.kind)).flatMap(s => s.lines.map(x => x.text)).join(' ');
+    const found = W.filter(w => !skip.has(w[0]) && w[4] <= Math.max(1, gi) && (gi < 3 || w[4] >= 1) && w[1].test(all)).map(w => [w, all.search(w[1])]).sort((a, b) => (b[0][4] - a[0][4]) || (a[1] - b[1])).slice(0, 3).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    if (found.length) {
+      found.forEach(w => done.add(w[0]));
+      const at = S.findIndex(s => s.kind !== 'title' && s.kind !== 'kid'); const pos = at < 0 ? 1 : at;
+      S.splice(pos, 0, { kind: 'words', html: `<div class="lv-words"><b>${gi === 0 ? '📘 Words to know' : '🔁 Quick recap'}</b><div class="lv-wl">${found.map(w => `<div class="lv-w"><span>${w[3]}</span><div><b>${w[0]}</b><p>${w[2]}</p></div></div>`).join('')}</div></div>`,
+        lines: [{ text: gi === 0 ? 'First, here are some words we will use.' : 'Before we start, a quick recap of some words you already know.' }].concat(found.map((w, i) => ({ text: w[0] + '. ' + w[2], hi2: i }))) });
+    }
+    // First time a harder word comes up: explain it in simple words
+    let extra = 0;
+    for (const sc of S) { if (!['text', 'vis', 'key'].includes(sc.kind)) continue;
+      const out = [];
+      for (const ln of sc.lines) { out.push(ln); if (extra >= 6 || ln.do) continue;
+        const c = W.filter(w => !done.has(w[0]) && !skip.has(w[0]) && w[4] >= gi - 1 && w[1].test(ln.text)).sort((a, b) => b[4] - a[4])[0];
+        if (c) { done.add(c[0]); extra++; out.push({ text: 'In simple words: ' + c[2], word: c, sk: ln.sk }); } }
+      sc.lines = out; }
   }
   function build(l, g) {
     const S = [];
@@ -84,6 +111,9 @@ window.LVID = (() => {
       if (VIS.has(t)) { const vis = [b]; let j = i + 1; while (j < B.length && VIS.has(B[j][0])) vis.push(B[j++]); i = j - 1; const ln = linesForVisual(vis); S.push({ kind: 'vis', head, html: `<div class="lv-vis">${visHTML(vis)}</div>`, lines: ln.length ? ln : [{ text: 'Take a good look at this.' }] }); continue; }
       if (LISTY.has(t)) { S.push(listScene(b, head)); continue; }
     }
+    const heads = B.filter(b => b[0] === 'h').map(b => plain(b[1])).slice(0, 5);
+    if (heads.length >= 2) S.push({ kind: 'recap', html: `<div class="lv-recap"><b>📝 Let's recap</b><ul>${heads.map(h => `<li>${h}</li>`).join('')}</ul></div>`,
+      lines: [{ text: "Let's recap. Today you learned about:" }].concat(heads.map((h, i) => ({ text: h + '.', hi: i }))) });
     if (B.some(b => b[0] === 'try' || b[0] === 'studio' || b[0] === 'strum' || b[0] === 'met'))
       S.push({ kind: 'turn', html: `<div class="lv-turn"><span>🎸</span><h3>Your turn!</h3><p>After the video, pick up your guitar and use the practice tool on this page. Go slowly first, then speed up.</p></div>`,
         lines: [{ text: 'Now it is your turn!' }, { text: 'After the video, pick up your guitar and use the practice tool on this page.' }, { text: 'Go slowly first. Speed comes later.' }] });
@@ -95,6 +125,7 @@ window.LVID = (() => {
     const recap = keys.length ? keys.slice(0, 2) : [];
     S.push({ kind: 'end', html: `<div class="lv-end"><div class="lv-stars">⭐⭐⭐</div><h3>Great job!</h3><p>You finished the video for <b>${l.t}</b>.</p><p class="lv-next">Next: play the games and take the quiz below.</p></div>`,
       lines: [{ text: 'Great job! You finished this lesson.' }].concat(recap.length ? [{ text: 'Remember: ' + recap[0] }] : []).concat([{ text: 'Now scroll down, play the games, and try the quiz to earn your stars. See you in the next lesson!' }]) });
+    explainWords(S, l, g);
     S.forEach(s => s.lines.forEach(x => { x.say = speakable(x.text); }));
     return S;
   }
@@ -109,6 +140,7 @@ window.LVID = (() => {
         <div class="lv-bg" aria-hidden="true"><i>♪</i><i>♫</i><i>𝄞</i><i>♩</i><i>♬</i></div>
         <div class="lv-headchip" hidden></div>
         <div class="lv-scene"></div>
+        <div class="lv-pop" hidden></div>
         <div class="lv-cap" aria-live="polite"></div>
         <button class="lv-poster" type="button" aria-label="Play the video lesson"><span class="lv-pa">${window.ART ? ART.pkg(opts.topic || 'guide', opts.seed || 1, '') : ''}</span><span class="lv-pt"><small>🎬 Video lesson · ${g[1]}</small><b>${l.t}</b><span class="lv-big">▶</span><span class="lv-dur"></span></span></button>
       </div>
@@ -118,8 +150,10 @@ window.LVID = (() => {
         <button class="lv-b lv-t" data-a="cc" aria-pressed="true" title="Captions">CC</button>
         <button class="lv-b lv-t" data-a="voice" aria-pressed="true" title="Voice on or off">🔊</button>
         <button class="lv-b lv-t" data-a="speed" title="Speed">1×</button>
+        <button class="lv-b" data-a="vsel" title="Choose the voice" aria-label="Choose the voice">🗣</button>
         <button class="lv-b" data-a="full" aria-label="Full screen">⛶</button>
       </div>
+      <div class="lv-vbox" hidden><label>Voice <select class="lv-vsel"></select></label><button class="btn sm" data-t="try">▶ Try it</button><span class="note">Voices marked ⭐ sound the most natural. Choose the one your students like.</span></div>
       <div class="lv-more"><a class="btn g sm" href="${yt}" target="_blank" rel="noopener">▶ Watch a teacher explain it on YouTube</a><span class="note">Voice and speed: tap 🔊 and 1×. The voice comes from your device.</span></div>
     </section>`;
   }
@@ -140,13 +174,20 @@ window.LVID = (() => {
       if (a === 'cc') { P.cc = !P.cc; store.set('lv-cc', P.cc); sync(); }
       if (a === 'voice') { P.voice = !P.voice; store.set('lv-voice-on', P.voice); if (!P.voice && synth()) synth().cancel(); sync(); if (P.playing) go(P.i, true); }
       if (a === 'speed') { P.rate = P.rate < 0.9 ? 0.95 : P.rate < 1.05 ? 1.15 : 0.8; store.set('lv-rate', P.rate); sync(); }
-      if (a === 'full') full(); });
+      if (a === 'full') full();
+      if (a === 'vsel') { const vb = el.querySelector('.lv-vbox'); vb.hidden = !vb.hidden; if (!vb.hidden) fillVoices(); } });
+    el.querySelector('.lv-vsel').onchange = e => { store.set('lv-voice', e.target.value); sample(); };
+    el.querySelector('[data-t=try]').onclick = sample;
     stage.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'k') { e.preventDefault(); P.playing ? pause() : play(); } if (e.key === 'ArrowRight') go(Math.min(P.S.length - 1, P.i + 1), true); if (e.key === 'ArrowLeft') go(Math.max(0, P.i - 1), true); if (e.key === 'Escape' && el.classList.contains('lv-full')) full(); });
     stage.addEventListener('dblclick', full);
     window.addEventListener('hashchange', stop, { once: true });
     document.addEventListener('visibilitychange', onHide);
     new ResizeObserver(() => fit()).observe(stage);
   }
+  const rank = v => (LIKED.findIndex(re => re.test(v.name)) + 1 || 99) + (/en[-_]GB/i.test(v.lang) ? 0 : .5);
+  function fillVoices() { const sel = P.el.querySelector('.lv-vsel'); const vs = voices().sort((a, b) => rank(a) - rank(b)); const cur = pickVoice();
+    sel.innerHTML = vs.length ? vs.map(v => `<option value="${v.name.replace(/"/g, '&quot;')}" ${cur && cur.name === v.name ? 'selected' : ''}>${rank(v) < 4 ? '⭐ ' : ''}${v.name} (${v.lang})</option>`).join('') : '<option>No voices on this device</option>'; }
+  function sample() { if (!synth()) return; synth().cancel(); P.voice = true; store.set('lv-voice-on', true); sync(); say('Hi! I will be your guitar teacher for this lesson.', P.tok); }
   function onHide() { if (document.hidden && P && P.playing) pause(); }
   function sync() { if (!P) return; const el = P.el;
     el.classList.toggle('lv-nocc', !P.cc); el.querySelector('[data-a=cc]').setAttribute('aria-pressed', P.cc);
@@ -167,11 +208,11 @@ window.LVID = (() => {
     inner.style.transformOrigin = 'top left'; inner.style.transform = s !== 1 ? `scale(${s})` : '';
     inner.style.marginLeft = Math.max(0, (W - w * s) / 2) + 'px'; inner.style.marginTop = Math.max(0, (Hh - h * s) / 2) + 'px'; }
   function render(i) { const s = P.S[i], el = P.el; const sc = el.querySelector('.lv-scene');
-    sc.classList.remove('in'); sc.innerHTML = `<div class="lv-in lv-k-${s.kind}${['vis', 'quiz', 'key', 'kid', 'turn'].includes(s.kind) ? ' lv-grow' : ''}">${s.html}</div>`; P.api.bind(sc);
+    sc.classList.remove('in'); sc.innerHTML = `<div class="lv-in lv-k-${s.kind}${['vis', 'quiz', 'key', 'kid', 'turn', 'words', 'recap'].includes(s.kind) ? ' lv-grow' : ''}">${s.html}</div>`; P.api.bind(sc);
     sc.querySelectorAll('figure,.chordgrid,.grid,.flow,.lv-list,.lv-key,.lv-kid,.lv-title,.lv-head,.lv-end,.lv-text').forEach((x, k) => x.style.setProperty('--d', (k * 0.12) + 's'));
     const hc = el.querySelector('.lv-headchip'); hc.hidden = !s.head || s.kind === 'head'; hc.textContent = s.head || '';
     requestAnimationFrame(() => { fit(); sc.classList.add('in'); }); sync(); }
-  function caption(text) { const c = P.el.querySelector('.lv-cap'); c.innerHTML = text ? `<span>${text.split(' ').map((w, i) => `<i data-w="${i}">${w}</i>`).join(' ')}</span>` : ''; }
+  function caption(text) { if (!text) { const pp = P.el.querySelector('.lv-pop'); if (pp) { pp.classList.remove('in'); pp.hidden = true; } } const c = P.el.querySelector('.lv-cap'); c.innerHTML = text ? `<span>${text.split(' ').map((w, i) => `<i data-w="${i}">${w}</i>`).join(' ')}</span>` : ''; }
   function say(text, tok) {
     return new Promise(res => {
       const n = text.split(' ').length; const silent = () => setTimeout(res, Math.max(1600, n * 360 / P.rate));
@@ -193,6 +234,8 @@ window.LVID = (() => {
         const sc = P.el.querySelector('.lv-scene');
         if (ln.hi != null) { const items = sc.querySelectorAll('tbody tr, li'); items.forEach((x, k) => x.classList.toggle('lv-hi', k === ln.hi)); const it = items[ln.hi]; if (it) it.scrollIntoView({ block: 'nearest' }); }
         if (ln.sk != null) sc.querySelectorAll('.lv-s').forEach(x => { const k = +x.dataset.k; x.classList.toggle('now', k === ln.sk); x.classList.toggle('past', k < ln.sk); });
+        const pop = P.el.querySelector('.lv-pop'); if (ln.word) { pop.innerHTML = `<span>${ln.word[3]}</span><div><b>${ln.word[0]}</b><p>${ln.word[2]}</p></div>`; pop.hidden = false; requestAnimationFrame(() => pop.classList.add('in')); } else { pop.classList.remove('in'); pop.hidden = true; }
+        if (ln.hi2 != null) sc.querySelectorAll('.lv-w').forEach((x, k) => x.classList.toggle('lv-hi', k === ln.hi2));
         if (ln.do) try { ln.do(sc); } catch (e) {}
         await say(ln.say, tok); if (tok !== P.tok) return;
         P.el.querySelectorAll('.lv-cap i').forEach(x => x.classList.add('w'));

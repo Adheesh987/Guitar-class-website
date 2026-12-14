@@ -645,3 +645,15 @@ body.lv-lock{overflow:hidden}
 .lv-in{margin:0}.lv-in.lv-grow{width:max-content;max-width:none}.lv-in:not(.lv-grow){width:100%}
 .lv-vis{max-width:none}.lv-vis .grid{display:flex;flex-wrap:wrap;justify-content:center;max-width:1000px}.lv-vis .grid>.card{width:300px}
 .lv-vis>p,.lv-vis>.kid{max-width:760px}
+.lv-vbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;background:#0b111e;color:#eef1f6;border-top:1px solid rgba(255,255,255,.08)}.lv-vbox select{max-width:300px;margin-left:6px}.lv-vbox .note{color:#c7cbd6;margin:0}
+.lv-pop{position:absolute;right:16px;top:52px;z-index:5;display:flex;gap:12px;align-items:flex-start;max-width:min(380px,80%);padding:12px 14px;border-radius:16px;background:#fff;color:#1b2540;box-shadow:0 16px 40px rgba(0,0,0,.4);border-left:6px solid #c9a227;opacity:0;transform:translateY(-10px) scale(.96);transition:opacity .3s,transform .3s}
+.lv-pop.in{opacity:1;transform:none}.lv-pop span{font-size:30px;line-height:1}.lv-pop b{font:800 16px Inter,system-ui,sans-serif}.lv-pop p{margin:2px 0 0;font-size:14px;line-height:1.4}
+.lv-words{max-width:880px;color:#fff}.lv-words>b{display:block;font:700 clamp(24px,3.4vw,38px)/1.1 Fraunces,Georgia,serif;margin-bottom:14px;text-align:center}
+.lv-wl{display:grid;gap:12px}.lv-w{display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;background:#fff;color:#1b2540;box-shadow:0 12px 30px rgba(0,0,0,.3);transition:transform .3s,box-shadow .3s}
+.lv-w>span{font-size:34px;flex:0 0 auto;width:48px;text-align:center}.lv-w b{font:800 18px Inter,system-ui,sans-serif}.lv-w p{margin:2px 0 0;font-size:clamp(14px,1.8vw,18px)}
+.lv-w.lv-hi{transform:scale(1.03);box-shadow:0 0 0 4px #c9a227,0 16px 36px rgba(0,0,0,.4)}
+.lv-recap{max-width:760px;padding:24px 30px;border-radius:22px;background:#fff;color:#1b2540;box-shadow:0 20px 50px rgba(0,0,0,.35)}.lv-recap>b{font:700 clamp(24px,3.4vw,36px)/1.1 Fraunces,Georgia,serif}
+.lv-recap ul{list-style:none;padding:0;margin:14px 0 0}.lv-recap li{padding:10px 12px 10px 44px;position:relative;font-size:clamp(16px,2vw,21px);font-weight:700;border-radius:10px}
+.lv-recap li::before{content:'✓';position:absolute;left:10px;top:8px;width:24px;height:24px;border-radius:50%;background:#2bb673;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+@media(max-width:700px){.lv-pop{top:auto;bottom:96px;left:12px;right:12px;max-width:none}}
+.lv-vis .grid>.card{transition:transform .3s,box-shadow .3s}.lv-vis .grid>.card.lv-hi{transform:scale(1.05);box-shadow:0 0 0 4px #c9a227,0 18px 40px rgba(0,0,0,.4)}
