@@ -29,7 +29,7 @@ q:[['Which guitar needs an amplifier to be heard properly?','Electric','Classica
 ['p','Set the strap so the guitar sits at the same height as when you sit. Too low looks cool but makes playing much harder.'],
 ['list',['Shoulders relaxed, not hunched','Do not lean over to look at the fretboard: tilt your head only a little','Take a break every 15 to 20 minutes when starting']],
 ['tip','Take a photo of the student in position so they can copy it at home.']],
-q:[['In the classical position, the guitar rests on...','The left leg, with a footstool','The right leg|The floor|A table','Classical guitarists use the left leg and raise it with a footstool or support.'],
+q:[['In the classical position, the guitar rests on...','The left leg, with a footstool','The right leg, with a footstool|The right leg, with feet flat|The floor, between your feet','Classical guitarists use the left leg and raise it with a footstool or support.'],
 ['Which way should the neck point?','Slightly upwards','Down at the floor|Straight at the ceiling|Behind you','A slightly raised neck lets your fretting hand reach easily.'],
 ['Why does good posture matter?','It prevents aches and makes playing easier','It makes the guitar louder|It tunes the guitar|It is only for photos','Tension in the body slows your hands and can hurt over time.']]},
 
@@ -166,7 +166,7 @@ q:[['Strumming should mostly come from...','The wrist','The shoulder|The elbow o
 ['try','gmq','easy',{}]],
 q:[['Playing "loud" means...','Strong, with more energy','Fast|Finish|Very short notes','Loud = more energy, still relaxed.'],
 ['Playing "soft" means...','Gentle and quiet','Pause|Faster|With a slide','Soft = gentle and quiet.'],
-['What do repeat dots before a double bar mean?','Go back and play the section again','Stop|Play faster|Skip to the end','Repeat signs tell you to play the section twice.'],
+['What do repeat dots before a double bar mean?','Go back and play the section again','Stop and wait for the teacher|Play the next part much faster|Skip ahead to the very end','Repeat signs tell you to play the section twice.'],
 ['What does this sign mean?','The end of the piece','A repeat|A new section|A rest','A thin line and a thick line is the final bar line.',['sym','Final bar line']]]},
 
 {t:'First riff and Debut review',ic:'★',goal:'Play a full riff, practise ear tests and review everything from Debut.',kid:'Put it all together and you\'re playing real music!',b:[
@@ -179,8 +179,8 @@ q:[['Playing "loud" means...','Strong, with more energy','Fast|Finish|Very short
 ['h','Debut checklist'],
 ['list',['Name the parts of the guitar and the three guitar types','Sit with good posture and number your fingers','Name and tune the open strings','Read TAB and 6 notes on the staff','Count crotchets, minims and semibreves','Play Em, E, A, D, Am, E5 and A5','Play loud and soft, and use repeat signs']],
 ['link','course-debut-check','Take the Debut Final Test']],
-q:[['What is a riff?','A short repeated musical idea','A type of guitar|A tuning peg|A long silence','Riffs are the catchy repeated hooks of rock songs.'],
-['In an RSL ear test, melodic recall asks you to...','Play back a short melody you hear','Name the composer|Tune the guitar|Read a long piece','You hear it twice and play it back.'],
+q:[['What is a riff?','A short repeated musical idea','A tuning peg on the headstock|A long silence in the music|A type of acoustic guitar','Riffs are the catchy repeated hooks of rock songs.'],
+['In an RSL ear test, melodic recall asks you to...','Play back a short melody you hear','Name the song you just heard|Tune your guitar by ear only|Read a long piece of music','You hear it twice and play it back.'],
 ['Which of these is a Debut chord?','Am','F|Bm|Cmaj7','Am is an open chord. F and Bm are barre chords for later.']]},
 ];
 
@@ -196,7 +196,7 @@ LESSONS.g1 = [
 ['st','E5 F5 G5 | E5/3','lab','3/4'],
 ['try','bar','med',{ts:[[3,4],[4,4]]}]],
 q:[['How many quavers equal one crotchet?','2','4|1|3','Each quaver is half a beat.'],
-['How many beats is a dotted minim?','3','2|4|1½','Minim (2) + half of 2 (1) = 3.',['rh','Dotted_minim']],
+['How many quavers fit in one bar of 4/4?','8','2|4|1½','Minim (2) + half of 2 (1) = 3.',['rh','Dotted_minim']],
 ['How do you count quavers?','1 & 2 & 3 & 4 &','1 2 3 4|1 e & a|1 trip let','The "&" is the second quaver of each beat.'],
 ['3/4 time has how many crotchet beats per bar?','3','4|2|6','The top number tells you how many beats.']]},
 
@@ -211,7 +211,7 @@ q:[['How many quavers equal one crotchet?','2','4|1|3','Each quaver is half a be
 ['tip','Practise patterns on muted strings first (lay the fretting hand lightly across them) so the rhythm is the only focus.'],
 ['link','rhythm','More patterns and metronome']],
 q:[['On which counts do you strum up?','The "&"s','The numbers|Only beat 1|Never','Down on numbers, up on "and"s.'],
-['To leave a gap in the pattern you...','Keep moving but miss the strings','Stop your hand|Strum harder|Switch chords','A constant motion keeps the rhythm steady.'],
+['To leave a gap in the pattern you...','Keep moving but miss the strings','Stop your hand and wait|Strum harder on every beat|Change to a different chord','A constant motion keeps the rhythm steady.'],
 ['Up-strums usually hit...','Mostly the higher strings','Only the low E|All six equally hard|No strings','Up-strums naturally catch the thinner strings, giving a lighter sound.']]},
 
 {t:'Chords C and G',ic:'G',goal:'Play C and G major and change between them.',kid:'C and G are the most famous chord friends in pop songs!',b:[
@@ -323,8 +323,8 @@ q:[['How many sharps are in D major?','2 (F♯ and C♯)','1|3|0','D major needs
 ['p','The open low E string is written on the 3rd ledger line below the staff.'],
 ['fb','6:0:E 6:1:F 6:3:G 5:0:A 5:2:B 5:3:C',5],
 ['try','note','med',{notes:[24,25,26,27,28,29,30]}]],
-q:[['Where is written middle C?','On one ledger line below the staff','In the top space|On the middle line|Two lines above','Middle C sits on its own ledger line below.'],
-['The open low E string is written...','On the 3rd ledger line below the staff','On the bottom line|In the top space|On the middle line','Guitar music is written an octave higher, so low E needs 3 ledger lines.'],
+q:[['Where is written middle C?','On one ledger line below the staff','In the top space of the staff|On the middle line of the staff|Two ledger lines above the staff','Middle C sits on its own ledger line below.'],
+['The open low E string is written...','On the 3rd ledger line below the staff','On the bottom line of the staff|In the top space of the staff|On one ledger line above the staff','Guitar music is written an octave higher, so low E needs 3 ledger lines.'],
 ['Name this note','C','E|A|D','One ledger line below the staff = middle C.',['st','C4/4','nolab']]]},
 
 {t:'Playing with feeling and Grade 1 review',ic:'\u{1D191}',goal:'Play soft, medium and loud, short and smooth notes, and change speed.',kid:'Signs that tell you HOW to play: soft, loud, short, smooth!',b:[
@@ -335,9 +335,9 @@ q:[['Where is written middle C?','On one ledger line below the staff','In the to
 ['p','Play the tune above <b>medium soft</b> the first time and <b>medium loud</b> the second time. In bar 3, get louder little by little.'],
 ['try','gmq','easy',{}],
 ['link','course-g1-check','Take the Grade 1 Final Test']],
-q:[['The music says "medium loud". You should play...','A little louder than normal, but not your loudest','As loud as you can|Very soft|Faster','Medium loud sits between normal and loud.'],
+q:[['The music says "medium loud". You should play...','A little louder than normal, but not your loudest','As loud as you can possibly play|Very soft, like a tiny whisper|Faster, but at the same volume','Medium loud sits between normal and loud.'],
 ['A dot above or below a note means...','Play it short','Play it smooth|Play it loud|Hold it long','The dot makes the note short and bouncy.'],
-['"Walking speed" means...','Play at the speed you walk','Very fast|Very slow|Get louder','Think of a calm walk: not running, not crawling.'],
+['"Walking speed" means...','Play at the speed you walk','Play as fast as you can run|Play very slowly, like a snail|Get louder little by little','Think of a calm walk: not running, not crawling.'],
 ['What does this sign mean?','Get louder little by little','Get softer little by little|Repeat|Pause','It opens like a mouth getting bigger, so the sound gets bigger.',['sym','Crescendo hairpin']]]},
 ];
 
@@ -375,7 +375,7 @@ q:[['The relative minor of G major is...','E minor','A minor|D minor|G minor','3
 ['try','chord','med',{pool:['G7','C7','B7','A7','E7','D7']}]],
 q:[['What notes are in G7?','G B D F','G B D|G B D F♯|G C E','Major triad plus the ♭7.'],
 ['B7 most strongly leads to...','E minor (or E)','C|A|G','B is the 5th (V) of E.'],
-['The 7th in a dominant 7th chord is...','A minor 7th (♭7) above the root','A major 7th|An octave|A 3rd','Dominant 7 = 1 3 5 ♭7.']]},
+['The 7th in a dominant 7th chord is...','A minor 7th (♭7) above the root','A major 7th above the root|An octave above the root|A major 3rd above the root','Dominant 7 = 1 3 5 ♭7.']]},
 
 {t:'Chord colours: sus, maj7 and m7',ic:'✦',goal:'Hear and play sus2, sus4, maj7 and m7 chords.',kid:'Add sparkles to chords to change their mood!',b:[
 ['ch','Asus2 A Asus4 Dsus2 D Dsus4'],
@@ -407,7 +407,7 @@ q:[['On string 6, fret 5 is which note?','A','G|B|C','E F (1) G (3) A (5).'],
 ['p','<b>Muted strums</b> (x): relax the fretting hand so it touches but does not press the strings. You hear a scratchy "chk" with no pitch. Funk, reggae and pop use this a lot.'],
 ['strum','DxDUxUDU','Am'],
 ['tip','Electric: palm muting sounds best with a little overdrive. Acoustic: use it for gentle, chunky verses.']],
-q:[['Where does the hand rest for palm muting?','On the strings right by the bridge','On the headstock|Over the soundhole|On the 12th fret','Near the bridge you can control how much the notes are muted.'],
+q:[['Where does the hand rest for palm muting?','On the strings right by the bridge','On the strings over the soundhole|On the headstock, near the tuners|Over the 12th fret on the neck','Near the bridge you can control how much the notes are muted.'],
 ['An "x" in TAB means...','A muted, dead note','Fret 10|Play loudly|A harmonic','x = percussive click with no pitch.'],
 ['Palm muting gives a...','Short, chunky sound','Long, ringing sound|Bell-like sound|Higher pitch','The palm damps the strings.']]},
 
@@ -444,7 +444,7 @@ q:[['In a smooth slide you pick...','Only the first note','Both notes|Neither no
 ['sc','A','Blues scale',12],
 ['p','Minor pentatonic plus the ♭5 "blue note" (E♭ in A). Pass through it; do not sit on it.'],
 ['try','impro','med',{prog:'med'}]],
-q:[['The 12-bar blues in A uses which 3 chords?','A, D and E (often A7, D7, E7)','A, B and C|Only A|D, E and F♯m','The chords on notes 1, 4 and 5 of the A scale.'],
+q:[['The 12-bar blues in A uses which 3 chords?','A, D and E (often A7, D7, E7)','A, B and C (often A7, B7, C7)|A, D and F♯m (no 7th chords)|D, E and F♯ (often D7, E7)','The chords on notes 1, 4 and 5 of the A scale.'],
 ['The blues scale adds which note to the minor pentatonic?','♭5','Major 3rd|2nd|Major 7th','The "blue note" sits between 4 and 5.'],
 ['Bar 9 of a 12-bar in A uses...','E7','A7|D7|Bm','Bars 9 to 12 go E7, D7, A7, E7.']]},
 
@@ -477,6 +477,6 @@ q:[['Which finger plays the bass notes?','p (thumb)','i (index)|a (ring)|m (midd
 ['try','gmq','med',{}],
 ['link','course-g2-check','Take the Grade 2 Final Test']],
 q:[['A G shape with capo 2 sounds as...','A','G|B|F','Each fret = one semitone: G to A is 2 semitones.'],
-['A "go back to the start" sign tells you to...','Play from the beginning again, then stop at the end mark','Go to the last bar|Repeat one bar|Get slower','It is a road map: back to the start, then stop where it says.'],
+['A "go back to the start" sign tells you to...','Play from the beginning again, then stop at the end mark','Jump to the last bar and stop there|Repeat only the bar you just played|Slow down little by little to the end','It is a road map: back to the start, then stop where it says.'],
 ['What does this mean?','Repeat the previous bar','Stop|Play an octave higher|Mute','The bar repeat sign: play the bar before again.',['sym','Bar repeat']]]},
 ];

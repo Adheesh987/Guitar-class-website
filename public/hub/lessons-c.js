@@ -2,12 +2,12 @@
 window.LESSONS = window.LESSONS || {};
 LESSONS.g6 = [
 {t:'Non-chord tones',ic:'≈',goal:'Identify passing notes, auxiliary notes, suspensions and appoggiaturas.',kid:'Notes that are not in the chord but help the tune move!',b:[
-['tbl',[['Type','How it works','Example over C'],['Passing note','Steps between two chord notes','C D E (D passes)'],['Auxiliary / neighbour','Steps away and back','E F E'],['Appoggiatura','Leaps to a dissonance on the beat, then steps','G to F to E'],['Suspension','Held over from the previous chord, then falls a step','F held over C, resolves to E'],['Anticipation','Arrives a little early','C played before the chord changes to C'],['Échappée','Steps away, then leaps back','E F D']]],
+['tbl',[['Type','How it works','Example over C'],['Passing note','Steps between two chord notes','C D E (D passes)'],['Auxiliary / neighbour','Steps away and back','E F E'],['Appoggiatura','Leaps to a dissonance on the beat, then steps','C leaps up to F, then steps down to E'],['Suspension','Held over from the previous chord, then falls a step','F held over C, resolves to E'],['Anticipation','Arrives a little early','C played before the chord changes to C'],['Échappée','Steps away, then leaps back','E F D']]],
 ['st','C5 D5 E5 F5 | E5/2 G5/2 | F5/2 E5/2','lab','4/4'],
 ['p','Ask: is the note in the chord? If not, how did it arrive and leave? That decides its name.']],
 q:[['A passing note...','Moves by step between two chord notes','Is held over from the last chord|Leaps away and back|Arrives early','It fills the gap.'],
 ['A suspension resolves...','Down by step','Up by a 5th|It never resolves|By leap','4-3 and 9-8 suspensions fall a step.'],
-['An auxiliary note...','Steps away and returns to the same note','Leaps then steps|Holds over|Is always the root','Also called a neighbour note.']]},
+['An auxiliary note...','Steps away and returns to the same note','Leaps to a note, then steps away|Is held over from the last chord|Is always the root of the chord','Also called a neighbour note.']]},
 
 {t:'Secondary dominants',ic:'V/V',goal:'Use V of V and other secondary dominants.',kid:'A borrowed "go home" chord that points to a different chord!',b:[
 ['p','Any major or minor chord in a key can have its own V7. In C major: <b>V7/V</b> = D7 (leads to G), <b>V7/ii</b> = A7 (leads to Dm), <b>V7/vi</b> = E7 (leads to Am).'],
@@ -54,7 +54,7 @@ q:[['In C major, the borrowed iv chord is...','Fm','F|Dm|Am','Minor iv from C mi
 ['try','impro','hard',{prog:'hard'}]],
 q:[['In C major, the ii V I is...','Dm7 G7 Cmaj7','Am7 D7 G|C F G|Em7 A7 Dm','ii = Dm7, V = G7, I = Cmaj7.'],
 ['The tritone substitute for G7 is...','D♭7','D7|C♯ m7|F7','A tritone above G.'],
-['Why does the tritone sub work?','It shares the 3rd and 7th with the original V7','It has the same root|It is a minor chord|It is a power chord','B and F (C♭ and F) are in both.']]},
+['Why does the tritone sub work?','It shares the 3rd and 7th with the original V7','It has the same root as the original V7|It is a minor chord, so it sounds softer|It is a power chord with no 3rd at all','B and F (C♭ and F) are in both.']]},
 
 {t:'Altered dominants',ic:'7♯9',goal:'Play 7♭9, 7♯9 and altered chords.',kid:'Extra-spicy chords that really want to go home!',b:[
 ['tbl',[['Chord','Notes (on E)','Sound'],['E7♭9','E G♯ B D F','Spanish, dark'],['E7♯9','E G♯ B D G','The "Hendrix chord"'],['E7♯5','E G♯ C D','Augmented tension'],['E7alt','Altered 5ths and 9ths','Maximum tension']]],
@@ -71,7 +71,7 @@ q:[['The "Hendrix chord" is...','7♯9','maj7|m7♭5|sus4','Purple Haze uses E7�
 ['p','<b>Drop 2</b>: take a close-position 7th chord and drop the second-highest note an octave. Gives playable 4-note voicings on strings 1-4 or 2-5.'],
 ['tip','Comp on beats 2 and 4 with shells while a student solos.']],
 q:[['A shell voicing contains...','Root, 3rd and 7th','Root and 5th|All notes|Only the 9th','The 3rd and 7th define the chord.'],
-['Drop 2 means...','Dropping the second-highest note an octave','Lowering every note|Removing two notes|Detuning 2 strings','A voicing technique.'],
+['Drop 2 means...','Dropping the second-highest note an octave','Lowering every note by an octave|Removing two notes from the chord|Detuning two strings down a tone','A voicing technique.'],
 ['"Comping" means...','Accompanying with chords','Composing|Competing|Compressing','Short for accompanying.']]},
 
 {t:'Artificial harmonics',ic:'A.H.',goal:'Play harmonics anywhere using both hands.',kid:'A bell sound made with both hands working together!',b:[
@@ -79,7 +79,7 @@ q:[['A shell voicing contains...','Root, 3rd and 7th','Root and 5th|All notes|On
 ['p','Fret a note normally. With the picking hand, touch the string lightly with the index finger <b>12 frets higher</b> and pluck with the thumb (or ring finger). The harmonic sounds an octave above the fretted note.'],
 ['fb','3:2:A 3:14:◇',15,'Fret A (string 3 fret 2), touch at fret 14, pluck.'],
 ['p','Classical and fingerstyle players use them for "harp harmonics": alternating harmonics and normal notes (Chet Atkins, Lenny Breau, Tommy Emmanuel).']],
-q:[['For an artificial harmonic, touch the string...','12 frets above the fretted note','At fret 12 always|At the nut|Behind the fret','The fretted note moves the harmonic point.'],
+q:[['For an artificial harmonic, touch the string...','12 frets above the fretted note','Always exactly at the 12th fret|Right at the nut of the guitar|Just behind the fretted note','The fretted note moves the harmonic point.'],
 ['Which hand touches the harmonic point?','The picking hand','The fretting hand|Neither|A capo','Index touches, thumb plucks.'],
 ['"Harp harmonics" alternate...','Harmonics and normal notes','Bends and slides|Two guitars|Palm mutes','A cascading harp-like effect.']]},
 
@@ -88,9 +88,9 @@ q:[['For an artificial harmonic, touch the string...','12 frets above the frette
 ['p','<b>Rasgueado</b>: curl the fingers into the palm, then flick them out one after another (c a m i) across the strings for a rolling strum. <b>Golpe</b>: tap the top of the guitar with the ring finger. <b>Tambora</b>: strike the strings near the bridge with the side of the thumb.'],
 ['steps',['Practise single finger flicks (i) down and up.','Then 4-finger rasgueado: c a m i.','Keep the wrist still: the power comes from the fingers.','Add golpe on accents.']],
 ['tip','Classical guitars with a golpeador (tap plate) protect the top during golpe.']],
-q:[['Rasgueado is...','Flicking the fingers out one after another','A slow arpeggio|A harmonic|A bend','A flamenco strum.'],
+q:[['Rasgueado is...','Flicking the fingers out one after another','Playing a slow arpeggio with the thumb|Bending a note with two fingers|Touching the string for a harmonic','A flamenco strum.'],
 ['Golpe means...','Tapping the guitar top','Tuning|Sliding|Muting','Percussive tap.'],
-['Tambora is played with...','The side of the thumb near the bridge','The pick|A slide|The palm on the neck','Like a little drum.']]},
+['Tambora is played with...','The side of the thumb near the bridge','A pick, strummed over the soundhole|A slide, glided along the strings|The palm, resting on the neck','Like a little drum.']]},
 
 {t:'Classical tremolo',ic:'p a m i',goal:'Play p-a-m-i tremolo.',kid:'Fingers rattle quickly to make one long, shimmering note!',b:[
 ['p','The thumb plays a bass note, then <b>a m i</b> repeat one melody note quickly. Played evenly, it sounds like a sustained melody over a moving bass. Famous example: Recuerdos de la Alhambra (Tárrega).'],
@@ -99,7 +99,7 @@ q:[['Rasgueado is...','Flicking the fingers out one after another','A slow arpeg
 ['met',60]],
 q:[['Classical tremolo order is...','p a m i','p i m a|i m i m|a a a a','Thumb, then ring, middle, index.'],
 ['Which famous piece uses tremolo?','Recuerdos de la Alhambra','Smoke on the Water|Stairway to Heaven|Hotel California','By Francisco Tárrega.'],
-['The goal of tremolo is...','An even, continuous-sounding melody','Loud strums|Muted notes|Harmonics','Evenness is everything.']]},
+['The goal of tremolo is...','An even, continuous-sounding melody','Loud strums on every single beat|Short, muted notes played quickly|Bell-like harmonics on each string','Evenness is everything.']]},
 
 {t:'Sweep picking and musical forms',ic:'↡',goal:'Start sweep picking and know rondo and song forms.',kid:'One smooth pick motion across the strings!',b:[
 ['p','<b>Sweep picking</b> plays one note per string with a single smooth pick motion, like a slow strum, while the fretting hand lifts each note after playing it.'],
@@ -118,7 +118,7 @@ LESSONS.g7 = [
 ['p','All three contain the interval F to D♯ (an augmented 6th), which expands outwards to an octave E on the V chord.']],
 q:[['The Neapolitan chord is built on...','♭2','♭6|5|♯4','Major chord on the flattened 2nd.'],
 ['Augmented 6th chords usually resolve to...','V','I|IV|vi','The aug 6th expands to the dominant octave.'],
-['Which aug 6th has 4 notes including the 4th degree (B in A minor)?','French','Italian|German|Neapolitan','The French sixth adds the 2nd degree (B in A minor).']]},
+['Which augmented 6th chord adds the note B (in A minor)?','French','Italian|German|Neapolitan','The French sixth is F A B D♯: it adds B, the 2nd note of A minor.']]},
 
 {t:'Sequences',ic:'↗↗',goal:'Use melodic and harmonic sequences.',kid:'A pattern that walks up or down like stairs!',b:[
 ['p','A <b>sequence</b> repeats a pattern starting on different notes. The <b>circle-of-fifths sequence</b> moves roots down a 5th: Am Dm G C F Bdim E Am (Autumn Leaves, Fly Me to the Moon, baroque music).'],
@@ -133,15 +133,15 @@ q:[['A sequence repeats a pattern...','At a different pitch','Exactly the same|B
 ['tab','5:0+1:0 5:2+2:3 4:0+2:1 4:2+2:0 | 4:3+3:2 4:2+3:0','Two-voice texture: bass climbs while melody falls'],
 ['p','Baroque lute and guitar music (Bach, Weiss) is full of counterpoint. Use p for the bass voice and i m a for the upper voice.']],
 q:[['Contrary motion means...','Voices move in opposite directions','Voices move the same way|One voice is silent|Same notes','It keeps voices independent.'],
-['A canon is...','A melody imitated by another voice entering later','A loud chord|A scale|A guitar part','Like Row, Row, Row Your Boat.'],
-['Bach wrote counterpoint for...','Lute (often played on guitar)','Electric guitar|Synthesiser|Drum kit','His lute suites are guitar staples.']]},
+['A canon is...','A melody imitated by another voice entering later','A very loud chord at the very end|A scale played over two octaves|A guitar part with no melody at all','Like Row, Row, Row Your Boat.'],
+['Which Bach music do guitarists often play?','His lute suites','His rock songs|His film scores|His jazz standards','Bach wrote suites for the lute, and guitarists play them today.']]},
 
 {t:'Pedal point',ic:'↓↓',goal:'Use a held or repeated bass note under changing harmony.',kid:'One note stays put while the others move!',b:[
 ['p','A <b>pedal point</b> sustains or repeats one note (usually tonic or dominant) while chords change above it. On guitar, open strings make perfect pedals.'],
 ['tab','6:0+2:5 6:0+2:7 6:0+2:8 6:0+2:7 | 6:0+1:7 6:0+1:8 6:0+1:10 6:0+1:8','Melody over an open E pedal (classic metal and flamenco idea)'],
 ['ch','D Dsus4 Dsus2 D'],
 ['p','Inverted pedal: the held note is on top (like an open high E ringing over moving chords).']],
-q:[['A pedal point is...','A held or repeated note under changing harmony','A guitar effect pedal|A fast scale|A rest','Named after organ pedals.'],
+q:[['A pedal point is...','A held or repeated note under changing harmony','A guitar effect pedal like a delay|A very fast scale up the neck|A long rest in every voice','Named after organ pedals.'],
 ['Which notes are common pedals?','Tonic and dominant','Only the 7th|Random notes|The ♭2','Home and V.'],
 ['On guitar, easy pedal notes come from...','Open strings','Harmonics only|The whammy bar|Capo','They ring while you fret above.']]},
 
@@ -183,10 +183,10 @@ q:[['The altered scale is the 7th mode of...','Melodic minor','Harmonic minor|Ma
 {t:'Quartal harmony and upper structures',ic:'4ths',goal:'Build chords in 4ths and triads over basses.',kid:'Chords stacked in 4ths for a modern, open sound!',b:[
 ['p','<b>Quartal harmony</b> stacks 4ths instead of 3rds. "So What" voicings (Miles Davis): three 4ths and a major 3rd. Guitar\'s 4ths tuning makes these easy.'],
 ['fb','6:5:A 5:5:D 4:5:G 3:5:C',12,'A stack of 4ths at fret 5.'],
-['p','<b>Upper structure triads</b>: play a simple triad over a different bass to imply extensions. D major over C = C(maj7♯11, 9).']],
+['p','<b>Upper structure triads</b>: play a simple triad over a different bass to imply extensions. D major over a C bass gives C with a 9th, ♯11 and 13th: a bright, dreamy Lydian sound.']],
 q:[['Quartal chords are stacked in...','4ths','3rds|Octaves|Semitones','Quartal = 4ths.'],
 ['"So What" voicings are from...','Miles Davis\'s modal jazz','Baroque|Metal|Flamenco','Kind of Blue (1959).'],
-['An upper structure triad is...','A triad over a different bass note','A power chord|A scale|A bend','It creates extended sounds.']]},
+['An upper structure triad is...','A triad over a different bass note','A power chord played on two strings|A scale made of only three notes|A bend that rises by a 3rd','It creates extended sounds.']]},
 
 {t:'Reharmonisation',ic:'♺',goal:'Give a melody new chords.',kid:'Give an old song a brand new outfit of chords!',b:[
 ['steps',['Keep the melody note as a chord tone or extension of the new chord.','Try relative substitutes: I can become vi or iii.','Add a ii before every V (ii V I).','Use tritone subs or passing diminished chords between chords a tone apart.']],
@@ -201,8 +201,8 @@ q:[['A simple substitute for I is...','vi or iii','V|vii°|♭II always','They s
 ['p','<b>Campanella</b>: play consecutive scale notes on different strings (often using open strings) so they overlap like bells. Baroque guitar and modern fingerstyle love it.'],
 ['tab','3:0 2:3 1:0 2:0 1:2 1:3','Ringing scale fragment using open strings'],
 ['p','<b>Extended techniques</b>: prepared guitar (objects between strings), bowing (EBow or violin bow), behind-the-nut notes, string scratches, percussive body hits (Kaki King, Andy McKee).']],
-q:[['Campanella means...','Letting scale notes ring across strings','Muting every note|Playing on one string|Using a pick only','"Little bells".'],
-['A prepared guitar has...','Objects placed on or between the strings','No strings|Extra frets|A capo only','An avant-garde technique.'],
+q:[['Campanella means...','Letting scale notes ring across strings','Muting every note very quickly|Playing all the notes on one string|Strumming with the pick only','"Little bells".'],
+['A prepared guitar has...','Objects placed on or between the strings','No strings at all on the neck|Extra frets added to the neck|A capo clamped on every fret','An avant-garde technique.'],
 ['Percussive fingerstyle players include...','Andy McKee and Kaki King','Bach and Handel|Segovia only|Mozart','Modern acoustic innovators.']]},
 
 {t:'Advanced picking: sweeps and string skipping',ic:'⇌',goal:'Play 5-string sweeps and string-skipping arpeggios.',kid:'Super-fast ways to fly across the strings!',b:[
@@ -211,7 +211,7 @@ q:[['Campanella means...','Letting scale notes ring across strings','Muting ever
 ['tab','6:5 6:8 4:7 4:5 3:5 3:9 1:5 1:8','String-skipping arpeggio idea'],
 ['link','course-g7-check','Take the Grade 7 Final Test']],
 q:[['String skipping creates...','Wide interval leaps','Chords only|Harmonics|Bends','Jumping strings breaks up scale sounds.'],
-['When sweeping, each note should...','Sound separately, not as a strum','Ring together|Be bent|Be muted','Lift fingers after each note.'],
+['When sweeping, each note should...','Sound separately, not as a strum','Ring together like a strummed chord|Be bent up by a semitone|Be muted with the palm','Lift fingers after each note.'],
 ['Muting in fast playing uses...','Both hands','Neither hand|Only a capo|The whammy bar','Fretting fingers and picking palm.']]},
 ];
 
@@ -219,7 +219,7 @@ LESSONS.g8 = [
 {t:'Sonata form and large forms',ic:'\u{1D11E}',goal:'Analyse large-scale forms.',kid:'Seeing the big plan behind long pieces!',b:[
 ['tbl',[['Section','What happens'],['Exposition','Theme 1 in tonic, theme 2 in a new key (often dominant)'],['Development','Themes broken up and moved through keys'],['Recapitulation','Both themes return in the tonic'],['Coda','Final ending']]],
 ['p','Other large forms: <b>fugue</b> (subject, answer, episodes), <b>suite</b> (dance movements), <b>concerto</b> (soloist and orchestra; Rodrigo\'s Concierto de Aranjuez), <b>through-composed</b> (no repeats).']],
-q:[['In sonata form, the second theme in the exposition is usually in...','A related key such as the dominant','The tonic|No key|A random key','It returns in the tonic in the recapitulation.'],
+q:[['In sonata form, the second theme in the exposition is usually in...','A related key such as the dominant','The tonic, the same as theme 1|No key at all, because it is atonal|A random key chosen each time','It returns in the tonic in the recapitulation.'],
 ['The development section...','Breaks up themes and moves through keys','Ends the piece|Repeats the intro exactly|Is always silent','The adventurous middle.'],
 ['Concierto de Aranjuez is by...','Joaquín Rodrigo','Bach|Hendrix|Sor','Guitar concerto, 1939.']]},
 
@@ -227,9 +227,9 @@ q:[['In sonata form, the second theme in the exposition is usually in...','A rel
 ['p','The guitar\'s ancestors include the <b>lute</b> and Spanish <b>vihuela</b> (Luis Milán). The 5-course baroque guitar was used by Gaspar Sanz. Bach and Weiss wrote lute suites now played on guitar.'],
 ['tbl',[['Baroque dance','Character','Time'],['Allemande','Moderate, flowing','4/4'],['Courante','Lively','3/2 or 3/4'],['Sarabande','Slow, stately, accent on beat 2','3/4'],['Gigue','Fast, jig-like','6/8 or 12/8'],['Bourrée','Bright, starts on an upbeat','2/2']]],
 ['p','Performance practice: ornaments added on repeats, trills starting from the upper note, terraced dynamics.']],
-q:[['A sarabande is...','Slow with an accent on beat 2','Fast in 6/8|A march|A guitar part','Stately baroque dance.'],
+q:[['A sarabande is...','Slow with an accent on beat 2','Fast and jig-like, in 6/8 time|A march with a strong beat 1|Bright, starting on an upbeat','Stately baroque dance.'],
 ['Gaspar Sanz wrote for the...','Baroque guitar','Electric guitar|Ukulele|Piano','17th-century Spain.'],
-['The vihuela is...','A Renaissance Spanish guitar-like instrument','A drum|A modern pedal|A violin','Ancestor of the guitar.']]},
+['The vihuela is...','A Renaissance Spanish guitar-like instrument','A Renaissance Spanish drum played with sticks|A modern effects pedal for electric guitar|A Baroque violin with only four strings','Ancestor of the guitar.']]},
 
 {t:'Classical and Romantic guitar',ic:'♩',goal:'Know key composers and their styles.',kid:'The golden age of guitar composers!',b:[
 ['tbl',[['Composer','Period','Known for'],['Fernando Sor','Classical','Studies, Variations on a theme of Mozart'],['Mauro Giuliani','Classical','Concertos, sonatas'],['Johann Kaspar Mertz','Romantic','Bardenklänge'],['Francisco Tárrega','Romantic','Recuerdos de la Alhambra, Lágrima'],['Agustín Barrios','Romantic/20th c.','La Catedral'],['Andrés Segovia','Performer','Made the guitar a concert instrument']]],
@@ -243,7 +243,7 @@ q:[['Recuerdos de la Alhambra is by...','Tárrega','Sor|Bach|Barrios','Famous tr
 ['sc','C','Chromatic',12],
 ['p','Guitar works: Britten\'s Nocturnal (1963), Villa-Lobos\'s Études (colourful, not serial), Henze, Brouwer.']],
 q:[['Atonal music has...','No home key','One key only|Only major chords|No rhythm','No tonal centre.'],
-['A tone row uses...','All 12 notes in a fixed order','Only 7 notes|Only chords|Random rhythms','Schoenberg\'s method.'],
+['A tone row uses...','All 12 notes in a fixed order','Only the 7 notes of a major scale|Only chords, never single notes|Random rhythms with no fixed notes','Schoenberg\'s method.'],
 ['Retrograde means...','Backwards','Upside down|Louder|Twice as fast','Read the row in reverse.']]},
 
 {t:'Minimalism and modern techniques',ic:'∞',goal:'Explore minimalism, polytonality and extended guitar sounds.',kid:'Repeat little patterns that slowly change!',b:[
@@ -266,22 +266,22 @@ q:[['Wes Montgomery is famous for...','Octaves played with the thumb','Tapping|C
 ['wave','dist']],
 q:[['Robert Johnson was a...','Delta blues guitarist','Metal shredder|Classical composer|Jazz organist','1930s Mississippi.'],
 ['Tapping became famous through...','Eddie Van Halen','Chuck Berry|Segovia|Django','"Eruption".'],
-['Metal often uses...','Palm muting and drop tunings','Nylon strings|Rasgueado only|No distortion','Heavy, tight riffs.']]},
+['Metal often uses...','Palm muting and drop tunings','Nylon strings and soft fingertips|Rasgueado strums on every chord|No distortion at all, only clean','Heavy, tight riffs.']]},
 
 {t:'Composing for solo guitar',ic:'✎',goal:'Write idiomatic music for solo guitar.',kid:'Making your own music for guitar!',b:[
 ['p','Solo guitar music combines <b>melody, bass and harmony</b>. Write the melody on top, a bass line using open strings where possible, and fill harmony in the middle.'],
 ['list',['Keys that suit guitar: E, A, D, G, C and their minors (open strings ring)','Check every stretch is playable','Use idiomatic effects: harmonics, campanella, slurs, tone colour','Mark fingerings, strings and positions']],
 ['tab','6:0+2:0 3:1 2:0 6:0+1:0 3:1 2:0 | 5:0+2:1 3:2 2:1 5:0+1:0 3:2 2:1','Melody on top, bass on open strings']],
 q:[['Idiomatic writing means...','Writing what suits the instrument','Writing randomly|Copying piano music exactly|No fingerings','Playable and natural.'],
-['Which keys suit solo guitar best?','Keys using open strings such as E, A, D','Keys with 7 flats|Only atonal|C♯ major only','Open strings ring and free the hands.'],
+['Which keys suit solo guitar best?','Keys using open strings such as E, A, D','Keys with 7 flats, like C♭ major|Keys with 6 sharps, like F♯ major|Only atonal music with no key','Open strings ring and free the hands.'],
 ['A solo guitar texture typically has...','Melody, bass and harmony','Only bass|Only chords|Drums','Three layers.']]},
 
 {t:'Arranging and chord melody',ic:'♫',goal:'Arrange a song for solo guitar.',kid:'Play the tune and the chords at the same time!',b:[
 ['steps',['Choose a key where the melody sits on strings 1 and 2.','Put the melody note on top of each chord voicing.','Use shell voicings or partial chords underneath.','Fill long notes with bass movement or inner voices.']],
 ['fb','5:3:C* 3:4:B 2:5:E',12,'Cmaj7 with E on top: the melody note is the highest note.'],
 ['p','Joe Pass, Chet Atkins and Tommy Emmanuel are masters of chord melody.']],
-q:[['In chord melody, the melody note should be...','The highest note of the voicing','The lowest|Left out|Muted','So it is heard clearly.'],
-['Long melody notes can be filled with...','Bass movement or inner voices','Silence only|Feedback|A capo','Keeps the music moving.'],
+q:[['In chord melody, the melody note should be...','The highest note of the voicing','The lowest note of the voicing|Left out so the chords can ring|Muted so only the chords are heard','So it is heard clearly.'],
+['Long melody notes can be filled with...','Bass movement or inner voices','Silence, so the melody can rest|Feedback from the amplifier|A capo moved up the neck','Keeps the music moving.'],
 ['A master of chord melody is...','Joe Pass','Steve Reich|Schoenberg|Robert Johnson','His album Virtuoso (1973) is a landmark.']]},
 
 {t:'Sight reading and quick study',ic:'\u{1D15F}',goal:'Read fluently in all positions.',kid:'Read new music quickly by spotting patterns!',b:[
@@ -289,15 +289,15 @@ q:[['In chord melody, the melody note should be...','The highest note of the voi
 ['list',['First check: key, time signature, tempo, dynamics, tricky rhythms','Choose a position that covers the range','Read ahead: eyes one bar in front','Keep going: rhythm matters more than every note']],
 ['try','sight','hard',{}]],
 q:[['When sight reading, the most important thing is to...','Keep going in time','Stop to fix every mistake|Play as fast as possible|Ignore the key','Steady rhythm wins marks.'],
-['Before starting, check...','Key, time signature, tempo and dynamics','Only the title|The last note|Nothing','The 30-second scan.'],
+['Before starting, check...','Key, time signature, tempo and dynamics','Only the title and the composer|Just the last note of the piece|Nothing, just start straight away','The 30-second scan.'],
 ['RSL Grades 6 to 8 use a...','Quick Study Piece','Ear test only|Improvisation only|Theory paper','An unseen piece to prepare.']]},
 
 {t:'Performance, tone and stagecraft',ic:'★',goal:'Prepare and deliver a convincing performance.',kid:'Playing so the audience feels the music!',b:[
 ['list',['Warm up hands and ears before playing','Tune carefully, then check again','Plan dynamics, tone colour and phrasing for each section','Practise performing: record yourself, play for friends','Manage nerves: slow breathing, focus on the music','Stage: bow, check gear, keep going after slips']],
 ['tbl',[['Guitar','Tone tools'],['Electric','Pickup choice, amp gain/EQ, effects, picking strength'],['Acoustic','Pick thickness, strumming position, capo, dynamics'],['Classical','Nail shape, angle of attack, sul pont/sul tasto, vibrato']]]],
 q:[['After a slip in performance you should...','Keep going','Stop and restart|Apologise loudly|Leave','Recovery shows professionalism.'],
-['On classical guitar, tone colour is shaped by...','Nails, angle and plucking position','The whammy bar|The amp|A capo only','Right-hand control.'],
-['A good way to practise performing is...','Recording yourself and playing for others','Only practising alone|Never listening back|Skipping warm-ups','Performance is a skill too.']]},
+['On classical guitar, tone colour is shaped by...','Nails, angle and plucking position','The whammy bar and the amp settings|The capo and the tuning pegs|The pickups and the volume knob','Right-hand control.'],
+['A good way to practise performing is...','Recording yourself and playing for others','Only practising alone in your room|Never listening back to yourself|Skipping warm-ups to save time','Performance is a skill too.']]},
 
 {t:'Produce your own track',ic:'REC',goal:'Record, mix and master an original track.',kid:'Record, mix it, make it shine, and share it!',b:[
 ['flow','Write>Set tempo and click>Record guitar>Add bass and drums>Mix>Master>Export'],

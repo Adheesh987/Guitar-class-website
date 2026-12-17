@@ -38,7 +38,7 @@ g2: {t:'Studio: effects pedals',ic:'FX',studio:1,goal:'Hear what each common ped
 ['tip','Acoustic players use reverb and compression too, often in a small acoustic preamp pedal.']],
 q:[['Which pedal makes echoes?','Delay','Chorus|Compressor|Tuner','Delay repeats the sound after a set time.'],
 ['Time effects (delay and reverb) usually go...','At the end of the chain','First|Before the tuner|Inside the guitar','So the drive doesn\'t mash the echoes.'],
-['Chorus sounds like...','Two slightly different guitars playing together','A loud bang|Silence|A drum','It doubles the signal with a wobbling delay.']]},
+['Chorus sounds like...','Two slightly different guitars playing together','A loud bang when you hit a string|Echoes that repeat again and again|A drum beat playing along with you','It doubles the signal with a wobbling delay.']]},
 
 g3: {t:'Studio: EQ, bass, mids and treble',ic:'EQ',studio:1,goal:'Use EQ to boost or cut frequencies.',kid:'EQ is like super-precise bass and treble knobs!',b:[
 ['p','Every sound is made of many frequencies. Low E is about 82 Hz. Pick attack and string noise live up in the thousands of hertz. <b>EQ</b> turns ranges of frequencies up (boost) or down (cut).'],
@@ -47,7 +47,7 @@ g3: {t:'Studio: EQ, bass, mids and treble',ic:'EQ',studio:1,goal:'Use EQ to boos
 ['p','Press play. Set a big boost (+12 dB), then slowly move the frequency from left to right. Listen to each part of the guitar jump out. Then try a cut.'],
 ['studio','eq'],
 ['tip','A good habit: cut what sounds bad before boosting what sounds good.']],
-q:[['EQ changes...','How loud different frequencies are','The speed|The key|The strings','Boost or cut frequency ranges.'],
+q:[['EQ changes...','How loud different frequencies are','How fast the song is played|Which key the song is in|Which strings you should play','Boost or cut frequency ranges.'],
 ['The low E string is about...','82 Hz','8,200 Hz|20 Hz|1,000 Hz','E2 is about 82 Hz.'],
 ['A good EQ habit is to...','Cut before you boost','Boost everything|Never use EQ|Only boost treble','Cutting problems often sounds more natural.']]},
 
@@ -69,8 +69,8 @@ g5: {t:'Studio: compression and dynamics',ic:'COMP',studio:1,goal:'Understand th
 ['p','Play the band, switch the master compressor on and lower the threshold. The mix gets more even and punchy. Too much and it sounds squashed and lifeless.'],
 ['studio','mixer']],
 q:[['A 4:1 ratio turns 8 dB over the threshold into...','2 dB over','8 dB|4 dB under|16 dB','8 divided by 4 = 2.'],
-['Compression is used to...','Even out loud and quiet parts','Change key|Tune strings|Add echo','It reduces dynamic range.'],
-['Make-up gain...','Brings the level back up after compressing','Adds distortion|Mutes the track|Changes tempo','It restores overall loudness.']]},
+['Compression is used to...','Even out loud and quiet parts','Change the key of the song|Tune the guitar strings|Add echoes after each note','It reduces dynamic range.'],
+['Make-up gain...','Brings the level back up after compressing','Adds distortion to the sound|Mutes the whole track|Changes the tempo of the song','It restores overall loudness.']]},
 
 g6: {t:'Studio: mixing a band',ic:'MIX',studio:1,goal:'Balance a band with levels, panning and reverb.',kid:'Mixing is making all the sounds fit together like a puzzle!',b:[
 ['steps',['Set levels first: drums and bass solid, then guitars, then the lead.','Pan: kick, snare, bass and lead in the centre; rhythm guitars left and right.','Add reverb with sends, more on things you want further back.','Check by muting and soloing, then listen to the whole band.']],
@@ -98,7 +98,7 @@ g8: {t:'Studio: mastering and sharing',ic:'LUFS',studio:1,goal:'Finish a track: 
 ['p','If the master hits 0 dBFS the wave clips (flat tops) and sounds harsh. The limiter stops that happening.'],
 ['studio','mixer'],
 ['studio','terms']],
-q:[['A limiter...','Stops peaks going over a ceiling','Adds echo|Changes key|Tunes guitars','A very fast compressor with a hard ceiling.'],
+q:[['A limiter...','Stops peaks going over a ceiling','Adds echoes after every note|Changes the key of the whole song|Tunes all the guitars together','A very fast compressor with a hard ceiling.'],
 ['Many streaming services normalise to about...','-14 LUFS','0 LUFS|-60 LUFS|+6 LUFS','Loudness normalisation.'],
 ['The best file for a master is...','A 24-bit WAV','A low-quality MP3|A photo|A MIDI file','Uncompressed, full quality.']]},
 };

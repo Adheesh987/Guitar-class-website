@@ -21,7 +21,7 @@ q:[['How many beats does 6/8 have (felt)?','2 dotted-crotchet beats','6 crotchet
 ['strum','D-DU-U-U','C'],
 ['try','ear','med',{types:['rhythm']}]],
 q:[['A triplet fits 3 notes into the time of...','2','4|3|1','Three in the time of two of the same kind.'],
-['An anacrusis is...','Pick-up notes before the first full bar','The last chord|A type of scale|A loud accent','Like "Happy" in Happy Birthday.'],
+['An anacrusis is...','Pick-up notes before the first full bar','The last chord at the very end|A scale you play before you start|A loud accent on the first beat','Like "Happy" in Happy Birthday.'],
 ['Syncopation means...','Accents on off-beats or weak beats','Playing very fast|Playing all down-strokes|A slow ending','It shifts the emphasis between the beats.']]},
 
 {t:'Intervals with quality',ic:'M3',goal:'Name intervals as major, minor or perfect.',kid:'Intervals have full names, like "major 3rd" and "perfect 5th"!',b:[
@@ -86,9 +86,9 @@ q:[['An A-shape barre has its root on string...','5','6|4|1','The open A shape r
 ['tab','6:3 1:3 4:0 2:0 6:3 1:3 4:0 2:0','G chord version'],
 ['steps',['Get the thumb going alone: strings 5, 4, 5, 4 on every beat.','Add one finger note on the "&" after beat 1.','Build up to a note on every "&".','Keep the thumb steady whatever the fingers do.']],
 ['tip','Steel-string players often use a thumb pick and palm-mute the bass lightly.']],
-q:[['In Travis picking, the thumb...','Alternates between two bass strings steadily','Plays the melody|Rests on the soundboard|Strums all strings','The steady bass is the engine.'],
+q:[['In Travis picking, the thumb...','Alternates between two bass strings steadily','Plays the melody on the top strings|Rests on the body and stays still|Strums all six strings on each beat','The steady bass is the engine.'],
 ['Travis picking is common in...','Folk and country','Death metal|Baroque opera|Drum and bass','Merle Travis was a country guitarist.'],
-['Finger notes are often placed on...','The "&"s between thumb notes','Only beat 1|Nowhere|The headstock','They fill the gaps in the thumb pattern.']]},
+['Finger notes are often placed on...','The "&"s between thumb notes','Only on beat 1 of each bar|Only at the very end of the song|Only when the thumb stops playing','They fill the gaps in the thumb pattern.']]},
 
 {t:'Natural harmonics',ic:'◇',goal:'Play bell-like harmonics at frets 12, 7 and 5.',kid:'Touch lightly over the fret wire for a magic bell sound!',b:[
 ['sym','Natural harmonic|Arm'],
@@ -97,8 +97,8 @@ q:[['In Travis picking, the thumb...','Alternates between two bass strings stead
 ['p','Pick near the bridge for a brighter harmonic. Classical notation writes "arm. 12" or diamond-shaped noteheads.'],
 ['tip','Harmonics are also great for tuning: compare the 5th-fret harmonic of one string with the 7th-fret harmonic of the next.']],
 q:[['To play a natural harmonic you...','Touch the string lightly over the fret wire','Press hard behind the fret|Bend the string|Mute with your palm','Do not press it down.'],
-['The 12th-fret harmonic sounds...','An octave above the open string','The same as open|A 5th lower|Two octaves lower','It divides the string in half.'],
-['Which fret does NOT give a strong natural harmonic?','Fret 6','Fret 12|Fret 7|Fret 5','Strong harmonics are at 12, 7, 5, 19 and 24.']]},
+['The 12th-fret harmonic sounds...','An octave above the open string','The same as the open string|A 5th lower than the open string|Two octaves below the open string','It divides the string in half.'],
+['Which fret gives a strong natural harmonic?','Fret 12','Fret 6|Fret 1|Fret 11','Strong harmonics ring at frets 12, 7 and 5 (and 19 and 24).']]},
 
 {t:'Pentatonic boxes and positions',ic:'V',goal:'Connect pentatonic boxes 1 to 3 and read Roman numeral positions.',kid:'Puzzle pieces that join to cover the neck!',b:[
 ['sc','A','Minor pentatonic',15],
@@ -152,14 +152,14 @@ LESSONS.g4 = [
 ['h','Italian words for how to play'],
 ['tbl',[['Word or sign','Meaning'],['Staccato (dot)','short and detached'],['Legato (curved line)','smooth and joined'],['Tenuto (line)','hold for the full length'],['Accent (&gt;)','play this note stronger'],['Fermata (bird\'s eye)','pause and hold'],['Dolce','sweetly'],['Morendo','dying away: softer and slower at the end']]],
 ['h','Road map names'],
-['tbl',[['You know it as','Real name'],['Go back to the start','D.C. (Da Capo)'],['The end mark','Fine (say "fee-nay")'],['Go back to the sign','D.S. (Dal Segno)'],['The curly S sign','Segno'],['The ending sign','Coda'],['Bar repeat','Simile'],['Broken chord','Arpeggio']]],
+['tbl',[['You know it as','Real name'],['Go back to the start','D.C. (Da Capo)'],['The end mark','Fine (say "fee-nay")'],['Go back to the sign','D.S. (Dal Segno)'],['The curly S sign','Segno'],['The ending sign','Coda'],['Bar repeat','Simile mark (or "carry on the same way")'],['Broken chord','Arpeggio']]],
 ['sym','D.C. al Fine|Segno|Coda|Fermata'],
 ['try','gmq','med',{}]],
 q:[['What is the UK name for a quarter note?','Crotchet','Minim|Quaver|Semibreve','Quarter note = crotchet = 1 beat.'],
 ['A minim lasts how many beats in 4/4?','2','1|3|4','Minim = half note = 2 beats.'],
 ['What does "forte" mean?','Loud','Soft|Fast|Slow','f = forte = loud.'],
 ['"Andante" means...','Walking speed','Very fast|Very slow|Get louder','Andante comes from the Italian "to walk".'],
-['What does "D.C. al Fine" tell you?','Go back to the start and stop at Fine','Go to the sign|Repeat one bar|Slow down','Da Capo = from the head (start). Fine = the end.'],
+['What does "D.C. al Fine" tell you?','Go back to the start and stop at Fine','Go to the sign, then play the coda|Repeat the bar you just played|Slow down until you reach the end','Da Capo = from the head (start). Fine = the end.'],
 ['"Morendo" means...','Dying away','Getting faster|Very loud|Short and bouncy','The music fades and slows as it ends.']]},
 {t:'The circle of fifths',ic:'○',goal:'Use the circle of fifths to find any major key signature.',kid:'A clock of keys: go right to add sharps, left to add flats!',b:[
 ['cof','D'],
@@ -199,7 +199,7 @@ q:[['In a major key, chord vi is...','Minor','Major|Diminished|Augmented','ii, i
 ['try','chord','hard',{}]],
 q:[['C/E means...','C chord with E in the bass','E chord with C in the bass|C and E only|C minor','The letter after the slash is the bass note.'],
 ['A 2nd inversion has which note in the bass?','The 5th','The root|The 3rd|The 7th','2nd inversion = 5th at the bottom.'],
-['Why use inversions?','For smoother bass lines and voice leading','To tune the guitar|To play faster|To mute strings','They connect chords more smoothly.']]},
+['Why use inversions?','For smoother bass lines and voice leading','To tune the guitar more quickly|To play every chord much faster|To mute the strings you do not need','They connect chords more smoothly.']]},
 
 {t:'Imperfect and interrupted cadences',ic:'?',goal:'Hear and use all four cadences.',kid:'A question ending and a surprise ending!',b:[
 ['tbl',[['Cadence','Chords','Feels like'],['Perfect','V to I','Full stop'],['Plagal','IV to I','Amen'],['Imperfect','I, ii or IV to V','Comma or question'],['Interrupted','V to vi','Surprise']]],
@@ -227,9 +227,9 @@ q:[['Which 7th chord is built 1 3 5 ♭7?','Dominant 7','Major 7|Minor 7|Diminis
 ['fb','6:8:C* 5:10:G 4:10:C* 3:9:E 2:8:G 1:8:C*',15,'E shape at fret 8.'],
 ['fb','4:10:C* 3:12:G 2:13:C* 1:12:E',15,'D shape at fret 10.'],
 ['p','Each shape contains the root, so you can always find the chord. Link your scales to the same five shapes.']],
-q:[['CAGED stands for...','The five open chord shapes C A G E D','A scale|A tuning|A strumming pattern','Every chord can be played in these 5 shapes.'],
+q:[['CAGED stands for...','The five open chord shapes C A G E D','Five scales starting on C, A, G, E, D|A tuning that uses the notes C A G E D|A strumming pattern with five beats','Every chord can be played in these 5 shapes.'],
 ['After the A shape (going up), which shape comes next?','G','E|D|C','C, A, G, E, D, then C again.'],
-['Why learn CAGED?','To find any chord all over the neck','To tune faster|To read bass clef|To play louder','It maps chords and scales across the fretboard.']]},
+['Why learn CAGED?','To find any chord all over the neck','To tune your guitar much faster|To read bass clef music easily|To play louder without an amp','It maps chords and scales across the fretboard.']]},
 
 {t:'Dorian and Mixolydian',ic:'Dor',goal:'Play and hear the two most common modes in rock, funk and blues.',kid:'Same notes, new home note, new mood!',b:[
 ['p','A <b>mode</b> starts a major scale from a different note. <b>Dorian</b> starts on note 2: a minor scale with a raised 6th (funky, jazzy). <b>Mixolydian</b> starts on note 5: a major scale with a ♭7 (rock, blues).'],
@@ -257,7 +257,7 @@ q:[['In a pre-bend you bend the string...','Before picking','After picking|Never
 ['p','<b>Hybrid picking</b>: hold the pick normally and pluck higher strings with the middle and ring fingers. Great for country "chicken picking", wide intervals and fingerstyle on electric.'],
 ['tab','5:3+3:0 2:1 | 6:3+3:0 1:3','Pick on bass notes, fingers on the higher ones'],
 ['tip','Practise legato with a metronome. Uneven volume is the most common problem.']],
-q:[['Legato playing uses mostly...','Hammer-ons, pull-offs and slides','Palm muting|All down-strokes|Harmonics','Fewer picked notes = smoother sound.'],
+q:[['Legato playing uses mostly...','Hammer-ons, pull-offs and slides','Palm muting on every note|Down-strokes on every note|Harmonics at the 12th fret','Fewer picked notes = smoother sound.'],
 ['Hybrid picking combines...','The pick and the fingers','Two picks|Bow and pick|Slide and capo','Pick for some notes, fingers for others.'],
 ['"Chicken picking" is from which style?','Country','Classical|Flamenco|Baroque','A snappy hybrid-picking country technique.']]},
 
@@ -268,7 +268,7 @@ q:[['Legato playing uses mostly...','Hammer-ons, pull-offs and slides','Palm mut
 ['p','<b>Ghost notes</b> are played very quietly (shown in brackets). They add groove in funk and fingerstyle.'],
 ['wave','sine']],
 q:[['Plucking near the bridge sounds...','Bright and thin','Warm and soft|Silent|An octave higher','Sul ponticello = near the bridge.'],
-['Sul tasto means...','Pluck over the fingerboard (warm)','Near the bridge|Use a pick|Mute all strings','Tasto = fingerboard.'],
+['Plucking over the neck (the fingerboard) sounds...','Warm and round','Bright and thin|Silent|An octave higher','Over the neck sounds warm. Classical music calls it sul tasto.'],
 ['A note in brackets in TAB is a...','Ghost note (very quiet)','Harmonic|Bend|Slide','Felt more than heard.']]},
 
 {t:'Transposition and Grade 4 review',ic:'⇅',goal:'Transpose melodies and chords, and use enharmonics and double sharps.',kid:'Move a whole song higher or lower, like moving a picture up a wall!',b:[
@@ -288,7 +288,7 @@ LESSONS.g5 = [
 ['tbl',[['Major','Sharps/flats','Relative minor'],['B','5 ♯','G♯ minor'],['F♯ / G♭','6 ♯ / 6 ♭','D♯ / E♭ minor'],['C♯ / D♭','7 ♯ / 5 ♭','A♯ / B♭ minor'],['C♭','7 ♭','A♭ minor']]],
 ['p','Some keys have two names (enharmonic keys). Composers usually choose the one with fewer accidentals.'],
 ['try','scale','hard',{}]],
-q:[['F♯ major and G♭ major are...','Enharmonic keys (same sounds)','Unrelated|Relative keys|Parallel keys','6 sharps or 6 flats, same pitches.'],
+q:[['F♯ major and G♭ major are...','Enharmonic keys (same sounds)','Unrelated keys (different sounds)|Relative keys (major and minor)|Parallel keys (same key note)','6 sharps or 6 flats, same pitches.'],
 ['B major has how many sharps?','5','4|6|3','C G D A E B: five steps clockwise.'],
 ['The relative minor of E♭ major is...','C minor','G minor|E♭ minor|B♭ minor','3 semitones below E♭.']]},
 
@@ -327,7 +327,7 @@ q:[['Ib means...','Chord I with the 3rd in the bass','Chord I in root position|C
 ['tab','2:1 2:3 2:1 2:3 2:1 2:3 2:1','Trill on C: rapid hammer-on and pull-off'],
 ['tab','2:1 2:3 2:1','Upper mordent on C: note, note above, note'],
 ['p','Baroque music usually starts trills on the note <b>above</b>. Check the edition notes.']],
-q:[['An acciaccatura is...','A crushed grace note played very fast','A long leaning note|A trill|A turn','Small note with a slash.'],
+q:[['An acciaccatura is...','A crushed grace note played very fast','A long note that leans on the beat|A fast shake between two notes|A turn around the main note','Small note with a slash.'],
 ['On guitar, trills are usually played with...','Hammer-ons and pull-offs','Strumming|Palm muting|Harmonics','One pick, then slurs.'],
 ['A turn plays...','Above, main, below, main','Main note only|Two octaves|Main, rest, main','It circles the note.']]},
 
@@ -367,9 +367,9 @@ q:[['In tapping, the higher note is played by...','The picking hand','The fretti
 ['p','<b>Rake</b>: drag the pick across muted strings into the target note for a percussive "scratch".'],
 ['p','<b>Tremolo picking</b>: very fast alternate picking on one note, used in surf, metal and film music.'],
 ['wave','dist']],
-q:[['A pinch harmonic is made by...','The thumb touching the string as the pick hits','Touching the 12th fret|Using a capo|Bending a note','It brings out high harmonics.'],
+q:[['A pinch harmonic is made by...','The thumb touching the string as the pick hits','Touching the 12th fret lightly with a finger|Clamping a capo onto the 5th fret|Bending the string up a whole tone','It brings out high harmonics.'],
 ['Pinch harmonics sound best with...','Distortion (gain)','A classical guitar|No amp|Nylon strings','Gain makes the harmonic sustain.'],
-['Tremolo picking is...','Very fast alternate picking on one note','Using a whammy bar|A slow strum|Playing harmonics','Not the same as a tremolo effect pedal.']]},
+['Tremolo picking is...','Very fast alternate picking on one note','Using the whammy bar to wobble notes|A slow strum across all six strings|Playing harmonics at the 12th fret','Not the same as a tremolo effect pedal.']]},
 
 {t:'Economy picking and 3-note-per-string scales',ic:'⇉',goal:'Play fast scales efficiently.',kid:'Different ways to move the pick for speed!',b:[
 ['p','<b>3-note-per-string</b> patterns put exactly three notes on each string, which makes picking patterns even.'],
@@ -377,7 +377,7 @@ q:[['A pinch harmonic is made by...','The thumb touching the string as the pick 
 ['p','<b>Economy picking</b>: when changing to the next string in the same direction, keep the pick moving the same way (a small sweep). <b>Alternate picking</b> stays strict down-up.'],
 ['p','<b>Sweep picking</b> extends this: one smooth motion across several strings for arpeggios (Grade 6).'],
 ['met',80]],
-q:[['Economy picking means...','Sweeping to the next string when moving in the same direction','Only down-strokes|Using fingers|Using a slide','It saves motion.'],
+q:[['Economy picking means...','Sweeping to the next string when moving in the same direction','Using only down-strokes on every string|Plucking with your fingers instead of a pick|Gliding a glass slide along the strings','It saves motion.'],
 ['3-note-per-string scales help because...','The picking pattern stays even','They have fewer notes|They are only for bass|They avoid frets','Same number of notes on each string.'],
 ['Strict alternate picking is...','Down-up every note','Down only|Random|Up only','The most consistent rhythm.']]},
 
@@ -387,7 +387,7 @@ q:[['Economy picking means...','Sweeping to the next string when moving in the s
 ['tbl',[['Instrument','Sounds'],['Guitar and bass','An octave lower than written'],['B♭ clarinet and trumpet','A tone lower'],['Horn in F','A perfect 5th lower'],['E♭ alto saxophone','A major 6th lower']]],
 ['p','If you play with a trumpet player, their written D sounds as C on your guitar.']],
 q:[['In the alto clef, middle C is on...','The middle line','The bottom line|The top line|A ledger line','Alto clef centres on middle C.'],
-['Guitar sounds...','An octave lower than written','As written|A tone lower|A 5th higher','That is why the octave treble clef exists.'],
+['Guitar sounds...','An octave lower than written','Exactly as it is written|A tone lower than written|A 5th higher than written','That is why the octave treble clef exists.'],
 ['A B♭ trumpet written D sounds as...','C','D|E|B♭','A tone lower.']]},
 
 {t:'Improvising over changes and Grade 5 review',ic:'♫',goal:'Target chord tones while improvising over a progression.',kid:'Land on the chord\'s own notes to make your solo sound amazing!',b:[
@@ -395,7 +395,7 @@ q:[['In the alto clef, middle C is on...','The middle line','The bottom line|The
 ['list',['Start simple: 3 to 5 notes, leave gaps','Land on the 3rd of each chord when it changes','Repeat a short idea, then vary it','Use dynamics and bends for expression']],
 ['try','impro','med',{prog:'med'}],
 ['link','course-g5-check','Take the Grade 5 Final Test']],
-q:[['A "chord tone" is...','A note belonging to the current chord','Any note|A muted note|An open string','Root, 3rd, 5th (and 7th).'],
+q:[['A "chord tone" is...','A note belonging to the current chord','Any note from any scale at all|A muted note with no pitch|An open string left ringing','Root, 3rd, 5th (and 7th).'],
 ['Which note best shows a chord change?','The 3rd of the new chord','The ♭5|A random note|The open E','The 3rd defines major or minor.'],
 ['Good improvising uses space because...','It lets phrases breathe like speech','Silence is not allowed|It is quicker|It tunes the guitar','Phrases need gaps, like sentences.']]},
 ];
